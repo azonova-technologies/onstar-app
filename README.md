@@ -39,5 +39,13 @@ npm run lint       # expo lint
   Authentication → URL Configuration add redirect URLs `onstar://**`, `exp://**` (Expo Go),
   `http://localhost:8081/**` and `https://<cloudflare-pages-domain>/**`; add the `handle_new_user` trigger.
 
+## Database (Supabase)
+
+- SQL migrations live in `supabase/migrations/`. Run each one once, in order, in the Supabase dashboard
+  (SQL Editor) or with `npx supabase db push` if the project is linked.
+- `20261021000000_profile_taste_preferences.sql` — adds `profiles.genres` / `profiles.languages` (`text[]`),
+  lets each user read and update only their own row, and only those two columns.
+
 Features shipped: **1.1 Splash** (`src/features/splash`), **1.2 Onboarding** (`src/features/onboarding`),
-**1.3 Sign in** (`src/features/sign-in`, plus `auth-callback` and `legal`). Progress: `TASKS.md`.
+**1.3 Sign in** (`src/features/sign-in`, plus `auth-callback` and `legal`), **1.5 Taste picker**
+(`src/features/taste-picker`). Progress: `TASKS.md`.
