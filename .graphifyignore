@@ -1,0 +1,11 @@
+# Generated, vendored or binary content — keep the graph to source code.
+node_modules/
+.expo/
+dist/
+web-build/
+coverage/
+ios/
+android/
+assets/
+.claude/
+package-lock.json

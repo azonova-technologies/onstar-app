@@ -1,18 +1,28 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import '@/global.css';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as NativeSplash from 'expo-splash-screen';
+import { useEffect } from 'react';
 
-SplashScreen.preventAutoHideAsync();
+import { SPLASH_TIMING } from '@/constants/splash';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
-export default function TabLayout() {
+// WHY: hold the native splash until React has painted, then fade into the JS splash (same background) with no white flash.
+NativeSplash.preventAutoHideAsync();
+NativeSplash.setOptions({ fade: true, duration: SPLASH_TIMING.nativeSplashFadeMs });
+
+export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    NativeSplash.hide();
+  }, []);
+
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+      <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? 'none' : 'fade' }} />
     </ThemeProvider>
   );
 }
