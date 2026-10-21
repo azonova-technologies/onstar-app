@@ -1,6 +1,4 @@
-import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
-import { PENDING_FEATURE_COPY } from '@/constants/pending-features';
+import { SignInScreen } from '@/features/sign-in/SignInScreen';
 
-export default function SignInRoute() {
-  return <PendingFeatureScreen {...PENDING_FEATURE_COPY.signIn} />;
-}
+// Expo Router requires a default export per route file; screens themselves stay named exports.
+export default SignInScreen;

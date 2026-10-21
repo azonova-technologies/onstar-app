@@ -1,0 +1,29 @@
+import type { Session } from '@supabase/supabase-js';
+
+/** `restoring` until Supabase reports the stored session (INITIAL_SESSION); `ready` afterwards. */
+export type AuthStatus = 'restoring' | 'ready';
+
+export type AuthState = {
+  session: Session | null;
+  status: AuthStatus;
+  setSession: (session: Session | null) => void;
+};
+
+/** A closed or dismissed Google window is not an error — the user just stays on Sign in. */
+export type GoogleSignInOutcome = 'signed-in' | 'cancelled';
+
+export type OAuthRedirectParams = {
+  code: string | null;
+  error: string | null;
+};
+
+export type SignInActions = {
+  signInWithGoogle: () => void;
+  skip: () => void;
+  isGooglePending: boolean;
+  isGuestPending: boolean;
+  /** Either action in flight — both buttons lock so two sign-ins can't race. */
+  isBusy: boolean;
+  /** User-facing message for the most recent failure, or null. */
+  errorMessage: string | null;
+};

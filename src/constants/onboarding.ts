@@ -46,5 +46,6 @@ export const ONBOARDING_LAYOUT = {
 export const ONBOARDING_INTERACTION = {
   pressedOpacity: 0.7,
   hoveredOpacity: 0.85,
+  disabledOpacity: 0.5,
   scrollEventThrottleMs: 16,
 } as const;
