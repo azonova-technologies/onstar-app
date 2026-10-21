@@ -24,5 +24,13 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Back arrow returns to the onboarding slides. Terms and Privacy Policy links open simple pages (final legal text still to come).
 - Still to do by hand in the Supabase dashboard: turn on Anonymous sign-ins, turn on Google, add the redirect URLs, add the `handle_new_user` trigger.
 
-## ⬜ 1.5 Taste picker — next
-- Pick 3+ genres and languages; saved to the profile.
+## ✅ 1.5 Taste picker — built (2026-10-21) · needs the database migration run once
+- Tap genres and languages to pick them; picked ones turn solid. Hindi and English start picked.
+- "Continue" unlocks once 3 or more genres are picked; it saves your picks to your profile, then opens Home.
+- If saving fails, a short message says you can change them later in Settings, and you still go to Home.
+- "Skip" goes straight to Home without saving.
+- Works with keyboard on web (Tab between chips, Space to pick) and with screen readers.
+- Still to do by hand: run `supabase/migrations/20261021000000_profile_taste_preferences.sql` in the Supabase SQL Editor.
+
+## ⬜ 2.1 Home — next
+- Genre pills and one rail per picked genre (reads the saved picks with `useProfilePreferences`).

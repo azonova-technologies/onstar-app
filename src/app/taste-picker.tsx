@@ -1,6 +1,4 @@
-import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
-import { PENDING_FEATURE_COPY } from '@/constants/pending-features';
+import { TastePickerScreen } from '@/features/taste-picker/TastePickerScreen';
 
-export default function TastePickerRoute() {
-  return <PendingFeatureScreen {...PENDING_FEATURE_COPY.tastePicker} />;
-}
+// Expo Router requires a default export per route file; screens themselves stay named exports.
+export default TastePickerScreen;
