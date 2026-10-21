@@ -41,3 +41,15 @@ example
 # generated native folders
 /ios
 /android
+
+# test output
+coverage/
+
+# Environment files: NEVER commit
+.env
+.env.*
+!.env.example
+
+# OS / logs
+Thumbs.db
+*.log
