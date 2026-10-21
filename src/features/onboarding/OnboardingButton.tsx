@@ -9,9 +9,12 @@ type OnboardingButtonProps = {
   label: string;
   variant: OnboardingButtonVariant;
   onPress: () => void;
+  disabled?: boolean;
+  /** Announces an in-flight action to assistive tech (aria-busy). */
+  busy?: boolean;
 };
 
-export function OnboardingButton({ label, variant, onPress }: OnboardingButtonProps) {
+export function OnboardingButton({ label, variant, onPress, disabled = false, busy = false }: OnboardingButtonProps) {
   const theme = useTheme();
 
   // Primary inverts the theme (dark fill in light mode, light fill in dark mode).
@@ -23,6 +26,7 @@ export function OnboardingButton({ label, variant, onPress }: OnboardingButtonPr
   const labelColor = variant === 'primary' ? theme.background : theme.text;
 
   const opacityFor = ({ pressed, hovered }: PressableInteractionState) => {
+    if (disabled) return ONBOARDING_INTERACTION.disabledOpacity;
     if (pressed) return ONBOARDING_INTERACTION.pressedOpacity;
     if (hovered) return ONBOARDING_INTERACTION.hoveredOpacity;
     return 1;
@@ -32,6 +36,9 @@ export function OnboardingButton({ label, variant, onPress }: OnboardingButtonPr
     <Pressable
       role="button"
       onPress={onPress}
+      disabled={disabled}
+      aria-disabled={disabled}
+      aria-busy={busy}
       style={(state: PressableInteractionState) => [
         variant === 'text' ? styles.textButton : styles.blockButton,
         variantStyle,
