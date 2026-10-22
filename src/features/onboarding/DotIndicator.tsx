@@ -7,10 +7,19 @@ type DotIndicatorProps = {
   count: number;
   activeIndex: number;
   onSelect: (index: number) => void;
+  /** Accessible name per dot; Home's hero passes its own wording. */
+  getLabel?: (slideNumber: number, total: number) => string;
+  testIDPrefix?: string;
 };
 
 /** Doubles as slide navigation for mouse, keyboard and screen-reader users who can't swipe. */
-export function DotIndicator({ count, activeIndex, onSelect }: DotIndicatorProps) {
+export function DotIndicator({
+  count,
+  activeIndex,
+  onSelect,
+  getLabel = ONBOARDING_COPY.goToSlideLabel,
+  testIDPrefix = 'onboarding-dot',
+}: DotIndicatorProps) {
   const theme = useTheme();
 
   return (
@@ -22,11 +31,11 @@ export function DotIndicator({ count, activeIndex, onSelect }: DotIndicatorProps
             key={index}
             role="tab"
             aria-selected={isActive}
-            aria-label={ONBOARDING_COPY.goToSlideLabel(index + 1, count)}
+            aria-label={getLabel(index + 1, count)}
             onPress={() => onSelect(index)}
             style={styles.hitArea}>
             <View
-              testID={`onboarding-dot-${index}`}
+              testID={`${testIDPrefix}-${index}`}
               style={[
                 styles.dot,
                 {

@@ -32,5 +32,14 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Works with keyboard on web (Tab between chips, Space to pick) and with screen readers.
 - Still to do by hand: run `supabase/migrations/20261021000000_profile_taste_preferences.sql` in the Supabase SQL Editor.
 
-## ⬜ 2.1 Home — next
-- Genre pills and one rail per picked genre (reads the saved picks with `useProfilePreferences`).
+## ✅ 2.1 Home — built (2026-10-22) · sample data until the series API exists
+- Phones: "OnStar" header with a coin balance (display only) and search; bottom tabs Home · For You · My List · Rewards · Profile.
+- Desktop / tablet web (768 px and wider): top bar with Home · Browse · My List · Rewards, search, coins, "Get coins" (display only) and profile; footer with links and app buttons.
+- Featured carousel changes every 5 seconds; it pauses while you hover, focus or touch it, stops once you swipe or pick a dot, and never moves with "reduce motion" on.
+- Rails: Continue watching (with progress), Trending now (numbered), New releases, then one rail per genre you picked (all genres if you skipped). Your languages narrow each genre rail.
+- Genre pills filter the genre rails; "Browse by genre" at the bottom opens a genre page.
+- Every poster opens the Series page; "See all" opens a list page. Series, Search, genre, list, For You, My List, Rewards and Profile are placeholder screens for now.
+- Series data is sample data in `src/data/mock-home.ts`, read only through `fetchHomeFeed()`.
+
+## ⬜ Next
+- 2.2 For You, 2.3 Search, 2.5 Genre page, 3.1 Series page.

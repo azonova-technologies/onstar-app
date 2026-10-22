@@ -1,0 +1,57 @@
+import { ROUTES } from '@/constants/routes';
+import type { AppTab, TopNavLink } from '@/types/app-nav';
+
+/** Wireframe 2.1 bottom tabs, in order. */
+export const APP_TABS: readonly AppTab[] = [
+  { name: 'home', href: ROUTES.home, label: 'Home', icon: 'home' },
+  { name: 'for-you', href: ROUTES.forYou, label: 'For You', icon: 'play' },
+  { name: 'my-list', href: ROUTES.myList, label: 'My List', icon: 'bookmark' },
+  { name: 'rewards', href: ROUTES.rewards, label: 'Rewards', icon: 'gift' },
+  { name: 'profile', href: ROUTES.profile, label: 'Profile', icon: 'person' },
+];
+
+/** Desktop wireframe top bar. Profile is reached through the avatar. */
+export const TOP_NAV_LINKS: readonly TopNavLink[] = [
+  { label: 'Home', href: ROUTES.home, tab: 'home' },
+  { label: 'Browse', href: ROUTES.search, tab: null },
+  { label: 'My List', href: ROUTES.myList, tab: 'my-list' },
+  { label: 'Rewards', href: ROUTES.rewards, tab: 'rewards' },
+];
+
+/** At and above this window width the top bar replaces the bottom tabs. */
+export const WIDE_LAYOUT_BREAKPOINT = 768;
+
+/** Visual only until the coin store exists (brief: "dummy, non-functional"). */
+export const DUMMY_COIN_BALANCE = 120;
+
+export const APP_NAV_COPY = {
+  brand: 'OnStar',
+  mainNavLabel: 'Main',
+  tabsLabel: 'Sections',
+  search: 'Search',
+  searchPlaceholder: 'Search series, genres',
+  coinBalanceLabel: (coins: number) => `${coins} coins`,
+  getCoins: 'Get coins',
+  profile: 'Profile',
+  comingSoonLabel: (label: string) => `${label}, coming soon`,
+} as const;
+
+export const ICON_SIZE = 24;
+export const ICON_STROKE = 2;
+
+export const APP_NAV_LAYOUT = {
+  tabBarHeight: 56,
+  tabLabelFontSize: 11,
+  topNavHeight: 64,
+  topNavMaxWidth: 960,
+  brandFontSize: 22,
+  linkFontSize: 14,
+  searchMinWidth: 220,
+  controlHeight: 40,
+  controlRadius: 999,
+  buttonRadius: 10,
+  borderWidth: 1.5,
+  avatarSize: 40,
+  coinIconSize: 16,
+  minTouchTarget: 44,
+} as const;
