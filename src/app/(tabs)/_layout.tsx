@@ -2,6 +2,7 @@ import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 
 import { AppTabBar } from '@/components/AppTabBar';
 import { AppTopNav } from '@/components/AppTopNav';
+import { InactiveTabGuard } from '@/components/InactiveTabGuard';
 import { APP_TABS } from '@/constants/app-nav';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import type { AppTabName } from '@/types/app-nav';
@@ -33,6 +34,8 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={renderBar}
+      // Hidden tabs stay mounted; keep their controls out of the keyboard order on web.
+      screenLayout={({ children }) => <InactiveTabGuard>{children}</InactiveTabGuard>}
       screenOptions={{ headerShown: false, tabBarPosition: isWide ? 'top' : 'bottom' }}>
       {APP_TABS.map((tab) => (
         <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.label }} />

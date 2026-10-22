@@ -23,6 +23,7 @@ const series = (overrides: Partial<Series>): Series => ({
   status: 'completed',
   hook: 'Hook',
   posterUrl: null,
+  likeCount: 0,
   ...overrides,
 });
 

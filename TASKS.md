@@ -41,5 +41,19 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Every poster opens the Series page; "See all" opens a list page. Series, Search, genre, list, For You, My List, Rewards and Profile are placeholder screens for now.
 - Series data is sample data in `src/data/mock-home.ts`, read only through `fetchHomeFeed()`.
 
+## ✅ 2.2 For You — built (2026-10-22) · sample videos until the feed API exists
+- A full-screen feed, one series per screen; each card plays that series' episode 1 with sound and loops it.
+- Swipe up / down for the next / previous series. Only the card on screen plays; the next two are loaded ahead so swipes start straight away.
+- Tap the video to pause or play; double tap to like. The heart button likes or unlikes and shows the count. Likes are kept on this device for now.
+- Save shows "coming soon". Episodes opens the Series page. Share opens the share sheet (or copies the link on web). "Watch full series" opens the Player page (a placeholder for now).
+- The video pauses when you switch tabs, put the app in the background or hide the browser tab, and carries on when you come back (unless you'd paused it).
+- If the browser won't start a video with sound, it plays muted with a "Tap to unmute" button.
+- Your picked genres come first and your languages narrow the feed (everyone gets the full feed until the 1.5 database step is done). More series load as you go; at the end you can start over or go Home.
+- Desktop / tablet web: a centred video with the buttons beside it, ▲ / ▼ buttons, and the mouse wheel moves one series at a time. "For You" is now in the top bar.
+- Keyboard on web: ↑ / ↓ previous / next, Space play / pause, M mute, L like.
+- With "reduce motion" on, videos wait for you to press Play and nothing animates.
+- Also fixed: on web, Tab no longer reaches buttons on tabs that aren't showing.
+- Still to do: run on real phones, real video hosting (HLS + thumbnails, Cloudflare MP4 downloads), a likes table, the Player and Episodes sheet.
+
 ## ⬜ Next
-- 2.2 For You, 2.3 Search, 2.5 Genre page, 3.1 Series page.
+- 2.3 Search, 2.5 Genre page, 3.1 Series page, 3.2 Player, 3.3 Episodes sheet.
