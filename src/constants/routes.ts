@@ -6,5 +6,20 @@ export const ROUTES = {
   tastePicker: '/taste-picker',
   terms: '/terms',
   privacy: '/privacy',
+  // Bottom tabs (2.1). The `(tabs)` group folder doesn't appear in the URL.
   home: '/home',
+  forYou: '/for-you',
+  myList: '/my-list',
+  rewards: '/rewards',
+  profile: '/profile',
+  search: '/search',
+  about: '/about',
+  help: '/help',
+  refundPolicy: '/refund-policy',
+  contact: '/contact',
 } as const;
+
+/** Dynamic routes, as typed-route objects: `router.push(seriesHref(id))`. */
+export const seriesHref = (id: string) => ({ pathname: '/series/[id]', params: { id } }) as const;
+export const genreHref = (id: string) => ({ pathname: '/genre/[id]', params: { id } }) as const;
+export const collectionHref = (id: string) => ({ pathname: '/collection/[id]', params: { id } }) as const;

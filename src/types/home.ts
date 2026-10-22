@@ -1,0 +1,75 @@
+import type { Href } from 'expo-router';
+
+import type { GenreId, LanguageId } from '@/types/taste-picker';
+
+export type SeriesStatus = 'ongoing' | 'completed';
+
+export type Series = {
+  id: string;
+  title: string;
+  genre: GenreId;
+  language: LanguageId;
+  /** Planned total, e.g. 60. */
+  episodeCount: number;
+  /** Equal to `episodeCount` once completed; lower while new episodes are still dropping. */
+  releasedEpisodeCount: number;
+  status: SeriesStatus;
+  /** One-line synopsis hook (Series page, desktop hero). */
+  hook: string;
+  /** Null until artwork exists; the card draws a themed 9:16 tile instead. */
+  posterUrl: string | null;
+};
+
+export type Episode = {
+  seriesId: string;
+  /** 1-based. */
+  number: number;
+};
+
+export type ContinueWatchingItem = {
+  series: Series;
+  lastWatched: Episode;
+};
+
+export type HomeBanner = {
+  id: string;
+  series: Series;
+};
+
+/** Everything the Home screen needs in one payload — the shape a future `/home` API returns. */
+export type HomeFeed = {
+  banners: readonly HomeBanner[];
+  continueWatching: readonly ContinueWatchingItem[];
+  /** Already ranked: index 0 is #1. */
+  trending: readonly Series[];
+  newReleases: readonly Series[];
+  /** Pool the genre rails are cut from. */
+  catalogue: readonly Series[];
+};
+
+export type SeriesCardModel = {
+  series: Series;
+  /** Second line under the title, e.g. "EP 12 / 60" or "Romance · 60 eps". */
+  subtitle: string;
+  /** Trending position (1-based); draws the big number on the poster. */
+  rank?: number;
+  /** 0–1 watch progress; draws the bar under the poster. */
+  progress?: number;
+};
+
+export type HomeRail = {
+  id: string;
+  title: string;
+  seeAllHref: Href;
+  cards: readonly SeriesCardModel[];
+};
+
+/** `'all'` or one genre — the pill row above the rails. */
+export type GenreFilter = 'all' | GenreId;
+
+export type LayoutMetrics = {
+  /** ≥ 768 px: top navigation, desktop hero, 7-card rails, footer. */
+  isWide: boolean;
+  /** Width of the centred content column, or null before the web page hydrates. */
+  contentWidth: number | null;
+};

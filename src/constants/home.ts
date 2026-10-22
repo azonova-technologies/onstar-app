@@ -1,0 +1,107 @@
+import { ROUTES } from '@/constants/routes';
+import type { SeriesStatus } from '@/types/home';
+
+export const HOME_COPY = {
+  brand: 'OnStar',
+  featuredBadge: 'Featured',
+  playFirstEpisode: 'Play EP 1 free',
+  myList: 'My List',
+  heroRegionLabel: 'Featured series',
+  goToSlideLabel: (slideNumber: number, total: number) => `Go to featured series ${slideNumber} of ${total}`,
+  continueWatching: 'Continue watching',
+  trending: 'Trending now',
+  newReleases: 'New releases',
+  seeAll: 'See all',
+  seeAllLabel: (railTitle: string) => `See all: ${railTitle}`,
+  genreFilterLabel: 'Filter rails by genre',
+  allGenres: 'All',
+  browseByGenre: 'Browse by genre',
+  loading: 'Loading Home',
+  errorTitle: 'Couldn’t load Home',
+  errorBody: 'Check your connection and try again.',
+  retry: 'Try again',
+  emptyFeed: 'Nothing to watch yet. Check back soon.',
+  emptyGenreRail: (genre: string) => `No ${genre} series yet.`,
+  episodeProgress: (episode: number, total: number) => `EP ${episode} / ${total}`,
+  episodeCount: (count: number) => `${count} eps`,
+  episodeCountLong: (count: number) => `${count} episodes`,
+  newEpisodes: (released: number, total: number) =>
+    released < total ? `New · ${released} of ${total} eps` : `New · ${total} eps`,
+  rankLabel: (rank: number) => `Number ${rank}`,
+  metaSeparator: ' · ',
+} as const;
+
+export const HOME_FEED_QUERY_KEY = ['home-feed'] as const;
+
+export const SERIES_STATUS_LABEL: Record<SeriesStatus, string> = {
+  ongoing: 'Ongoing',
+  completed: 'Completed',
+};
+
+/** "See all" targets for the fixed rails; genre rails link to `/genre/[id]` instead. */
+export const HOME_RAIL_IDS = {
+  continueWatching: 'continue-watching',
+  trending: 'trending',
+  newReleases: 'new-releases',
+} as const;
+
+export const HOME_RAIL_TITLES: Record<string, string> = {
+  [HOME_RAIL_IDS.continueWatching]: HOME_COPY.continueWatching,
+  [HOME_RAIL_IDS.trending]: HOME_COPY.trending,
+  [HOME_RAIL_IDS.newReleases]: HOME_COPY.newReleases,
+};
+
+export const HERO_CAROUSEL = {
+  autoAdvanceMs: 5000,
+  /** Mobile banner shape (wireframe 2.1). */
+  mobileAspectRatio: 16 / 9,
+  desktopTrailerHeight: 300,
+} as const;
+
+export const HOME_LAYOUT = {
+  /** Fixed column; phones use the full window width. */
+  maxContentWidth: 960,
+  /** Cards fully visible per rail (wireframe 2.1 shows 3, desktop shows 7). */
+  mobileCardsPerRail: 3,
+  wideCardsPerRail: 7,
+  posterAspectRatio: 9 / 16,
+  mobileGutter: 16,
+  wideGutter: 24,
+  cardGap: 10,
+  sectionGap: 28,
+  railTitleFontSize: 18,
+  wideRailTitleFontSize: 20,
+  brandFontSize: 22,
+  heroTitleFontSize: 22,
+  wideHeroTitleFontSize: 36,
+  bodyFontSize: 14,
+  smallFontSize: 12,
+  cardTitleFontSize: 13,
+  rankFontSize: 40,
+  progressHeight: 3,
+  posterRadius: 8,
+  heroRadius: 14,
+  pillMinHeight: 44,
+  pillRadius: 999,
+  pillBorderWidth: 1.5,
+  pillFontSize: 14,
+  badgeFontSize: 11,
+  minTouchTarget: 44,
+} as const;
+
+export const HOME_FOOTER_COPY = {
+  legalName: 'OnStar',
+  copyright: (year: number) => `© ${year} OnStar`,
+  linksLabel: 'Footer',
+  iosApp: 'Get the iOS app',
+  androidApp: 'Get the Android app',
+} as const;
+
+export const HOME_FOOTER_LINKS = [
+  { label: 'About', href: ROUTES.about },
+  { label: 'Help', href: ROUTES.help },
+  { label: 'Terms', href: ROUTES.terms },
+  { label: 'Privacy', href: ROUTES.privacy },
+  { label: 'Refund policy', href: ROUTES.refundPolicy },
+  { label: 'Contact', href: ROUTES.contact },
+] as const;
