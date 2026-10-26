@@ -5,7 +5,7 @@
 **Author:** preetham.techconsultant@okvevo.com, with Claude Code (Opus 5.5)
 **Project folder:** `D:\Azonova\code\onboarding_1.3`
 **Repository:** https://github.com/azonova-technologies/onstar-app
-**Branch:** `feat/search` (from `main` at `13614ce`, after `feat/for-you` was squash-merged as #5), committed locally, **not pushed** (§9)
+**Branch:** `feat/search-bar` (from `main` at `13614ce`, after `feat/for-you` was squash-merged as #5), pushed to GitHub; pull request still to open (§9)
 **Status:** Built and verified on web: tests, lint, typecheck, static export, and a browser check at 375 px and 1440 px in light and dark. Search runs over **sample data** until a search API exists. Not run on iOS / Android devices (§7).
 
 Decision letters restart at **A for 2.3**. Earlier decisions are written "2.2-H", "2.1-C" and so on.
@@ -197,7 +197,7 @@ Browser checks (web, dev server, built-in browser):
   - VoiceOver / TalkBack names and announcements.
   - Large text.
   - Safari and Firefox (only Chromium was used).
-- **Not pushed / no PR:** waiting for your go-ahead (§9).
+- **No PR yet:** the branch is pushed; the pull request is opened on GitHub (§9).
 
 ## 8. Supabase steps (manual)
 
@@ -214,14 +214,14 @@ Still open from 1.5: **run `supabase/migrations/20261021000000_profile_taste_pre
 | Step | Command / action |
 | --- | --- |
 | Starting point | `main` at `13614ce` (2.2 merged as #5), matching `origin/main` |
-| This branch | `feat/search`, **one local commit**, not pushed |
+| This branch | `feat/search-bar`: the feature commit + this report fix, **pushed** to `origin/feat/search-bar` |
 | Docs PR from 1.5 | `docs/taste-picker-report` is still not merged: https://github.com/azonova-technologies/onstar-app/compare/main...docs/taste-picker-report |
-| Push this feature (when you say so) | `git push -u origin feat/search` → open a PR → read **Files changed** → **Squash and merge** |
-| After the squash merge | `git switch main` → `git pull` → `git branch -D feat/search` |
+| Pull request | Open https://github.com/azonova-technologies/onstar-app/compare/main...feat/search-bar → **Create pull request** → read **Files changed** → **Squash and merge** |
+| After the squash merge | `git switch main` → `git pull` → `git branch -D feat/search-bar` |
 
 ## 10. Follow-up tasks
 
-1. **Push `feat/search` and open its PR**; merge the 1.5 docs PR; run the 1.5 migration.
+1. **Open the `feat/search-bar` PR** and squash-merge it; merge the 1.5 docs PR; run the 1.5 migration.
 2. **Search API** (§8): replace `fetchSearch()` and `fetchTrendingSearches()`; real posters in the rows.
 3. **2.5 Genre page** replaces `/genre/[id]` (same layout as Home's "See all").
 4. **Sync Recent searches** to the profile for signed-in users (still on the device only).
@@ -269,6 +269,6 @@ Still open from 1.5: **run `supabase/migrations/20261021000000_profile_taste_pre
 - Cast names in the sample data are invented.
 
 🔲 **Follow-up tasks**
-- Push `feat/search` and open its PR; merge the 1.5 docs PR; run the 1.5 migration.
+- Open the `feat/search-bar` PR and squash-merge it; merge the 1.5 docs PR; run the 1.5 migration.
 - Search API with a full-text index; trending from logs; Recent synced to the profile.
 - 2.5 Genre page; device checks (iOS / Android / Safari / Firefox); a paging check with more than 20 series.
