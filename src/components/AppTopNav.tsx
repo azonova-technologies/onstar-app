@@ -10,16 +10,19 @@ import { ROUTES } from '@/constants/routes';
 import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
-import type { AppTabName } from '@/types/app-nav';
+import type { TopNavId } from '@/types/app-nav';
 import type { PressableInteractionState } from '@/types/onboarding';
 
 type AppTopNavProps = {
-  activeTab: AppTabName;
+  /** The tab on screen, or `browse` on the Search page. */
+  active: TopNavId;
   topInset: number;
+  /** Search field press. Defaults to opening Search; the Search page passes "focus my field". */
+  onSearch?: () => void;
 };
 
-/** Desktop / tablet web bar (≥ 768 px) that replaces the bottom tabs. */
-export function AppTopNav({ activeTab, topInset }: AppTopNavProps) {
+/** Desktop / tablet web bar (≥ 768 px): replaces the bottom tabs, and tops the Search page. */
+export function AppTopNav({ active, topInset, onSearch }: AppTopNavProps) {
   const theme = useTheme();
   const router = useRouter();
 
@@ -37,7 +40,7 @@ export function AppTopNav({ activeTab, topInset }: AppTopNavProps) {
 
         <View role="tablist" aria-label={APP_NAV_COPY.tabsLabel} style={styles.links}>
           {TOP_NAV_LINKS.map((link) => {
-            const isActive = link.tab === activeTab;
+            const isActive = link.id === active;
             return (
               <Pressable
                 key={link.label}
@@ -60,11 +63,11 @@ export function AppTopNav({ activeTab, topInset }: AppTopNavProps) {
         </View>
 
         <View style={styles.actions}>
-          {/* Search isn't built yet: this opens the Search screen rather than typing in place. */}
+          {/* WHY: a link to the Search page rather than a field typing in place (2.3 decision I). */}
           <Pressable
             role="button"
             aria-label={APP_NAV_COPY.search}
-            onPress={() => router.push(ROUTES.search)}
+            onPress={onSearch ?? (() => router.push(ROUTES.search))}
             style={(state: PressableInteractionState) => [
               styles.search,
               { borderColor: theme.text, opacity: pressableOpacity(state) },
@@ -84,7 +87,7 @@ export function AppTopNav({ activeTab, topInset }: AppTopNavProps) {
               styles.avatar,
               {
                 borderColor: theme.text,
-                backgroundColor: activeTab === 'profile' ? theme.backgroundSelected : theme.backgroundElement,
+                backgroundColor: active === 'profile' ? theme.backgroundSelected : theme.backgroundElement,
                 opacity: pressableOpacity(state),
               },
             ]}>

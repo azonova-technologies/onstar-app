@@ -3,7 +3,6 @@ export const PENDING_FEATURE_COPY = {
   myList: { title: 'My List', body: 'Built in a later feature.' },
   rewards: { title: 'Rewards', body: 'Built in a later feature.' },
   profile: { title: 'Profile', body: 'Built in a later feature.' },
-  search: { title: 'Search', body: 'Wireframe 2.3 · built in a later feature.' },
   series: { title: 'Series', body: 'Wireframe 3.1 · built in a later feature.' },
   player: { title: 'Player', body: 'Wireframe 3.2 · built in a later feature.' },
   genre: { title: 'Genre', body: 'Wireframe 2.5 · built in a later feature.' },

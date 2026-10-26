@@ -16,6 +16,9 @@ const ceoSecretBride: Series = {
   hook: 'A contract marriage with her boss was supposed to last one year. Then he fell first.',
   posterUrl: null,
   likeCount: 128400,
+  tags: ['CEO', 'contract marriage', 'boss romance'],
+  cast: ['Avery Kapoor', 'Rohan Malhotra'],
+  isNew: false,
 };
 
 const monsoonHearts: Series = {
@@ -29,6 +32,9 @@ const monsoonHearts: Series = {
   hook: 'Two rival chefs, one Chennai food truck, and a rainy season neither will forget.',
   posterUrl: null,
   likeCount: 40210,
+  tags: ['chefs', 'rivals to lovers', 'rain'],
+  cast: ['Meera Iyer', 'Karthik Raman'],
+  isNew: true,
 };
 
 const returnOfTheHeiress: Series = {
@@ -42,6 +48,9 @@ const returnOfTheHeiress: Series = {
   hook: 'Thrown out on her wedding day, she comes back owning the family company.',
   posterUrl: null,
   likeCount: 215700,
+  tags: ['heiress', 'betrayal', 'second chance'],
+  cast: ['Ishita Rao', 'Vikram Sethi'],
+  isNew: false,
 };
 
 const badlaSecondWife: Series = {
@@ -55,6 +64,9 @@ const badlaSecondWife: Series = {
   hook: 'She married into the family that ruined hers — and they have no idea who she is.',
   posterUrl: null,
   likeCount: 96300,
+  tags: ['second wife', 'betrayal', 'badla'],
+  cast: ['Naina Kapoor', 'Arjun Bedi'],
+  isNew: true,
 };
 
 const saasVsBahu: Series = {
@@ -68,6 +80,9 @@ const saasVsBahu: Series = {
   hook: 'One kitchen, two queens, and a family secret buried under thirty years of recipes.',
   posterUrl: null,
   likeCount: 74800,
+  tags: ['saas bahu', 'joint family', 'drama'],
+  cast: ['Kavita Joshi', 'Priya Nair'],
+  isNew: false,
 };
 
 const gharWapsi: Series = {
@@ -81,6 +96,9 @@ const gharWapsi: Series = {
   hook: 'Three estranged brothers come home to Pune to sell the house their father never left.',
   posterUrl: null,
   likeCount: 18900,
+  tags: ['homecoming', 'siblings', 'village'],
+  cast: ['Sanjay Patil', 'Avery Desai'],
+  isNew: true,
 };
 
 const midnightWitness: Series = {
@@ -94,6 +112,9 @@ const midnightWitness: Series = {
   hook: 'A night-shift nurse sees a murder through a hospital window. The killer saw her too.',
   posterUrl: null,
   likeCount: 152300,
+  tags: ['murder', 'witness', 'mystery'],
+  cast: ['Daniel Brooks', 'Ananya Sen'],
+  isNew: false,
 };
 
 const kolkataFiles: Series = {
@@ -107,6 +128,9 @@ const kolkataFiles: Series = {
   hook: 'A journalist’s missing notebook names every powerful man in the city.',
   posterUrl: null,
   likeCount: 33100,
+  tags: ['detective', 'cold case', 'conspiracy'],
+  cast: ['Ritwik Bose', 'Moumita Das'],
+  isNew: true,
 };
 
 const naaginsPromise: Series = {
@@ -120,6 +144,9 @@ const naaginsPromise: Series = {
   hook: 'A shape-shifting serpent swore to protect one bloodline for a hundred years. Tonight it ends.',
   posterUrl: null,
   likeCount: 61200,
+  tags: ['naagin', 'shape-shifter', 'curse'],
+  cast: ['Tara Sharma', 'Kabir Khanna'],
+  isNew: false,
 };
 
 const rebornQueen: Series = {
@@ -133,6 +160,9 @@ const rebornQueen: Series = {
   hook: 'Betrayed and killed, the queen wakes up ten years earlier — and remembers everything.',
   posterUrl: null,
   likeCount: 187600,
+  tags: ['rebirth', 'palace', 'revenge'],
+  cast: ['Lakshmi Reddy', 'Surya Varma'],
+  isNew: false,
 };
 
 const shaadiKaJugaad: Series = {
@@ -146,6 +176,9 @@ const shaadiKaJugaad: Series = {
   hook: 'To dodge their parents’ matchmaking, two strangers fake an engagement. Both families love it.',
   posterUrl: null,
   likeCount: 52700,
+  tags: ['wedding', 'fake engagement', 'family'],
+  cast: ['Pooja Verma', 'Aditya Singh'],
+  isNew: false,
 };
 
 const bengaluruRoommates: Series = {
@@ -159,6 +192,9 @@ const bengaluruRoommates: Series = {
   hook: 'Four techies, one 2BHK, and a landlord who lives in the WhatsApp group.',
   posterUrl: null,
   likeCount: 9400,
+  tags: ['roommates', 'startup', 'friends'],
+  cast: ['Nikhil Gowda', 'Sneha Hegde'],
+  isNew: true,
 };
 
 const underworldQueen: Series = {
@@ -172,6 +208,9 @@ const underworldQueen: Series = {
   hook: 'A dabbawala’s daughter learns the city’s routes — then takes them over.',
   posterUrl: null,
   likeCount: 143900,
+  tags: ['gangster', 'mafia', 'power'],
+  cast: ['Zoya Qureshi', 'Imran Shaikh'],
+  isNew: false,
 };
 
 const chennaiColdCase: Series = {
@@ -185,6 +224,9 @@ const chennaiColdCase: Series = {
   hook: 'A rookie inspector reopens the case that sent her father to prison.',
   posterUrl: null,
   likeCount: 27600,
+  tags: ['cold case', 'police', 'detective'],
+  cast: ['Divya Krishnan', 'Arun Prakash'],
+  isNew: false,
 };
 
 const lastMaharani: Series = {
@@ -198,6 +240,9 @@ const lastMaharani: Series = {
   hook: 'Widowed at nineteen, she has one monsoon to save her kingdom from the Company.',
   posterUrl: null,
   likeCount: 88100,
+  tags: ['royalty', 'palace', 'partition'],
+  cast: ['Rani Chauhan', 'Devendra Rathore'],
+  isNew: true,
 };
 
 const peshwasDaughter: Series = {
@@ -211,6 +256,9 @@ const peshwasDaughter: Series = {
   hook: 'A princess trained in secret with the sword is promised to her father’s enemy.',
   posterUrl: null,
   likeCount: 12300,
+  tags: ['princess', 'sword', 'marathas'],
+  cast: ['Gauri Deshmukh', 'Shivam Kulkarni'],
+  isNew: true,
 };
 
 export const MOCK_HOME_FEED: HomeFeed = {

@@ -12,11 +12,13 @@ export type AppTab = {
   icon: AppTabIcon;
 };
 
+/** What the desktop top bar can show as current: a tab, or Browse (the Search page, 2.3). */
+export type TopNavId = AppTabName | 'browse';
+
 export type TopNavLink = {
+  id: TopNavId;
   label: string;
   href: Href;
-  /** Tab that shows this link as current; null for links outside the tabs (Browse). */
-  tab: AppTabName | null;
 };
 
 export type IconProps = {
