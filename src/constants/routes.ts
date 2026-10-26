@@ -22,4 +22,7 @@ export const ROUTES = {
 /** Dynamic routes, as typed-route objects: `router.push(seriesHref(id))`. */
 export const seriesHref = (id: string) => ({ pathname: '/series/[id]', params: { id } }) as const;
 export const genreHref = (id: string) => ({ pathname: '/genre/[id]', params: { id } }) as const;
+/** Player (3.2) at an episode: `/watch/[seriesId]?episode=1`. */
+export const playerHref = (seriesId: string, episode: number) =>
+  ({ pathname: '/watch/[seriesId]', params: { seriesId, episode: String(episode) } }) as const;
 export const collectionHref = (id: string) => ({ pathname: '/collection/[id]', params: { id } }) as const;

@@ -1,6 +1,5 @@
-import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
-import { PENDING_FEATURE_COPY } from '@/constants/pending-features';
+import { ForYouScreen } from '@/features/for-you/ForYouScreen';
 
 export default function ForYouRoute() {
-  return <PendingFeatureScreen {...PENDING_FEATURE_COPY.forYou} />;
+  return <ForYouScreen />;
 }

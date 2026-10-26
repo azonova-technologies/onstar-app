@@ -14,10 +14,12 @@ export type Series = {
   /** Equal to `episodeCount` once completed; lower while new episodes are still dropping. */
   releasedEpisodeCount: number;
   status: SeriesStatus;
-  /** One-line synopsis hook (Series page, desktop hero). */
+  /** Short synopsis hook (Series page, desktop hero, For You card). */
   hook: string;
   /** Null until artwork exists; the card draws a themed 9:16 tile instead. */
   posterUrl: string | null;
+  /** Likes from everyone (For You heart count), not counting this viewer's own like. */
+  likeCount: number;
 };
 
 export type Episode = {

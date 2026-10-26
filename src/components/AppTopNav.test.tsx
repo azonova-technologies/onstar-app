@@ -17,7 +17,7 @@ describe('AppTopNav', () => {
     await render(<AppTopNav activeTab="my-list" topInset={0} />);
 
     expect(screen.getByTestId('app-top-nav')).toHaveProp('aria-label', APP_NAV_COPY.mainNavLabel);
-    expect(screen.getAllByRole('tab')).toHaveLength(4);
+    expect(screen.getAllByRole('tab')).toHaveLength(5);
     expect(screen.getByRole('tab', { name: 'My List' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Home' })).not.toBeSelected();
     expect(screen.getByRole('tab', { name: 'Browse' })).not.toBeSelected();
@@ -28,6 +28,9 @@ describe('AppTopNav', () => {
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Rewards' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.rewards);
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'For You' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.forYou);
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Browse' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.search);

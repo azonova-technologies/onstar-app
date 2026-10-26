@@ -1,0 +1,65 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+
+type Listener = (payload: unknown) => void;
+
+/** Stand-in for expo-video's native player: records calls and lets tests emit events. */
+export class MockVideoPlayer {
+  source: unknown;
+  loop = false;
+  muted = false;
+  currentTime = 0;
+  duration = 10;
+  timeUpdateEventInterval = 0;
+  play = jest.fn();
+  pause = jest.fn();
+  release = jest.fn();
+  private listeners = new Map<string, Set<Listener>>();
+
+  constructor(source: unknown) {
+    this.source = source;
+  }
+
+  addListener(eventName: string, listener: Listener) {
+    const set = this.listeners.get(eventName) ?? new Set<Listener>();
+    set.add(listener);
+    this.listeners.set(eventName, set);
+    return { remove: () => set.delete(listener) };
+  }
+
+  emit(eventName: string, payload?: unknown) {
+    this.listeners.get(eventName)?.forEach((listener) => listener(payload));
+  }
+}
+
+/** Every player created since the last `resetMockPlayers()`, in creation order. */
+export const mockPlayers: MockVideoPlayer[] = [];
+
+export function resetMockPlayers() {
+  mockPlayers.length = 0;
+}
+
+export function useVideoPlayer(source: unknown, setup?: (player: MockVideoPlayer) => void) {
+  const [player] = useState(() => {
+    const created = new MockVideoPlayer(source);
+    setup?.(created);
+    mockPlayers.push(created);
+    return created;
+  });
+  return player;
+}
+
+type VideoViewProps = {
+  player: MockVideoPlayer;
+  onFirstFrameRender?: () => void;
+};
+
+/** Renders a plain View that carries its player, so tests can find the player of a given card. */
+export function VideoView({ player }: VideoViewProps) {
+  return <View testID="mock-video-view" {...({ player } as object)} />;
+}
+
+/** The player behind a rendered `VideoView` (from `getByTestId('mock-video-view')`). */
+export function playerOf(view: { props: Record<string, unknown> }): MockVideoPlayer {
+  return view.props.player as MockVideoPlayer;
+}
