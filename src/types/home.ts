@@ -16,6 +16,10 @@ export type Series = {
   status: SeriesStatus;
   /** Short synopsis hook (Series page, desktop hero, For You card). */
   hook: string;
+  /** Full synopsis, 3–4 lines (Series page 3.1: clamped to 2 lines on phones, in full on desktop). */
+  synopsis: string;
+  /** Episodes 1…N are free for everyone; set per series in Admin. Usually 4 (3.1-B). */
+  freeEpisodes: number;
   /** Null until artwork exists; the card draws a themed 9:16 tile instead. */
   posterUrl: string | null;
   /** Likes from everyone (For You heart count), not counting this viewer's own like. */

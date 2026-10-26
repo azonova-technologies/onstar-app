@@ -5,11 +5,11 @@ import { BookmarkIcon } from '@/components/icons/BookmarkIcon';
 import { HeartIcon } from '@/components/icons/HeartIcon';
 import { ListIcon } from '@/components/icons/ListIcon';
 import { ShareIcon } from '@/components/icons/ShareIcon';
-import { APP_NAV_COPY } from '@/constants/app-nav';
 import { FOR_YOU_COLORS, FOR_YOU_COPY, FOR_YOU_LAYOUT } from '@/constants/for-you';
 import { Fonts } from '@/constants/theme';
 import { formatCount } from '@/features/for-you/for-you-feed';
 import { useSeriesLike } from '@/features/for-you/use-series-likes';
+import { useSeriesSave } from '@/features/for-you/use-series-saves';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import type { Series } from '@/types/home';
@@ -60,6 +60,8 @@ function RailButton({ icon, caption, accessibilityLabel, color, tone, onPress, p
 export function ActionRail({ series, tone, onEpisodes, onShare }: ActionRailProps) {
   const theme = useTheme();
   const like = useSeriesLike(series);
+  // Shared with the Series page bookmark / My List (3.1-N).
+  const save = useSeriesSave(series.id);
   const color = tone === 'overlay' ? FOR_YOU_COLORS.text : theme.text;
   const count = formatCount(like.count);
 
@@ -81,9 +83,11 @@ export function ActionRail({ series, tone, onEpisodes, onShare }: ActionRailProp
         tone={tone}
         color={color}
         icon={(iconColor) => <BookmarkIcon color={iconColor} size={FOR_YOU_LAYOUT.railIconSize} />}
-        caption={FOR_YOU_COPY.save}
-        accessibilityLabel={APP_NAV_COPY.comingSoonLabel(FOR_YOU_COPY.save)}
-        comingSoon
+        caption={save.isSaved ? FOR_YOU_COPY.saved : FOR_YOU_COPY.save}
+        accessibilityLabel={FOR_YOU_COPY.saveLabel(series.title)}
+        pressed={save.isSaved}
+        onPress={save.toggle}
+        testID="save-button"
       />
       <RailButton
         tone={tone}

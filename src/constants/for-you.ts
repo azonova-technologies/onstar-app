@@ -19,6 +19,8 @@ export const FOR_YOU_COPY = {
   like: 'Like',
   likeLabel: (count: string) => `Like, ${count} likes`,
   save: 'Save',
+  saved: 'Saved',
+  saveLabel: (title: string) => `Save ${title} to My List`,
   episodes: 'Episodes',
   episodesLabel: (title: string) => `Episodes of ${title}`,
   share: 'Share',

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useImperativeHandle, useState, type Ref } from 'react';
 import { View } from 'react-native';
 
 type Listener = (payload: unknown) => void;
@@ -11,6 +11,7 @@ export class MockVideoPlayer {
   currentTime = 0;
   duration = 10;
   timeUpdateEventInterval = 0;
+  playbackRate = 1;
   play = jest.fn();
   pause = jest.fn();
   release = jest.fn();
@@ -52,10 +53,15 @@ export function useVideoPlayer(source: unknown, setup?: (player: MockVideoPlayer
 type VideoViewProps = {
   player: MockVideoPlayer;
   onFirstFrameRender?: () => void;
+  ref?: Ref<{ enterFullscreen: () => Promise<void> }>;
 };
 
+/** Every `enterFullscreen()` call on a mounted `VideoView` (3.1 full-screen button). */
+export const mockEnterFullscreen = jest.fn(() => Promise.resolve());
+
 /** Renders a plain View that carries its player, so tests can find the player of a given card. */
-export function VideoView({ player }: VideoViewProps) {
+export function VideoView({ player, ref }: VideoViewProps) {
+  useImperativeHandle(ref, () => ({ enterFullscreen: mockEnterFullscreen }), []);
   return <View testID="mock-video-view" {...({ player } as object)} />;
 }
 

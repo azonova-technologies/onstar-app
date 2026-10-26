@@ -1,0 +1,140 @@
+import { DEFAULT_FREE_EPISODES, EPISODE_RANGE_SIZE, RELATED_LIMIT, SERIES_COPY, SERIES_QUERY_KEY } from '@/constants/series';
+import { MOCK_HOME_FEED } from '@/data/mock-home';
+import { genreLabel, languageLabel } from '@/features/home/home-feed';
+import type { ContinueWatchingItem, Series } from '@/types/home';
+import type { EpisodeRange, SeriesDetail, SeriesDetailRequest, SeriesEpisode, SeriesProgress } from '@/types/series';
+
+/**
+ * Single data entry point for the Series page (3.1-A). Today it reads the sample catalogue and
+ * Home's Continue watching; later the body becomes the API / Supabase call and nothing else changes.
+ */
+export async function fetchSeriesDetail({ seriesId }: SeriesDetailRequest): Promise<SeriesDetail> {
+  return seriesDetailFrom(MOCK_HOME_FEED.catalogue, MOCK_HOME_FEED.continueWatching, { seriesId });
+}
+
+/** Pure body of `fetchSeriesDetail`, so tests can pass any catalogue and progress. */
+export function seriesDetailFrom(
+  catalogue: readonly Series[],
+  continueWatching: readonly ContinueWatchingItem[],
+  { seriesId }: SeriesDetailRequest,
+): SeriesDetail {
+  const series = catalogue.find((candidate) => candidate.id === seriesId);
+  if (!series) throw new Error(`Unknown series: ${seriesId}`);
+
+  const watched = continueWatching.find((item) => item.series.id === seriesId);
+  const progress: SeriesProgress | null = watched ? { episodeNumber: watched.lastWatched.number } : null;
+  const unlocked = unlockedThrough(progress);
+  const free = freeEpisodesOf(series);
+
+  const episodes: SeriesEpisode[] = Array.from({ length: series.releasedEpisodeCount }, (_, index) => ({
+    seriesId,
+    number: index + 1,
+    isLocked: isEpisodeLocked(index + 1, free, unlocked),
+  }));
+
+  return { series, episodes, progress, related: relatedSeries(catalogue, series) };
+}
+
+/** Every sample series id: the static web export makes one page per id (3.1-S). */
+export function sampleSeriesIds(): string[] {
+  return MOCK_HOME_FEED.catalogue.map((series) => series.id);
+}
+
+/** Known ids only, so a typo'd URL shows "Series not found" without a request (3.1-A). */
+export function isKnownSeriesId(id: unknown): id is string {
+  return typeof id === 'string' && MOCK_HOME_FEED.catalogue.some((series) => series.id === id);
+}
+
+export const seriesQueryKey = (id: string) => [SERIES_QUERY_KEY, { id }] as const;
+
+export function freeEpisodesOf(series: Series): number {
+  return Number.isFinite(series.freeEpisodes) && series.freeEpisodes >= 0 ? series.freeEpisodes : DEFAULT_FREE_EPISODES;
+}
+
+/** This viewer's sample unlocks: a Continue-watching series is open up to its progress episode (3.1-C). */
+export function unlockedThrough(progress: SeriesProgress | null): number {
+  return progress ? Math.max(0, progress.episodeNumber) : 0;
+}
+
+/** 3.1-C: locked when past the free episodes AND past what this viewer has unlocked. */
+export function isEpisodeLocked(episodeNumber: number, freeEpisodes: number, unlocked: number): boolean {
+  return episodeNumber > freeEpisodes && episodeNumber > unlocked;
+}
+
+/** The episode the page starts on: where the viewer left off, or EP 1. */
+export function currentEpisodeOf(detail: Pick<SeriesDetail, 'progress' | 'episodes'>): number {
+  const last = detail.episodes.length;
+  const episode = detail.progress?.episodeNumber ?? 1;
+  return last === 0 ? 1 : Math.min(Math.max(1, episode), last);
+}
+
+/** Chips of 30: 45 episodes → 1–30, 31–45; exactly 30 → one chip (3.1-L). */
+export function episodeRanges(count: number, size: number = EPISODE_RANGE_SIZE): EpisodeRange[] {
+  const ranges: EpisodeRange[] = [];
+  for (let start = 1; start <= count; start += size) {
+    const end = Math.min(count, start + size - 1);
+    ranges.push({ start, end, label: SERIES_COPY.rangeLabel(start, end) });
+  }
+  return ranges;
+}
+
+/** Index of the chip holding `episode`, clamped to the chips that exist. */
+export function rangeIndexFor(episode: number, size: number = EPISODE_RANGE_SIZE, count?: number): number {
+  const index = Math.max(0, Math.floor((episode - 1) / size));
+  if (count === undefined) return index;
+  const last = Math.max(0, Math.ceil(count / size) - 1);
+  return Math.min(index, last);
+}
+
+/** The first locked episode after `episode`, or null when every later one is open. */
+export function nextLockedEpisode(episodes: readonly SeriesEpisode[], episode: number): number | null {
+  return episodes.find((candidate) => candidate.number > episode && candidate.isLocked)?.number ?? null;
+}
+
+const tagsOf = (series: Series) => new Set(series.tags.map((tag) => tag.toLowerCase()));
+const byLikesThenTitle = (a: Series, b: Series) => b.likeCount - a.likeCount || a.title.localeCompare(b.title);
+
+/**
+ * 3.1-O: same primary genre first, then series sharing a tag, each group most liked first, then A–Z.
+ * The rest of the catalogue follows in the same order so the rail is never short (3.1-V).
+ * The series itself is never included.
+ */
+export function relatedSeries(catalogue: readonly Series[], series: Series, limit: number = RELATED_LIMIT): Series[] {
+  const tags = tagsOf(series);
+  const tier = (candidate: Series) => {
+    if (candidate.genre === series.genre) return 0;
+    return candidate.tags.some((tag) => tags.has(tag.toLowerCase())) ? 1 : 2;
+  };
+  return catalogue
+    .filter((candidate) => candidate.id !== series.id)
+    .sort((a, b) => tier(a) - tier(b) || byLikesThenTitle(a, b))
+    .slice(0, limit);
+}
+
+/** "60 episodes · Romance · Hindi · Completed" (phone, 3.1). */
+export function seriesMeta(series: Series): string {
+  return [
+    SERIES_COPY.episodesLong(series.episodeCount),
+    genreLabel(series.genre),
+    languageLabel(series.language),
+    series.status === 'completed' ? SERIES_COPY.completed : SERIES_COPY.ongoing,
+  ].join(SERIES_COPY.metaSeparator);
+}
+
+/** "Now playing EP 12 of 60 · Romance · Hindi · Completed" (desktop, page 8). */
+export function nowPlayingMeta(series: Series, episode: number): string {
+  return [
+    SERIES_COPY.nowPlaying(episode, series.episodeCount),
+    genreLabel(series.genre),
+    languageLabel(series.language),
+    series.status === 'completed' ? SERIES_COPY.completed : SERIES_COPY.ongoing,
+  ].join(SERIES_COPY.metaSeparator);
+}
+
+/** `?ep=12` → 12. Anything else (missing, not a whole number, out of range) → null. */
+export function parseEpisodeParam(value: unknown, count: number): number | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) return null;
+  const episode = Number(raw);
+  return episode >= 1 && episode <= count ? episode : null;
+}

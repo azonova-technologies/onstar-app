@@ -22,6 +22,8 @@ const series = (overrides: Partial<Series>): Series => ({
   releasedEpisodeCount: 60,
   status: 'completed',
   hook: 'Hook',
+  synopsis: 'Synopsis',
+  freeEpisodes: 4,
   posterUrl: null,
   likeCount: 0,
   tags: [],

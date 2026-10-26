@@ -13,7 +13,8 @@ import type { TopNavId } from '@/types/app-nav';
 
 type GridNotFoundProps = {
   title: string;
-  activeNav: TopNavId;
+  /** Current top-bar link on desktop; null for pages that aren't in the bar (Series, 3.1-P). */
+  activeNav: TopNavId | null;
   onBack: () => void;
   onSearch: () => void;
   onHome: () => void;

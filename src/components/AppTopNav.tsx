@@ -14,8 +14,8 @@ import type { TopNavId } from '@/types/app-nav';
 import type { PressableInteractionState } from '@/types/onboarding';
 
 type AppTopNavProps = {
-  /** The tab on screen, or `browse` on the Search page. */
-  active: TopNavId;
+  /** The tab on screen, `browse` on the Search page, or null when no link is current (Series page). */
+  active: TopNavId | null;
   topInset: number;
   /** Search field press. Defaults to opening Search; the Search page passes "focus my field". */
   onSearch?: () => void;

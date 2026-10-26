@@ -61,8 +61,14 @@ describe('useGenreSeries', () => {
   });
 
   it('is loading, then has the first 30 with the total', async () => {
+    // Hold the first answer so "loading" can't be skipped on a busy machine (it raced under a full run).
+    let release: () => void = () => undefined;
+    fetchGenreMock.mockImplementationOnce(
+      (request) => new Promise((resolve) => (release = () => resolve(genrePageFrom(CATALOGUE, request)))),
+    );
     const { result } = await renderHook(() => useGenreSeries('romance', 'popular'), { wrapper });
     expect(result.current.isPending).toBe(true);
+    await act(async () => release());
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.pages[0].items).toHaveLength(30);
     expect(result.current.data?.pages[0].total).toBe(70);

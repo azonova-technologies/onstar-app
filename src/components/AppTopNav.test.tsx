@@ -23,6 +23,11 @@ describe('AppTopNav', () => {
     expect(screen.getByRole('tab', { name: 'Browse' })).not.toBeSelected();
   });
 
+  it('can show no link as current (Series page, 3.1-P)', async () => {
+    await render(<AppTopNav active={null} topInset={0} />);
+    for (const tab of screen.getAllByRole('tab')) expect(tab).not.toBeSelected();
+  });
+
   it('navigates from links, search and the avatar', async () => {
     await render(<AppTopNav active="home" topInset={0} />);
 
