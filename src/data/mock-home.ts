@@ -19,6 +19,7 @@ const ceoSecretBride: Series = {
   tags: ['CEO', 'contract marriage', 'boss romance'],
   cast: ['Avery Kapoor', 'Rohan Malhotra'],
   isNew: false,
+  publishedAt: '2026-03-14',
 };
 
 const monsoonHearts: Series = {
@@ -35,6 +36,7 @@ const monsoonHearts: Series = {
   tags: ['chefs', 'rivals to lovers', 'rain'],
   cast: ['Meera Iyer', 'Karthik Raman'],
   isNew: true,
+  publishedAt: '2026-10-18',
 };
 
 const returnOfTheHeiress: Series = {
@@ -51,6 +53,7 @@ const returnOfTheHeiress: Series = {
   tags: ['heiress', 'betrayal', 'second chance'],
   cast: ['Ishita Rao', 'Vikram Sethi'],
   isNew: false,
+  publishedAt: '2026-02-02',
 };
 
 const badlaSecondWife: Series = {
@@ -67,6 +70,7 @@ const badlaSecondWife: Series = {
   tags: ['second wife', 'betrayal', 'badla'],
   cast: ['Naina Kapoor', 'Arjun Bedi'],
   isNew: true,
+  publishedAt: '2026-10-09',
 };
 
 const saasVsBahu: Series = {
@@ -83,6 +87,7 @@ const saasVsBahu: Series = {
   tags: ['saas bahu', 'joint family', 'drama'],
   cast: ['Kavita Joshi', 'Priya Nair'],
   isNew: false,
+  publishedAt: '2026-04-21',
 };
 
 const gharWapsi: Series = {
@@ -99,6 +104,7 @@ const gharWapsi: Series = {
   tags: ['homecoming', 'siblings', 'village'],
   cast: ['Sanjay Patil', 'Avery Desai'],
   isNew: true,
+  publishedAt: '2026-10-03',
 };
 
 const midnightWitness: Series = {
@@ -115,6 +121,7 @@ const midnightWitness: Series = {
   tags: ['murder', 'witness', 'mystery'],
   cast: ['Daniel Brooks', 'Ananya Sen'],
   isNew: false,
+  publishedAt: '2026-05-30',
 };
 
 const kolkataFiles: Series = {
@@ -131,6 +138,7 @@ const kolkataFiles: Series = {
   tags: ['detective', 'cold case', 'conspiracy'],
   cast: ['Ritwik Bose', 'Moumita Das'],
   isNew: true,
+  publishedAt: '2026-10-15',
 };
 
 const naaginsPromise: Series = {
@@ -147,6 +155,7 @@ const naaginsPromise: Series = {
   tags: ['naagin', 'shape-shifter', 'curse'],
   cast: ['Tara Sharma', 'Kabir Khanna'],
   isNew: false,
+  publishedAt: '2026-06-11',
 };
 
 const rebornQueen: Series = {
@@ -163,6 +172,7 @@ const rebornQueen: Series = {
   tags: ['rebirth', 'palace', 'revenge'],
   cast: ['Lakshmi Reddy', 'Surya Varma'],
   isNew: false,
+  publishedAt: '2026-01-19',
 };
 
 const shaadiKaJugaad: Series = {
@@ -179,6 +189,7 @@ const shaadiKaJugaad: Series = {
   tags: ['wedding', 'fake engagement', 'family'],
   cast: ['Pooja Verma', 'Aditya Singh'],
   isNew: false,
+  publishedAt: '2026-07-08',
 };
 
 const bengaluruRoommates: Series = {
@@ -195,6 +206,7 @@ const bengaluruRoommates: Series = {
   tags: ['roommates', 'startup', 'friends'],
   cast: ['Nikhil Gowda', 'Sneha Hegde'],
   isNew: true,
+  publishedAt: '2026-10-21',
 };
 
 const underworldQueen: Series = {
@@ -211,6 +223,7 @@ const underworldQueen: Series = {
   tags: ['gangster', 'mafia', 'power'],
   cast: ['Zoya Qureshi', 'Imran Shaikh'],
   isNew: false,
+  publishedAt: '2026-03-27',
 };
 
 const chennaiColdCase: Series = {
@@ -227,6 +240,7 @@ const chennaiColdCase: Series = {
   tags: ['cold case', 'police', 'detective'],
   cast: ['Divya Krishnan', 'Arun Prakash'],
   isNew: false,
+  publishedAt: '2026-08-16',
 };
 
 const lastMaharani: Series = {
@@ -243,6 +257,7 @@ const lastMaharani: Series = {
   tags: ['royalty', 'palace', 'partition'],
   cast: ['Rani Chauhan', 'Devendra Rathore'],
   isNew: true,
+  publishedAt: '2026-10-06',
 };
 
 const peshwasDaughter: Series = {
@@ -259,6 +274,7 @@ const peshwasDaughter: Series = {
   tags: ['princess', 'sword', 'marathas'],
   cast: ['Gauri Deshmukh', 'Shivam Kulkarni'],
   isNew: true,
+  publishedAt: '2026-10-12',
 };
 
 export const MOCK_HOME_FEED: HomeFeed = {

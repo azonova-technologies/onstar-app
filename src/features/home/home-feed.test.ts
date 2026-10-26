@@ -27,6 +27,7 @@ const series = (overrides: Partial<Series>): Series => ({
   tags: [],
   cast: [],
   isNew: false,
+  publishedAt: '2026-01-01',
   ...overrides,
 });
 

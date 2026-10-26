@@ -55,5 +55,14 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Also fixed: on web, Tab no longer reaches buttons on tabs that aren't showing.
 - Still to do: run on real phones, real video hosting (HLS + thumbnails, Cloudflare MP4 downloads), a likes table, the Player and Episodes sheet.
 
+## ✅ 2.5 Genre page + See all — built (2026-10-26) · sample data until the catalogue API exists
+- Each genre has its own page (`/genre/romance`): back arrow, the genre name, search, then posters in 3 columns with title and episode count.
+- Chips sort the page: Popular (most liked), Newest, Completed (finished series only). The choice is kept in the link, so refresh and Back keep it.
+- More posters load as you scroll, 30 at a time.
+- Search's genre tiles, Home's "Browse by genre" and each genre rail's "See all" open the right genre page.
+- Home's "See all" on Continue watching, Trending now and New releases now opens the same grid, in the rail's own order (no chips).
+- Desktop / tablet web: top bar (Browse selected), `Home › Romance` breadcrumb, a big title and up to 7 posters per row.
+- Unknown genre: "Genre not found" with a Go to Home button. No series for a sort: a message and "Show popular". Load failure: a message and Try again.
+
 ## ⬜ Next
-- 2.3 Search, 2.5 Genre page, 3.1 Series page, 3.2 Player, 3.3 Episodes sheet.
+- 3.1 Series page, 3.2 Player, 3.3 Episodes sheet.

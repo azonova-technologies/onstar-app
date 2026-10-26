@@ -18,6 +18,14 @@ describe('SeriesCard', () => {
     expect(screen.queryByTestId('series-card-progress', HIDDEN)).toBeNull();
   });
 
+  it('speaks the long subtitle when one is given, and draws the short one', async () => {
+    const card: SeriesCardModel = { series, subtitle: '60 eps', accessibleSubtitle: '60 episodes' };
+    await render(<SeriesCard card={card} width={100} onPress={jest.fn()} />);
+
+    expect(screen.getByRole('link', { name: `${series.title}, 60 episodes` })).toBeTruthy();
+    expect(screen.getByText('60 eps', HIDDEN)).toBeTruthy();
+  });
+
   it('announces and draws the trending rank', async () => {
     const card: SeriesCardModel = { series, subtitle: 'Romance · 60 eps', rank: 2 };
     await render(<SeriesCard card={card} width={100} onPress={jest.fn()} />);

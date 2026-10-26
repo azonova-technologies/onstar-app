@@ -5,8 +5,6 @@ export const PENDING_FEATURE_COPY = {
   profile: { title: 'Profile', body: 'Built in a later feature.' },
   series: { title: 'Series', body: 'Wireframe 3.1 · built in a later feature.' },
   player: { title: 'Player', body: 'Wireframe 3.2 · built in a later feature.' },
-  genre: { title: 'Genre', body: 'Wireframe 2.5 · built in a later feature.' },
-  collection: { title: 'See all', body: 'Wireframe 2.5 layout · built in a later feature.' },
   about: { title: 'About', body: 'Built in a later feature.' },
   help: { title: 'Help', body: 'Built in a later feature.' },
   refundPolicy: { title: 'Refund policy', body: 'Published before launch.' },

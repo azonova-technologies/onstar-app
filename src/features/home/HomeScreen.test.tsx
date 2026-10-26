@@ -113,9 +113,12 @@ describe('HomeScreen', () => {
     await fireEvent.press(screen.getByRole('link', { name: HOME_COPY.seeAllLabel('Family') }));
     expect(mockRouter.push).toHaveBeenLastCalledWith(genreHref('family'));
 
-    const browseLinks = screen.getAllByRole('link', { name: 'Thriller' });
-    await fireEvent.press(browseLinks[browseLinks.length - 1]);
-    expect(mockRouter.push).toHaveBeenLastCalledWith(genreHref('thriller'));
+    // Browse by genre (last on the page): every pill opens its own genre page (2.5).
+    for (const genre of GENRES) {
+      const browseLinks = screen.getAllByRole('link', { name: genre.label });
+      await fireEvent.press(browseLinks[browseLinks.length - 1]);
+      expect(mockRouter.push).toHaveBeenLastCalledWith(genreHref(genre.id));
+    }
 
     await fireEvent.press(screen.getByRole('button', { name: APP_NAV_COPY.search }));
     expect(mockRouter.push).toHaveBeenLastCalledWith(ROUTES.search);
