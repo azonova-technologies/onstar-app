@@ -26,6 +26,9 @@ const series = (overrides: Partial<Series>): Series => ({
   hook: 'Hook',
   posterUrl: null,
   likeCount: 0,
+  tags: [],
+  cast: [],
+  isNew: false,
   ...overrides,
 });
 

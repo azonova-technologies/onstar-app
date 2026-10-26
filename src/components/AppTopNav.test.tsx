@@ -14,7 +14,7 @@ describe('AppTopNav', () => {
   });
 
   it('shows the desktop links with the current tab selected', async () => {
-    await render(<AppTopNav activeTab="my-list" topInset={0} />);
+    await render(<AppTopNav active="my-list" topInset={0} />);
 
     expect(screen.getByTestId('app-top-nav')).toHaveProp('aria-label', APP_NAV_COPY.mainNavLabel);
     expect(screen.getAllByRole('tab')).toHaveLength(5);
@@ -24,7 +24,7 @@ describe('AppTopNav', () => {
   });
 
   it('navigates from links, search and the avatar', async () => {
-    await render(<AppTopNav activeTab="home" topInset={0} />);
+    await render(<AppTopNav active="home" topInset={0} />);
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Rewards' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.rewards);
@@ -42,8 +42,20 @@ describe('AppTopNav', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.profile);
   });
 
+  it('shows Browse as current on the Search page and lets it handle the search field', async () => {
+    const onSearch = jest.fn();
+    await render(<AppTopNav active="browse" topInset={0} onSearch={onSearch} />);
+
+    expect(screen.getByRole('tab', { name: 'Browse' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: 'Home' })).not.toBeSelected();
+
+    await fireEvent.press(screen.getByRole('button', { name: APP_NAV_COPY.search }));
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
   it('shows the visual-only coin balance and Get coins', async () => {
-    await render(<AppTopNav activeTab="home" topInset={0} />);
+    await render(<AppTopNav active="home" topInset={0} />);
 
     expect(screen.getByRole('img', { name: APP_NAV_COPY.coinBalanceLabel(DUMMY_COIN_BALANCE) })).toBeTruthy();
     const getCoins = screen.getByRole('button', { name: APP_NAV_COPY.comingSoonLabel(APP_NAV_COPY.getCoins) });

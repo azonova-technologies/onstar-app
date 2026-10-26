@@ -1,6 +1,5 @@
-import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
-import { PENDING_FEATURE_COPY } from '@/constants/pending-features';
+import { SearchScreen } from '@/features/search/SearchScreen';
 
 export default function SearchRoute() {
-  return <PendingFeatureScreen {...PENDING_FEATURE_COPY.search} showBack />;
+  return <SearchScreen />;
 }

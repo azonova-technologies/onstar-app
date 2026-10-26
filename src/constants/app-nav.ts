@@ -15,11 +15,11 @@ export const APP_TABS: readonly AppTab[] = [
  * and without a link it would only be reachable by URL). Profile is reached through the avatar.
  */
 export const TOP_NAV_LINKS: readonly TopNavLink[] = [
-  { label: 'Home', href: ROUTES.home, tab: 'home' },
-  { label: 'For You', href: ROUTES.forYou, tab: 'for-you' },
-  { label: 'Browse', href: ROUTES.search, tab: null },
-  { label: 'My List', href: ROUTES.myList, tab: 'my-list' },
-  { label: 'Rewards', href: ROUTES.rewards, tab: 'rewards' },
+  { id: 'home', label: 'Home', href: ROUTES.home },
+  { id: 'for-you', label: 'For You', href: ROUTES.forYou },
+  { id: 'browse', label: 'Browse', href: ROUTES.search },
+  { id: 'my-list', label: 'My List', href: ROUTES.myList },
+  { id: 'rewards', label: 'Rewards', href: ROUTES.rewards },
 ];
 
 /** At and above this window width the top bar replaces the bottom tabs. */

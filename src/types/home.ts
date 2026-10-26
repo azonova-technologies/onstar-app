@@ -20,6 +20,12 @@ export type Series = {
   posterUrl: string | null;
   /** Likes from everyone (For You heart count), not counting this viewer's own like. */
   likeCount: number;
+  /** Free-form labels Search matches on (2.3), e.g. "CEO", "contract marriage". */
+  tags: readonly string[];
+  /** Lead actors, as shown to viewers. Search matches on these (2.3). */
+  cast: readonly string[];
+  /** Recently added to the catalogue (Search "New" filter). The API will set this; the sample data marks Home's New releases. */
+  isNew: boolean;
 };
 
 export type Episode = {

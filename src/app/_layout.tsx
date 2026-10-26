@@ -6,6 +6,7 @@ import * as NativeSplash from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 
 import { SPLASH_TIMING } from '@/constants/splash';
+import { useOpenSearchShortcut } from '@/features/search/use-search-shortcuts';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { createQueryClient } from '@/lib/query-client';
@@ -26,6 +27,9 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => subscribeToAuthChanges(), []);
+
+  // Web: "/" on any page opens Search (2.3 decision J).
+  useOpenSearchShortcut();
 
   return (
     <QueryClientProvider client={queryClient}>
