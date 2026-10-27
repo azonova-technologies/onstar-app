@@ -111,6 +111,8 @@ describe('SeriesPlayer (3.1-G, H)', () => {
     await act(async () => latest().emit('statusChange', { status: 'error' }));
     expect(screen.getByRole('alert')).toHaveTextContent(PLAYER_COPY.cantPlay);
     expect(onError).toHaveBeenCalled();
+    // Development builds say how to start the temporary local video server.
+    expect(screen.getByText(/npm run videos/)).toBeTruthy();
 
     const before = mockPlayers.length;
     await fireEvent.press(button(PLAYER_COPY.retry));

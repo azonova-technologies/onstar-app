@@ -21,6 +21,7 @@ import { clampSeek, formatTime, fractionAt, nextSpeed } from '@/features/player/
 import { usePlayerKeyboard } from '@/features/player/use-player-keyboard';
 import { resumePosition } from '@/features/progress/watch-progress-rules';
 import { pressableOpacity } from '@/lib/pressable-opacity';
+import { videoBaseUrl } from '@/lib/video-source';
 import type { PlaybackSpeed, PlayerKeyAction } from '@/types/series';
 
 const IS_WEB = Platform.OS === 'web';
@@ -390,6 +391,7 @@ function PlayerSurface({
           <Text role="alert" style={styles.errorText}>
             {PLAYER_COPY.cantPlay}
           </Text>
+          {__DEV__ ? <Text style={styles.errorHint}>{PLAYER_COPY.cantPlayDevHint(videoBaseUrl())}</Text> : null}
           <ControlButton label={PLAYER_COPY.retry} onPress={onRetry} outlined>
             <Text style={styles.controlText}>{PLAYER_COPY.retry}</Text>
           </ControlButton>
@@ -656,6 +658,13 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.sans,
     fontSize: SERIES_LAYOUT.bodyFontSize,
     fontWeight: '600',
+    textAlign: 'center',
+  },
+  errorHint: {
+    color: PLAYER_COLORS.text,
+    fontFamily: Fonts.sans,
+    fontSize: SERIES_LAYOUT.bodyFontSize - 2,
+    opacity: 0.8,
     textAlign: 'center',
   },
 });

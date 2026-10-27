@@ -73,7 +73,7 @@ Plain-English progress tracker. One entry per feature, newest last.
 - When an episode ends, the next one plays if it's open; otherwise playback stops on the locked card.
 - Coins, VIP and unlocking are drawn but not working yet (production only): every one of them shows the "coming soon" message.
 - For You's Save now really saves, and stays in sync with the Series page.
-- Videos come from a local server for now: `npx serve "D:\Azonova\Resources\Reference videos" -l 8090 --cors` (phones need the PC's address in `EXPO_PUBLIC_VIDEO_BASE_URL`).
+- Videos come from a local server on port 8090 for now; `npm start` / `npm run web` start it automatically, `npm run videos` runs it alone (phones need the PC's address in `EXPO_PUBLIC_VIDEO_BASE_URL`).
 - Still to do: the real Player (3.2), Episodes sheet (3.3), saving progress, unlocking, real videos and posters, device checks.
 
 ## ✅ 3.2 Player — built (2026-10-27) · sample data and local reference videos until the API, payments and Cloudflare R2 exist

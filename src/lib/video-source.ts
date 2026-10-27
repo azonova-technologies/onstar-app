@@ -3,8 +3,12 @@
  * static server. Cloudflare R2 will replace only this file and `EXPO_PUBLIC_VIDEO_BASE_URL`.
  *
  * Phones can't reach the PC's `localhost`: set the variable to the PC's LAN IP, e.g.
- * `http://192.168.1.20:8090`.
+ * `http://192.168.1.20:8090`. When it's unset, phones in development use the PC address Expo Go
+ * already connects to (`devServerHost`).
  */
+
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
 /** The 9:16 clips in `D:\Azonova\Resources\Reference videos` (never committed). */
 export const REFERENCE_VIDEO_FILES = ['101627-video-720.mp4', '12618444_1080_1920_60fps.mp4'] as const;
@@ -12,10 +16,35 @@ export const REFERENCE_VIDEO_FILES = ['101627-video-720.mp4', '12618444_1080_192
 /** Used when the env value is missing: the local server on this machine. */
 export const DEFAULT_VIDEO_BASE_URL = 'http://localhost:8090';
 
-/** The configured base URL without a trailing slash. Expo inlines `EXPO_PUBLIC_*` at build time. */
-export function videoBaseUrl(configured: string | undefined = process.env.EXPO_PUBLIC_VIDEO_BASE_URL): string {
+/** Port of the local video server (`scripts/serve-videos.mjs`). */
+export const LOCAL_VIDEO_PORT = 8090;
+
+/**
+ * Phones in development: the PC address Expo Go loaded the app from (`hostUri`, e.g.
+ * `192.168.1.33:8081`), so the same PC's video server is reachable without any setting.
+ * Undefined on web and in release builds, where `localhost` (or the env value) is used.
+ */
+export function devServerHost(): string | undefined {
+  if (Platform.OS === 'web' || !__DEV__) return undefined;
+  return Constants.expoConfig?.hostUri ?? undefined;
+}
+
+/** `http://<PC>:8090` from a `hostUri` like `192.168.1.33:8081`; null when there's no usable host. */
+export function localVideoBaseUrl(hostUri: string | undefined): string | null {
+  const host = hostUri?.trim().split('/')[0]?.replace(/:\d+$/, '');
+  return host ? `http://${host}:${LOCAL_VIDEO_PORT}` : null;
+}
+
+/**
+ * The base URL without a trailing slash. Expo inlines `EXPO_PUBLIC_*` at build time.
+ * Order: `EXPO_PUBLIC_VIDEO_BASE_URL`, then the PC's address on phones in development, then localhost.
+ */
+export function videoBaseUrl(
+  configured: string | undefined = process.env.EXPO_PUBLIC_VIDEO_BASE_URL,
+  hostUri: string | undefined = devServerHost(),
+): string {
   const trimmed = configured?.trim();
-  return (trimmed ? trimmed : DEFAULT_VIDEO_BASE_URL).replace(/\/+$/, '');
+  return (trimmed ? trimmed : (localVideoBaseUrl(hostUri) ?? DEFAULT_VIDEO_BASE_URL)).replace(/\/+$/, '');
 }
 
 /** Stable small number per series, so different series start on different clips. */

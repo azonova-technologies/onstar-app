@@ -332,8 +332,8 @@ grant execute on function public.upsert_watch_progress(uuid, int, numeric, numer
 | Command | Purpose |
 | --- | --- |
 | `npm ci` | Install exact dependency versions |
-| `npx serve "D:\Azonova\Resources\Reference videos" -l 8090 --cors` | **Local video server** for the temporary episode videos (or the `videos` entry in `.claude/launch.json`) |
-| `.env.local` | `EXPO_PUBLIC_VIDEO_BASE_URL=http://localhost:8090` on the PC; phones / emulators need the PC's LAN IP (`ipconfig`) |
+| `npm run videos` | **Local video server** for the temporary episode videos on port 8090. `npm start` / `npm run web` now start it automatically; `VIDEO_DIR` changes the folder |
+| `.env.local` | `EXPO_PUBLIC_VIDEO_BASE_URL=http://<PC LAN IP>:8090` (`ipconfig`) works on web and phones. Left empty, phones in development use the PC address Expo Go connects to, and web uses `http://localhost:8090`. Windows Firewall must allow Node.js on Private networks |
 | `npm start` / `npm run web` | Expo Go / web at `http://localhost:8081` |
 | `npm test` · `npm run lint` · `npm run typecheck` | Jest · lint · `tsc --noEmit` |
 | `npx expo export -p web` | Static web build to `dist/` |

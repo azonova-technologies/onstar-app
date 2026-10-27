@@ -1,6 +1,7 @@
 import {
   DEFAULT_VIDEO_BASE_URL,
   episodeVideoUrl,
+  localVideoBaseUrl,
   REFERENCE_VIDEO_FILES,
   referenceClipIndex,
   videoBaseUrl,
@@ -12,14 +13,37 @@ describe('videoBaseUrl (3.1-F)', () => {
     expect(videoBaseUrl('  https://cdn.example.com/videos//  ')).toBe('https://cdn.example.com/videos');
   });
 
-  it('falls back to the local server when the env value is missing or blank', () => {
-    expect(videoBaseUrl(undefined)).toBe(DEFAULT_VIDEO_BASE_URL);
-    expect(videoBaseUrl('')).toBe(DEFAULT_VIDEO_BASE_URL);
-    expect(videoBaseUrl('   ')).toBe(DEFAULT_VIDEO_BASE_URL);
+  it('falls back to the local server when the env value is missing or blank (web: no dev host)', () => {
+    expect(videoBaseUrl(undefined, undefined)).toBe(DEFAULT_VIDEO_BASE_URL);
+    expect(videoBaseUrl('', undefined)).toBe(DEFAULT_VIDEO_BASE_URL);
+    expect(videoBaseUrl('   ', undefined)).toBe(DEFAULT_VIDEO_BASE_URL);
   });
 
-  it('reads EXPO_PUBLIC_VIDEO_BASE_URL by default (unset in tests → fallback)', () => {
-    expect(videoBaseUrl()).toBe(DEFAULT_VIDEO_BASE_URL);
+  it('phones in development: uses the PC address Expo Go connects to, on the video port', () => {
+    expect(videoBaseUrl(undefined, '192.168.1.33:8081')).toBe('http://192.168.1.33:8090');
+    expect(videoBaseUrl('', '10.0.2.2:8081')).toBe('http://10.0.2.2:8090');
+  });
+
+  it('the env value still wins over the dev host', () => {
+    expect(videoBaseUrl('http://192.168.1.20:8090', '192.168.1.33:8081')).toBe('http://192.168.1.20:8090');
+  });
+
+  it('reads EXPO_PUBLIC_VIDEO_BASE_URL by default (unset in tests → a local fallback)', () => {
+    expect(videoBaseUrl()).toMatch(/^http:\/\/[^/]+:8090$/);
+  });
+});
+
+describe('localVideoBaseUrl', () => {
+  it('keeps the host, drops the Metro port and any path', () => {
+    expect(localVideoBaseUrl('192.168.1.33:8081')).toBe('http://192.168.1.33:8090');
+    expect(localVideoBaseUrl('192.168.1.33:8081/--/player')).toBe('http://192.168.1.33:8090');
+    expect(localVideoBaseUrl('my-pc.local')).toBe('http://my-pc.local:8090');
+  });
+
+  it('returns null without a host', () => {
+    expect(localVideoBaseUrl(undefined)).toBeNull();
+    expect(localVideoBaseUrl('')).toBeNull();
+    expect(localVideoBaseUrl('  ')).toBeNull();
   });
 });
 
@@ -50,6 +74,6 @@ describe('episodeVideoUrl', () => {
   });
 
   it('uses the default base when none is passed', () => {
-    expect(episodeVideoUrl('x', 1).startsWith(`${DEFAULT_VIDEO_BASE_URL}/`)).toBe(true);
+    expect(episodeVideoUrl('x', 1).startsWith(`${videoBaseUrl()}/`)).toBe(true);
   });
 });
