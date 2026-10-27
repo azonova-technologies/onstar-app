@@ -1,15 +1,20 @@
 import { DEFAULT_FREE_EPISODES, EPISODE_RANGE_SIZE, RELATED_LIMIT, SERIES_COPY, SERIES_QUERY_KEY } from '@/constants/series';
 import { MOCK_HOME_FEED } from '@/data/mock-home';
 import { genreLabel, languageLabel } from '@/features/home/home-feed';
+import { getAllWatchProgress } from '@/features/progress/watch-progress';
+import { mergeContinueWatching } from '@/features/progress/watch-progress-rules';
 import type { ContinueWatchingItem, Series } from '@/types/home';
 import type { EpisodeRange, SeriesDetail, SeriesDetailRequest, SeriesEpisode, SeriesProgress } from '@/types/series';
 
 /**
  * Single data entry point for the Series page (3.1-A). Today it reads the sample catalogue and
- * Home's Continue watching; later the body becomes the API / Supabase call and nothing else changes.
+ * Home's Continue watching with this device's saved progress on top (3.2 §1.4); later the body
+ * becomes the API / Supabase call and nothing else changes.
  */
 export async function fetchSeriesDetail({ seriesId }: SeriesDetailRequest): Promise<SeriesDetail> {
-  return seriesDetailFrom(MOCK_HOME_FEED.catalogue, MOCK_HOME_FEED.continueWatching, { seriesId });
+  const saved = await getAllWatchProgress();
+  const { catalogue, continueWatching } = MOCK_HOME_FEED;
+  return seriesDetailFrom(catalogue, mergeContinueWatching(continueWatching, saved, catalogue), { seriesId });
 }
 
 /** Pure body of `fetchSeriesDetail`, so tests can pass any catalogue and progress. */
@@ -22,7 +27,14 @@ export function seriesDetailFrom(
   if (!series) throw new Error(`Unknown series: ${seriesId}`);
 
   const watched = continueWatching.find((item) => item.series.id === seriesId);
-  const progress: SeriesProgress | null = watched ? { episodeNumber: watched.lastWatched.number } : null;
+  const progress: SeriesProgress | null = watched
+    ? {
+        episodeNumber: watched.lastWatched.number,
+        positionSeconds: watched.positionSeconds ?? 0,
+        durationSeconds: watched.durationSeconds ?? 0,
+        furthestEpisodeNumber: Math.max(watched.lastWatched.number, watched.furthestEpisodeNumber ?? 0),
+      }
+    : null;
   const unlocked = unlockedThrough(progress);
   const free = freeEpisodesOf(series);
 
@@ -51,9 +63,18 @@ export function freeEpisodesOf(series: Series): number {
   return Number.isFinite(series.freeEpisodes) && series.freeEpisodes >= 0 ? series.freeEpisodes : DEFAULT_FREE_EPISODES;
 }
 
-/** This viewer's sample unlocks: a Continue-watching series is open up to its progress episode (3.1-C). */
-export function unlockedThrough(progress: SeriesProgress | null): number {
-  return progress ? Math.max(0, progress.episodeNumber) : 0;
+/**
+ * This viewer's sample unlocks: a Continue-watching series is open up to the furthest episode
+ * reached (3.1-C), so going back to an earlier episode never locks later ones again (3.2-F).
+ */
+export function unlockedThrough(progress: Pick<SeriesProgress, 'episodeNumber' | 'furthestEpisodeNumber'> | null): number {
+  if (!progress) return 0;
+  return Math.max(0, progress.episodeNumber, progress.furthestEpisodeNumber ?? 0);
+}
+
+/** Where a page opening `episode` should start: the saved second when it's the saved episode, else 0 (3.2 §1.1). */
+export function startSecondsFor(progress: SeriesProgress | null, episode: number): number {
+  return progress && progress.episodeNumber === episode ? progress.positionSeconds : 0;
 }
 
 /** 3.1-C: locked when past the free episodes AND past what this viewer has unlocked. */

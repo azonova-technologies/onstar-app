@@ -7,6 +7,7 @@ import { PLAYER_COPY, SERIES_COPY } from '@/constants/series';
 import { shareSeries } from '@/features/for-you/share-series';
 import { useLikesStore } from '@/features/for-you/use-series-likes';
 import { useSavesStore } from '@/features/for-you/use-series-saves';
+import { useWatchProgressStore } from '@/features/progress/watch-progress-store';
 import { usePlayerKeyboard } from '@/features/player/use-player-keyboard';
 import { desktopColumns } from '@/features/series/SeriesDesktop';
 import { fetchSeriesDetail } from '@/features/series/series-detail';
@@ -88,7 +89,18 @@ const keyNames = () =>
     .getAllByRole('button')
     .map((item) => (item.props.accessibilityLabel ?? item.props['aria-label']) as string);
 const chip = (name: string) => within(screen.getByTestId('episode-ranges')).getByRole('radio', { name });
-const toastText = () => screen.getByTestId('toast-live-region');
+// With the Unlock dialog open its own toast is drawn inside it, so read the newest live region.
+const toastText = () => screen.getAllByTestId('toast-live-region').at(-1)!;
+/** The Unlock dialog (3.2 §1.2) for an episode, named by its heading. */
+const unlockDialog = (episode: number) => {
+  const sheet = screen.getByTestId('unlock-sheet');
+  expect(within(sheet).getByRole('heading', { name: SERIES_COPY.lockedTitle(episode) })).toBeTruthy();
+  return sheet;
+};
+const closeDialog = async () => {
+  await fireEvent.press(screen.getByTestId('unlock-close'));
+  expect(screen.queryByTestId('unlock-sheet')).toBeNull();
+};
 const latestKeyboardAction = () => keyboard.mock.calls[keyboard.mock.calls.length - 1][2] as (a: PlayerKeyAction) => void;
 
 beforeEach(() => {
@@ -99,6 +111,8 @@ beforeEach(() => {
   share.mockResolvedValue('shared');
   useLikesStore.setState({ likedIds: {} });
   useSavesStore.setState({ savedIds: {} });
+  // The player saves progress (3.2): each test starts with nothing saved.
+  useWatchProgressStore.setState({ records: {} });
   resetMockPlayers();
   client = createQueryClient();
   client.setDefaultOptions({ queries: { retry: false, gcTime: Infinity } });
@@ -327,7 +341,7 @@ describe('SeriesScreen — desktop (page 8)', () => {
     expect(mockRouter.setParams).not.toHaveBeenCalled();
   });
 
-  it('fills the now-playing key; keys change the episode in the URL, locked ones show the toast', async () => {
+  it('fills the now-playing key; keys change the episode in the URL, locked ones open the Unlock dialog', async () => {
     await renderSeries({ id: RETURNING }, DESKTOP);
     await loaded();
     expect(key('Episode 12, now playing')).toBeSelected();
@@ -335,11 +349,14 @@ describe('SeriesScreen — desktop (page 8)', () => {
     expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '5' });
 
     await fireEvent.press(key('Episode 13, locked'));
+    const dialog = unlockDialog(13);
+    await fireEvent.press(within(dialog).getByRole('button', { name: SERIES_COPY.getCoinsAndUnlock }));
     expect(toastText()).toHaveTextContent(SERIES_COPY.subscriptionSoon);
     expect(mockRouter.setParams).toHaveBeenCalledTimes(1);
+    await closeDialog();
   });
 
-  it('‹ EP 11 / EP 13 › (locked → toast)', async () => {
+  it('‹ EP 11 / EP 13 › (locked → Unlock dialog)', async () => {
     await renderSeries({ id: RETURNING }, DESKTOP);
     await loaded();
     await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.previousEpisodeLabel(11) }));
@@ -348,7 +365,7 @@ describe('SeriesScreen — desktop (page 8)', () => {
     const next = screen.getByRole('button', { name: PLAYER_COPY.nextEpisodeLabel(13, true) });
     expect(next).toHaveTextContent('EP 13 ›');
     await fireEvent.press(next);
-    expect(toastText()).toHaveTextContent(SERIES_COPY.subscriptionSoon);
+    unlockDialog(13);
     expect(mockRouter.setParams).toHaveBeenCalledTimes(1);
   });
 
@@ -360,6 +377,34 @@ describe('SeriesScreen — desktop (page 8)', () => {
     expect(screen.queryByTestId('previous-episode')).toBeTruthy();
   });
 
+  it('resumes the now-playing episode at the saved second, still paused (3.2 §1.2)', async () => {
+    useWatchProgressStore.getState().save({ seriesId: RETURNING, episodeNumber: 7, positionSeconds: 33, durationSeconds: 60 });
+    await renderSeries({ id: RETURNING }, DESKTOP);
+    await loaded();
+    expect(screen.getByText(/^Now playing EP 7 of 60/)).toBeTruthy();
+    const player = mockPlayers[mockPlayers.length - 1];
+    player.duration = 60;
+    await act(async () => player.emit('statusChange', { status: 'readyToPlay' }));
+    expect(player.seeks.at(-1)).toBe(33);
+    expect(player.play).not.toHaveBeenCalled();
+    // EP 8–12 stay open: the sample viewer had reached EP 12 (3.2-F).
+    expect(key('Episode 12')).toBeTruthy();
+  });
+
+  it('saves progress on pause (3.2 §1.2)', async () => {
+    await renderSeries({ id: RETURNING, ep: '5' }, DESKTOP);
+    await loaded();
+    const player = mockPlayers[mockPlayers.length - 1];
+    player.duration = 60;
+    await fireEvent.press(screen.getAllByRole('button', { name: PLAYER_COPY.play })[0]);
+    await act(async () => player.emit('timeUpdate', { currentTime: 9 }));
+    await fireEvent.press(screen.getAllByRole('button', { name: PLAYER_COPY.pause })[0]);
+    await waitFor(() =>
+      expect(useWatchProgressStore.getState().records[RETURNING]).toMatchObject({ episodeNumber: 5, positionSeconds: 9 }),
+    );
+    await act(flushNotifications);
+  });
+
   it('a locked ?ep= is ignored', async () => {
     await renderSeries({ id: RETURNING, ep: '40' }, DESKTOP);
     await loaded();
@@ -369,23 +414,39 @@ describe('SeriesScreen — desktop (page 8)', () => {
   it('end of an episode: the next one plays if open, otherwise playback stops', async () => {
     await renderSeries({ id: RETURNING, ep: '5' }, DESKTOP);
     await loaded();
-    await act(async () => mockPlayers[mockPlayers.length - 1].emit('playToEnd'));
+    await act(async () => {
+      mockPlayers[mockPlayers.length - 1].emit('playToEnd');
+      // The end-of-episode save refetches the page (3.2): let it land here.
+      await flushNotifications();
+      await client.refetchQueries({ type: 'active' });
+      await flushNotifications();
+    });
     expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '6' });
   });
 
-  it('end of EP 12 with 13 locked: no next episode', async () => {
+  it('end of EP 12 with 13 locked: stops and opens the Unlock dialog; the locked card stays', async () => {
     await renderSeries({ id: RETURNING }, DESKTOP);
     await loaded();
-    await act(async () => mockPlayers[mockPlayers.length - 1].emit('playToEnd'));
+    await act(async () => {
+      mockPlayers[mockPlayers.length - 1].emit('playToEnd');
+      await flushNotifications();
+      await client.refetchQueries({ type: 'active' });
+      await flushNotifications();
+    });
     expect(mockRouter.setParams).not.toHaveBeenCalled();
+    unlockDialog(13);
+    expect(screen.getByTestId('locked-card')).toBeTruthy();
+    await closeDialog();
     expect(screen.getAllByRole('button', { name: PLAYER_COPY.play }).length).toBeGreaterThan(0);
   });
 
-  it('keyboard actions: Space plays, → seeks, ↑ previous, ↓ to a locked episode shows the toast', async () => {
+  it('keyboard actions: Space plays, → seeks, ↑ previous, ↓ to a locked episode opens the Unlock dialog', async () => {
     await renderSeries({ id: RETURNING }, DESKTOP);
     await loaded();
     const player = mockPlayers[mockPlayers.length - 1];
     player.duration = 60;
+    // It opened at the sample 0:42 (3.2 resume); start the seek checks from 0.
+    player.currentTime = 0;
 
     await act(async () => latestKeyboardAction()('togglePlay'));
     expect(player.play).toHaveBeenCalled();
@@ -396,7 +457,9 @@ describe('SeriesScreen — desktop (page 8)', () => {
     await act(async () => latestKeyboardAction()('previousEpisode'));
     expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '11' });
     await act(async () => latestKeyboardAction()('nextEpisode'));
-    expect(toastText()).toHaveTextContent(SERIES_COPY.subscriptionSoon);
+    unlockDialog(13);
+    // Shortcuts are off while the dialog is open (Escape closes it, 3.1-I).
+    expect(keyboard.mock.calls.at(-1)?.[0]).toBe(false);
   });
 
   it('CC and Auto show their own coming-soon messages', async () => {

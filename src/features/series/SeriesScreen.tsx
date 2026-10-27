@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -41,6 +42,7 @@ export function SeriesScreen() {
   const nav = useSeriesNavigation();
   const toast = useToast();
   const isVisible = useScreenVisible();
+  const [dialogOpen, setDialogOpen] = useState(false);
   const { isWide, contentWidth } = useLayoutMetrics();
 
   // Width is unknown until the web page hydrates: the static HTML holds only the shell (3.1-Q).
@@ -83,6 +85,8 @@ export function SeriesScreen() {
           nav={nav}
           onShare={share}
           onComingSoon={comingSoon}
+          toast={toast}
+          onDialogChange={setDialogOpen}
         />
       ) : (
         <SeriesPhone
@@ -94,7 +98,7 @@ export function SeriesScreen() {
           onComingSoon={() => comingSoon()}
         />
       )}
-      <ComingSoonToast toast={toast} bottomInset={insets.bottom} />
+      <ComingSoonToast toast={toast} bottomInset={insets.bottom} announce={!(isWide && dialogOpen)} />
     </View>
   );
 }

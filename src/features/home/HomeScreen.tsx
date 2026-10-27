@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HOME_COPY, HOME_LAYOUT } from '@/constants/home';
-import { genreHref, ROUTES, seriesHref } from '@/constants/routes';
+import { HOME_COPY, HOME_LAYOUT, HOME_RAIL_IDS } from '@/constants/home';
+import { genreHref, resumeHref, ROUTES, seriesHref } from '@/constants/routes';
 import { Fonts, Spacing } from '@/constants/theme';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { BrowseByGenre } from '@/features/home/BrowseByGenre';
@@ -33,6 +33,8 @@ export function HomeScreen() {
   const genreRails = useGenreRails(feed.data?.catalogue ?? NO_SERIES, filter);
 
   const openSeries = (seriesId: string) => router.push(seriesHref(seriesId));
+  // Continue watching resumes exactly where the viewer stopped (3.2 Q8).
+  const resumeSeries = (seriesId: string) => router.push(resumeHref(seriesId));
   const openGenre = (id: GenreId) => router.push(genreHref(id));
   const openSeeAll = (rail: HomeRail) => router.push(rail.seeAllHref);
   const openSearch = () => router.push(ROUTES.search);
@@ -101,7 +103,12 @@ export function HomeScreen() {
           ) : null}
 
           {fixedRails.map((rail) => (
-            <SeriesRail key={rail.id} rail={rail} {...railProps} />
+            <SeriesRail
+              key={rail.id}
+              rail={rail}
+              {...railProps}
+              onOpenSeries={rail.id === HOME_RAIL_IDS.continueWatching ? resumeSeries : openSeries}
+            />
           ))}
 
           {genreRails.isLoading && filter === 'all' ? (

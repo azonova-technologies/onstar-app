@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { GENRE_COPY } from '@/constants/genre';
-import { HOME_RAIL_TITLES } from '@/constants/home';
+import { HOME_RAIL_IDS, HOME_RAIL_TITLES } from '@/constants/home';
 import { isCollectionId } from '@/features/genre/genre-catalogue';
 import { GridNotFound } from '@/features/genre/GridNotFound';
 import { SeriesGridScreen } from '@/features/genre/SeriesGridScreen';
@@ -36,7 +36,7 @@ export function CollectionScreen() {
       activeNav="home"
       results={collectionGridResults(query)}
       empty={{ message: GENRE_COPY.emptyCollection }}
-      onOpenSeries={nav.openSeries}
+      onOpenSeries={collectionId === HOME_RAIL_IDS.continueWatching ? nav.resumeSeries : nav.openSeries}
       onBack={nav.back}
       onSearch={nav.openSearch}
       onHome={nav.goHome}

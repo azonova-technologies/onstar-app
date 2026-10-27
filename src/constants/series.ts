@@ -92,6 +92,8 @@ export const PLAYER_COPY = {
   nextEpisodeLabel: (episode: number, locked: boolean) => `Next episode, EP ${episode}${locked ? ', locked' : ''}`,
   keyboardHint: 'Keyboard: Space play/pause · ← → seek 5 s · ↑ ↓ previous/next episode',
   cantPlay: 'Couldn’t play this episode',
+  /** Development builds only: the temporary local video server (`npm run videos`) isn't reachable. */
+  cantPlayDevHint: (baseUrl: string) => `Is the video server running at ${baseUrl}? Start it with: npm run videos`,
   retry: 'Try again',
   title: (title: string, episode: number) => `${title} · EP ${episode}`,
   lockedBody: 'Unlock it to keep watching.',

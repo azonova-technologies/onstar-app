@@ -1,14 +1,22 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { FlatList } from 'react-native';
 
-import { ROUTES } from '@/constants/routes';
+import { PHONE_PLAYER_COPY, PLAYER_MENU_COPY, UNLOCK_COPY } from '@/constants/player';
+import { ROUTES, seriesEpisodeHref, seriesHref } from '@/constants/routes';
 import { PLAYER_COPY, SERIES_COPY } from '@/constants/series';
+import { shareSeries } from '@/features/for-you/share-series';
+import { useLikesStore } from '@/features/for-you/use-series-likes';
 import { PlayerScreen } from '@/features/player/PlayerScreen';
-import { fetchSeriesDetail } from '@/features/series/series-detail';
+import { useAutoplayNextSetting } from '@/features/player/use-autoplay-next-setting';
+import { useWatchProgressStore } from '@/features/progress/watch-progress-store';
+import { fetchSeriesDetail, seriesDetailFrom } from '@/features/series/series-detail';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { createQueryClient } from '@/lib/query-client';
 import { episodeVideoUrl } from '@/lib/video-source';
-import { mockPlayers, resetMockPlayers } from '@/test-support/expo-video-mock';
+import { playerOf, resetMockPlayers, mockPlayers, type MockVideoPlayer } from '@/test-support/expo-video-mock';
+import { makeSeries } from '@/test-utils/series';
 
 const mockRouter = {
   push: jest.fn(),
@@ -19,16 +27,24 @@ const mockRouter = {
   setParams: jest.fn(),
 };
 let mockParams: Record<string, string | undefined> = {};
+const mockRedirect = jest.fn();
 
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
   useIsFocused: () => true,
+  Redirect: (props: { href: unknown }) => {
+    mockRedirect(props.href);
+    return null;
+  },
 }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
+jest.mock('@/hooks/use-reduced-motion', () => ({ useReducedMotion: jest.fn() }));
+jest.mock('@/features/for-you/share-series', () => ({ shareSeries: jest.fn() }));
+jest.mock('@/features/player/use-autoplay-next-setting', () => ({ useAutoplayNextSetting: jest.fn() }));
 jest.mock('@/features/series/series-detail', () => ({
   ...jest.requireActual('@/features/series/series-detail'),
   fetchSeriesDetail: jest.fn(),
@@ -38,6 +54,11 @@ const fetchMock = jest.mocked(fetchSeriesDetail);
 const realFetch = jest.requireActual<typeof import('@/features/series/series-detail')>(
   '@/features/series/series-detail',
 ).fetchSeriesDetail;
+
+/** "The CEO’s Secret Bride": 60 episodes, sample viewer at EP 12 0:42 → 1–12 open, 13+ locked. */
+const BRIDE = 'ceo-secret-bride';
+const BRIDE_TITLE = 'The CEO’s Secret Bride';
+const PAGE = 800;
 
 const flushNotifications = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 let client = createQueryClient();
@@ -51,48 +72,351 @@ async function renderPlayer(params: Record<string, string | undefined>) {
   );
 }
 
-describe('PlayerScreen (3.1-J)', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    fetchMock.mockImplementation(realFetch);
-    jest.mocked(useLayoutMetrics).mockReturnValue({ isWide: false, contentWidth: 375 });
-    resetMockPlayers();
-    client = createQueryClient();
-    client.setDefaultOptions({ queries: { retry: false, gcTime: Infinity } });
+const heading = (episode: number, title = BRIDE_TITLE) =>
+  screen.findByRole('heading', { name: PLAYER_COPY.title(title, episode) });
+/** The player of the episode on screen. */
+const activePlayer = (): MockVideoPlayer =>
+  playerOf(within(screen.getByTestId('player-video')).getByTestId('mock-video-view'));
+const playerFor = (episode: number) => mockPlayers.filter((player) => player.source === episodeVideoUrl(BRIDE, episode)).at(-1);
+const liveRegion = () => screen.getAllByTestId('toast-live-region').at(-1)!;
+
+/** Lets pending fetches (a save's refetch, a query behind a redirect) land inside the test. */
+const settle = () =>
+  act(async () => {
+    await flushNotifications();
+    await client.refetchQueries({ type: 'active' });
+    await flushNotifications();
   });
 
-  afterEach(async () => {
-    await act(flushNotifications);
+/** Plays the given player to its end and lets the end-of-episode save and refetch land. */
+async function endEpisode(player: MockVideoPlayer) {
+  await act(async () => {
+    player.emit('playToEnd');
+    await flushNotifications();
+    await client.refetchQueries({ type: 'active' });
+    await flushNotifications();
   });
+}
 
-  it('plays the asked-for episode full screen with Back, play / pause and progress', async () => {
-    await renderPlayer({ id: 'ceo-secret-bride', ep: '3' });
-    const title = await screen.findByRole('heading', { name: PLAYER_COPY.title('The CEO’s Secret Bride', 3) });
-    expect(title).toHaveProp('aria-level', 1);
+/** A swipe: the pager settles on `episode`'s page. */
+async function swipeTo(episode: number) {
+  const scroller = screen.getByTestId('for-you-feed-scroller');
+  await fireEvent(screen.getByTestId('for-you-feed-list'), 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 375, height: PAGE } },
+  });
+  await fireEvent.scroll(scroller, {
+    nativeEvent: {
+      contentOffset: { x: 0, y: (episode - 1) * PAGE },
+      contentSize: { width: 375, height: PAGE * 60 },
+      layoutMeasurement: { width: 375, height: PAGE },
+    },
+  });
+}
 
-    const player = mockPlayers[mockPlayers.length - 1];
-    expect(player.source).toBe(episodeVideoUrl('ceo-secret-bride', 3));
+beforeEach(() => {
+  jest.clearAllMocks();
+  fetchMock.mockImplementation(realFetch);
+  jest.mocked(useLayoutMetrics).mockReturnValue({ isWide: false, contentWidth: 375 });
+  jest.mocked(useReducedMotion).mockReturnValue(false);
+  jest.mocked(useAutoplayNextSetting).mockReturnValue(true);
+  jest.mocked(shareSeries).mockResolvedValue('copied');
+  mockRouter.canGoBack.mockReturnValue(true);
+  useLikesStore.setState({ likedIds: {} });
+  useWatchProgressStore.setState({ records: {} });
+  resetMockPlayers();
+  client = createQueryClient();
+  client.setDefaultOptions({ queries: { retry: false, gcTime: Infinity } });
+});
+
+afterEach(async () => {
+  // A save invalidates the series query; let that refetch land inside the test.
+  await act(async () => {
+    await flushNotifications();
+    await client.refetchQueries({ type: 'active' });
+    await flushNotifications();
+  });
+});
+
+describe('PlayerScreen — layout (wireframe 3.2)', () => {
+  it('plays ?ep= full screen: h1, Next line, rail, speed / CC / Auto, ⋯', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    expect(await heading(3)).toHaveProp('aria-level', 1);
+
+    const player = activePlayer();
+    expect(player.source).toBe(episodeVideoUrl(BRIDE, 3));
     expect(player.play).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: PLAYER_COPY.pause })).toBeTruthy();
-    expect(screen.getByTestId('player-scrubber')).toBeTruthy();
-    // Speed, CC, Auto and full screen are desktop-only (3.2 adds the phone extras).
-    expect(screen.queryByTestId('player-speed')).toBeNull();
-
-    await fireEvent.press(screen.getByRole('button', { name: SERIES_COPY.back }));
-    expect(mockRouter.back).toHaveBeenCalled();
+    // The player group (the stage's tap surface carries the same name for VoiceOver / TalkBack).
+    expect(screen.getAllByLabelText(PLAYER_COPY.region(BRIDE_TITLE, 3)).some((node) => node.props.role === 'group')).toBe(true);
+    expect(screen.getByTestId('player-caption')).toHaveTextContent('EP 3 / 60 · Next: EP 4');
+    expect(screen.getByTestId('player-caption')).toHaveProp('aria-label', 'Episode 3 of 60. Next: episode 4');
+    expect(screen.getByTestId('player-scrubber')).toHaveProp('aria-label', PLAYER_COPY.progress);
+    expect(screen.getByTestId('player-speed')).toHaveTextContent('1.0×');
+    expect(screen.getByRole('button', { name: PLAYER_COPY.captionsLabel })).toBeTruthy();
+    expect(screen.getByRole('button', { name: PLAYER_COPY.qualityLabel })).toBeTruthy();
+    expect(screen.getByTestId('like-button')).toBeTruthy();
+    expect(screen.getByRole('button', { name: PHONE_PLAYER_COPY.more })).toBeTruthy();
+    // Phones have no full screen button: the page already is.
+    expect(screen.queryByTestId('player-fullscreen')).toBeNull();
   });
 
-  it('without ?ep= it resumes where the viewer left off', async () => {
-    await renderPlayer({ id: 'ceo-secret-bride' });
-    expect(await screen.findByRole('heading', { name: PLAYER_COPY.title('The CEO’s Secret Bride', 12) })).toBeTruthy();
+  it('EP 12: "Next: EP 13 (locked)", read as "Next: episode 13, locked"', async () => {
+    await renderPlayer({ id: BRIDE, ep: '12' });
+    await heading(12);
+    expect(screen.getByTestId('player-caption')).toHaveTextContent('EP 12 / 60 · Next: EP 13 (locked)');
+    expect(screen.getByTestId('player-caption')).toHaveProp('aria-label', 'Episode 12 of 60. Next: episode 13, locked');
   });
 
-  it('a locked episode shows the locked card instead of playing', async () => {
-    await renderPlayer({ id: 'monsoon-hearts', ep: '9' });
-    await waitFor(() => expect(screen.getByLabelText(/^EP 9 is locked/)).toBeTruthy());
-    expect(mockPlayers).toHaveLength(0);
+  it('CC / Auto / Episodes / ⋯ items show their coming-soon messages; Share copies the link', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.captionsLabel }));
+    expect(liveRegion()).toHaveTextContent(SERIES_COPY.captionsSoon);
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.qualityLabel }));
+    expect(liveRegion()).toHaveTextContent(SERIES_COPY.qualitySoon);
+    await fireEvent.press(screen.getByRole('button', { name: `Episodes of ${BRIDE_TITLE}` }));
+    expect(liveRegion()).toHaveTextContent(PHONE_PLAYER_COPY.episodesSoon);
+    await fireEvent.press(screen.getByRole('button', { name: `Share ${BRIDE_TITLE}` }));
+    await waitFor(() => expect(liveRegion()).toHaveTextContent(SERIES_COPY.linkCopied));
+
+    await fireEvent.press(screen.getByRole('button', { name: PHONE_PLAYER_COPY.more }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: PLAYER_MENU_COPY.report }));
+    expect(liveRegion()).toHaveTextContent(PLAYER_MENU_COPY.reportSoon);
+    await fireEvent.press(screen.getByRole('button', { name: PHONE_PLAYER_COPY.more }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: PLAYER_MENU_COPY.goToSeries }));
+    expect(mockRouter.push).toHaveBeenCalledWith(seriesHref(BRIDE));
+  });
+
+  it('speed cycles and carries to the next episode', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await fireEvent.press(screen.getByTestId('player-speed'));
+    expect(activePlayer().playbackRate).toBe(1.25);
+    await swipeTo(4);
+    expect(activePlayer().playbackRate).toBe(1.25);
+  });
+});
+
+describe('PlayerScreen — swipe (rule 1)', () => {
+  it('keeps at most 3 players: previous, active (playing) and next (preloaded, paused)', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    // Once measured, the list draws the pages around the active one.
+    await swipeTo(3);
+    const sources = mockPlayers.map((player) => player.source);
+    expect(new Set(sources)).toEqual(new Set([2, 3, 4].map((episode) => episodeVideoUrl(BRIDE, episode))));
+    expect(screen.getAllByTestId('mock-video-view', { includeHiddenElements: true }).length).toBeLessThanOrEqual(3);
+    expect(playerFor(4)?.play).not.toHaveBeenCalled();
+  });
+
+  it('swipe up → next: URL, h1, live region, old paused, new plays from 0', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await swipeTo(3);
+    const old = activePlayer();
+    await swipeTo(4);
+
+    expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '4' });
+    expect(await heading(4)).toBeTruthy();
+    expect(liveRegion()).toHaveTextContent('Episode 4 of 60');
+    expect(old.pause).toHaveBeenCalled();
+    expect(activePlayer().source).toBe(episodeVideoUrl(BRIDE, 4));
+    expect(activePlayer().play).toHaveBeenCalled();
+    expect(screen.getAllByTestId('mock-video-view', { includeHiddenElements: true }).length).toBeLessThanOrEqual(3);
+  });
+
+  it('swipe down → previous; past EP 1 stays on EP 1', async () => {
+    await renderPlayer({ id: BRIDE, ep: '2' });
+    await heading(2);
+    await swipeTo(1);
+    expect(mockRouter.setParams).toHaveBeenLastCalledWith({ ep: '1' });
+    await swipeTo(0);
+    expect(mockRouter.setParams).toHaveBeenCalledTimes(1);
+    expect(await heading(1)).toBeTruthy();
+  });
+
+  it('swipe onto a locked episode: locked state, no player, Unlock sheet; × then swipe back plays EP 12', async () => {
+    await renderPlayer({ id: BRIDE, ep: '12' });
+    await heading(12);
+    await swipeTo(13);
+
+    expect(screen.getByTestId('locked-page-13')).toBeTruthy();
+    expect(playerFor(13)).toBeUndefined();
+    const sheet = screen.getByTestId('unlock-sheet');
+    expect(within(sheet).getByRole('heading', { name: 'EP 13 is locked' })).toBeTruthy();
+    expect(liveRegion()).toHaveTextContent('Episode 13 is locked');
+
+    await fireEvent.press(screen.getByRole('button', { name: UNLOCK_COPY.close }));
+    expect(screen.queryByTestId('unlock-sheet')).toBeNull();
+    // The locked page's own button reopens it.
+    await fireEvent.press(screen.getByRole('button', { name: PHONE_PLAYER_COPY.unlockButtonLabel(13) }));
+    expect(screen.getByTestId('unlock-sheet')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: UNLOCK_COPY.close }));
+
+    await swipeTo(12);
+    expect(await heading(12)).toBeTruthy();
+    expect(activePlayer().source).toBe(episodeVideoUrl(BRIDE, 12));
+  });
+
+  it('the Unlock sheet pauses the video while open; its buttons only toast', async () => {
+    await renderPlayer({ id: BRIDE, ep: '12' });
+    await heading(12);
+    const twelve = activePlayer();
+    await endEpisode(twelve);
+    expect(screen.getByTestId('unlock-sheet')).toBeTruthy();
+    twelve.play.mockClear();
     await fireEvent.press(screen.getByRole('button', { name: SERIES_COPY.goVip }));
-    expect(screen.getByTestId('toast-live-region')).toHaveTextContent(SERIES_COPY.subscriptionSoon);
+    expect(liveRegion()).toHaveTextContent(SERIES_COPY.subscriptionSoon);
+    expect(twelve.play).not.toHaveBeenCalled();
+  });
+});
+
+describe('PlayerScreen — taps', () => {
+  it('a tap on the video pauses (after the double-tap window); rail taps never do', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    const player = activePlayer();
+
+    await fireEvent.press(screen.getByTestId('like-button'));
+    await fireEvent.press(screen.getByTestId('save-button'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    expect(player.pause).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('player-centre-play', { includeHiddenElements: true })).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('player-tap-surface'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    expect(player.pause).toHaveBeenCalled();
+    expect(screen.getByTestId('player-centre-play', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('double tap likes (3.2-A) without pausing', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    const player = activePlayer();
+    const surface = screen.getByTestId('player-tap-surface');
+    await fireEvent.press(surface);
+    await fireEvent.press(surface);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    expect(useLikesStore.getState().likedIds[BRIDE]).toBe(true);
+    expect(player.pause).not.toHaveBeenCalled();
+  });
+});
+
+describe('PlayerScreen — autoplay (rule 2)', () => {
+  it('end with the next episode open: pages to it and plays from 0', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await endEpisode(activePlayer());
+    expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '4' });
+    expect(await heading(4)).toBeTruthy();
+    expect(activePlayer().play).toHaveBeenCalled();
+    expect(liveRegion()).toHaveTextContent('Episode 4 of 60');
+  });
+
+  it('end with the next episode locked: stays, stops, opens the Unlock sheet', async () => {
+    await renderPlayer({ id: BRIDE, ep: '12' });
+    await heading(12);
+    await endEpisode(activePlayer());
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+    expect(within(screen.getByTestId('unlock-sheet')).getByRole('heading', { name: 'EP 13 is locked' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: PLAYER_COPY.title(BRIDE_TITLE, 12) })).toBeTruthy();
+  });
+
+  it('end of the last released episode: stops (3.5 "You finished it" later)', async () => {
+    const short = makeSeries({ id: BRIDE, title: 'Short', episodeCount: 3, releasedEpisodeCount: 3, freeEpisodes: 3 });
+    fetchMock.mockResolvedValue(seriesDetailFrom([short], [], { seriesId: BRIDE }));
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3, 'Short');
+    expect(screen.getByTestId('player-caption')).toHaveTextContent('EP 3 / 3 · Last episode');
+    await endEpisode(activePlayer());
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('unlock-sheet')).toBeNull();
+  });
+
+  it('autoplay setting off: stops at the end of an open episode', async () => {
+    jest.mocked(useAutoplayNextSetting).mockReturnValue(false);
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await endEpisode(activePlayer());
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('button', { name: PLAYER_COPY.play }).length).toBeGreaterThan(0);
+  });
+});
+
+describe('PlayerScreen — progress (rule 3)', () => {
+  it('without ?ep= resumes the saved episode at the saved second (sample EP 12 at 0:42)', async () => {
+    await renderPlayer({ id: BRIDE });
+    await heading(12);
+    const player = activePlayer();
+    player.duration = 118;
+    await act(async () => player.emit('statusChange', { status: 'readyToPlay' }));
+    expect(player.seeks.at(-1)).toBe(42);
+  });
+
+  it('?ep= of the saved episode resumes there; another episode starts at 0', async () => {
+    useWatchProgressStore.getState().save({ seriesId: BRIDE, episodeNumber: 5, positionSeconds: 30, durationSeconds: 60 });
+    await renderPlayer({ id: BRIDE, ep: '5' });
+    await heading(5);
+    const five = activePlayer();
+    five.duration = 60;
+    await act(async () => five.emit('statusChange', { status: 'readyToPlay' }));
+    expect(five.seeks.at(-1)).toBe(30);
+    expect(playerFor(6)?.seeks).toEqual([]);
+  });
+
+  it('saves on pause and when the episode changes; Home / Series follow it', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    const three = activePlayer();
+    three.duration = 60;
+    await act(async () => three.emit('timeUpdate', { currentTime: 20 }));
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.pause }));
+    await waitFor(() => expect(useWatchProgressStore.getState().records[BRIDE]).toMatchObject({ episodeNumber: 3, positionSeconds: 20 }));
+    await settle();
+
+    await act(async () => three.emit('timeUpdate', { currentTime: 25 }));
+    await swipeTo(4);
+    await waitFor(() => expect(useWatchProgressStore.getState().records[BRIDE]?.positionSeconds).toBe(25));
+    await settle();
+    // Still more than the sample's EP 12: the furthest episode keeps EP 5–12 open.
+    expect(useWatchProgressStore.getState().records[BRIDE].furthestEpisodeNumber).toBe(3);
+    const detail = await realFetch({ seriesId: BRIDE });
+    expect(detail.progress).toMatchObject({ episodeNumber: 3, positionSeconds: 25, furthestEpisodeNumber: 12 });
+    expect(detail.episodes[11].isLocked).toBe(false);
+  });
+
+  it('doesn’t report the 0:00 before the resume seek, so it can’t overwrite 0:42', async () => {
+    await renderPlayer({ id: BRIDE });
+    await heading(12);
+    const player = activePlayer();
+    await act(async () => player.emit('timeUpdate', { currentTime: 0 }));
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.pause }));
+    await act(flushNotifications);
+    expect(useWatchProgressStore.getState().records[BRIDE]).toBeUndefined();
+  });
+});
+
+describe('PlayerScreen — ?ep=, states and Back', () => {
+  it('a locked ?ep= shows the locked state and the Unlock sheet (3.1-AD)', async () => {
+    await renderPlayer({ id: 'monsoon-hearts', ep: '9' });
+    await waitFor(() => expect(screen.getByTestId('locked-page-9')).toBeTruthy());
+    expect(screen.getByTestId('unlock-sheet')).toBeTruthy();
+    // EP 8 and EP 10 are locked too (EP 1–4 free): no player at all.
+    expect(mockPlayers).toHaveLength(0);
+  });
+
+  it('an invalid ?ep= resumes the saved episode', async () => {
+    await renderPlayer({ id: BRIDE, ep: '999' });
+    expect(await heading(12)).toBeTruthy();
+  });
+
+  it('desktop width: redirects to the Series page at that episode', async () => {
+    jest.mocked(useLayoutMetrics).mockReturnValue({ isWide: true, contentWidth: 960 });
+    await renderPlayer({ id: BRIDE, ep: '5' });
+    expect(mockRedirect).toHaveBeenCalledWith(seriesEpisodeHref(BRIDE, 5));
+    await settle();
+    await renderPlayer({ id: BRIDE });
+    expect(mockRedirect).toHaveBeenLastCalledWith(seriesHref(BRIDE));
+    await settle();
   });
 
   it('unknown series: not found with Go to Home', async () => {
@@ -102,10 +426,83 @@ describe('PlayerScreen (3.1-J)', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.home);
   });
 
-  it('Back opened by URL goes Home', async () => {
-    mockRouter.canGoBack.mockReturnValue(false);
-    await renderPlayer({ id: 'ceo-secret-bride', ep: '1' });
+  it('load error: message + Try again', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    await renderPlayer({ id: BRIDE, ep: '1' });
+    expect(await screen.findByText(SERIES_COPY.errorBody)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: SERIES_COPY.retry }));
+    expect(await heading(1)).toBeTruthy();
+  });
+
+  it('video error: message + Try again (a fresh player)', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await act(async () => activePlayer().emit('statusChange', { status: 'error' }));
+    expect(screen.getByText(PLAYER_COPY.cantPlay)).toBeTruthy();
+    const before = mockPlayers.length;
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.retry }));
+    expect(mockPlayers.length).toBe(before + 1);
+  });
+
+  it('Back: previous screen; opened by URL → the Series page (3.2 Q2)', async () => {
+    await renderPlayer({ id: BRIDE, ep: '1' });
     await fireEvent.press(await screen.findByRole('button', { name: SERIES_COPY.back }));
-    expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.home);
+    expect(mockRouter.back).toHaveBeenCalled();
+    mockRouter.canGoBack.mockReturnValue(false);
+    await fireEvent.press(screen.getByRole('button', { name: SERIES_COPY.back }));
+    expect(mockRouter.replace).toHaveBeenCalledWith(seriesHref(BRIDE));
+  });
+});
+
+describe('PlayerScreen — accessibility', () => {
+  it('stage actions: Next / Previous episode, activate and magic tap toggle playback', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    const surface = screen.getByTestId('player-tap-surface');
+    expect(surface.props.accessibilityActions.map((action: { name: string }) => action.name)).toEqual([
+      'activate',
+      'magicTap',
+      'nextEpisode',
+      'previousEpisode',
+    ]);
+    const player = activePlayer();
+    await fireEvent(surface, 'accessibilityAction', { nativeEvent: { actionName: 'magicTap' } });
+    expect(player.pause).toHaveBeenCalled();
+
+    await fireEvent(surface, 'accessibilityAction', { nativeEvent: { actionName: 'nextEpisode' } });
+    expect(mockRouter.setParams).toHaveBeenLastCalledWith({ ep: '4' });
+    await fireEvent(screen.getByTestId('player-tap-surface'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'previousEpisode' },
+    });
+    expect(mockRouter.setParams).toHaveBeenLastCalledWith({ ep: '3' });
+  });
+
+  it('off-screen pages are hidden from screen readers and hold no controls', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    expect(screen.getByTestId('player-page-4', { includeHiddenElements: true })).toHaveProp(
+      'importantForAccessibility',
+      'no-hide-descendants',
+    );
+    expect(screen.getAllByTestId('player-scrubber')).toHaveLength(1);
+  });
+
+  it('Reduce Motion: moves between episodes cut instead of sliding', async () => {
+    const scrollTo = jest.spyOn(FlatList.prototype, 'scrollToOffset');
+    jest.mocked(useReducedMotion).mockReturnValue(true);
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await swipeTo(3);
+    await fireEvent(screen.getByTestId('player-tap-surface'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'nextEpisode' },
+    });
+    expect(scrollTo).toHaveBeenLastCalledWith({ offset: 3 * PAGE, animated: false });
+
+    jest.mocked(useReducedMotion).mockReturnValue(false);
+    await fireEvent(screen.getByTestId('player-tap-surface'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'nextEpisode' },
+    });
+    expect(scrollTo).toHaveBeenLastCalledWith({ offset: 4 * PAGE, animated: true });
+    scrollTo.mockRestore();
   });
 });

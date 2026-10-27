@@ -6,9 +6,14 @@ import type { Toast } from '@/hooks/use-toast';
 
 type ComingSoonToastProps = {
   /** From `useToast()`; an empty message hides the bubble but keeps the live region mounted. */
-  toast: Pick<Toast, 'message' | 'id'>;
+  toast: Pick<Toast, 'message' | 'id' | 'silent'>;
   /** Distance from the bottom of the screen (e.g. the safe-area inset). */
   bottomInset?: number;
+  /**
+   * False while a modal (the Unlock sheet, 3.2) shows its own copy of this toast: only one live
+   * region may read a message, or it's heard twice. The bubble still draws.
+   */
+  announce?: boolean;
 };
 
 /**
@@ -16,14 +21,14 @@ type ComingSoonToastProps = {
  * The live region is always mounted so screen readers hear every new message; the visible
  * bubble is hidden from them so the message isn't read twice.
  */
-export function ComingSoonToast({ toast, bottomInset = 0 }: ComingSoonToastProps) {
-  const { message, id } = toast;
+export function ComingSoonToast({ toast, bottomInset = 0, announce = true }: ComingSoonToastProps) {
+  const { message, id, silent } = toast;
   return (
     <>
       <View aria-live="polite" accessibilityLiveRegion="polite" style={styles.visuallyHidden}>
-        <Text key={id} testID="toast-live-region">{message}</Text>
+        {announce ? <Text key={id} testID="toast-live-region">{message}</Text> : null}
       </View>
-      {message ? (
+      {message && !silent ? (
         <View
           pointerEvents="none"
           aria-hidden

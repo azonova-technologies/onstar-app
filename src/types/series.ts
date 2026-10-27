@@ -4,9 +4,15 @@ export type SeriesDetailRequest = {
   seriesId: string;
 };
 
-/** Where this viewer is in the series (Home's Continue watching). Read only in 3.1; the Player saves it (3.2). */
+/** Where this viewer is in the series: saved by the Player (3.2), else the sample Continue watching. */
 export type SeriesProgress = {
   episodeNumber: number;
+  /** Second to resume `episodeNumber` at (0 = start). */
+  positionSeconds: number;
+  /** 0 while unknown. */
+  durationSeconds: number;
+  /** Furthest episode reached; the lock rule's "unlocked through" (3.2-F). Optional so older callers still fit. */
+  furthestEpisodeNumber?: number;
 };
 
 /** One released episode, with this viewer's lock state already worked out (3.1-C). */

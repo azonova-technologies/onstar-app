@@ -1,5 +1,8 @@
 import type { HomeFeed, Series } from '@/types/home';
 
+/** Sample episode length for Continue watching (wireframe 3.2: 1:58). */
+const SAMPLE_EPISODE_SECONDS = 118;
+
 /**
  * Static stand-in for the future Home API. Only `fetchHomeFeed()` reads this file,
  * so swapping in a real request changes nothing else. Two series per catalogue genre,
@@ -332,12 +335,14 @@ export const MOCK_HOME_FEED: HomeFeed = {
     { id: 'banner-reborn-queen', series: rebornQueen },
     { id: 'banner-midnight-witness', series: midnightWitness },
   ],
+  // Sample viewer progress (3.2-G): position / duration draw the poster bar (wireframe 0:42 / 1:58).
+  // Saved progress from the Player replaces an entry (3.2 §1.4).
   continueWatching: [
-    { series: ceoSecretBride, lastWatched: { seriesId: ceoSecretBride.id, number: 12 } },
-    { series: badlaSecondWife, lastWatched: { seriesId: badlaSecondWife.id, number: 24 } },
-    { series: rebornQueen, lastWatched: { seriesId: rebornQueen.id, number: 3 } },
-    { series: saasVsBahu, lastWatched: { seriesId: saasVsBahu.id, number: 36 } },
-    { series: chennaiColdCase, lastWatched: { seriesId: chennaiColdCase.id, number: 15 } },
+    { series: ceoSecretBride, lastWatched: { seriesId: ceoSecretBride.id, number: 12 }, positionSeconds: 42, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-26T20:00:00.000Z' },
+    { series: badlaSecondWife, lastWatched: { seriesId: badlaSecondWife.id, number: 24 }, positionSeconds: 75, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-25T20:00:00.000Z' },
+    { series: rebornQueen, lastWatched: { seriesId: rebornQueen.id, number: 3 }, positionSeconds: 20, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-24T20:00:00.000Z' },
+    { series: saasVsBahu, lastWatched: { seriesId: saasVsBahu.id, number: 36 }, positionSeconds: 90, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-23T20:00:00.000Z' },
+    { series: chennaiColdCase, lastWatched: { seriesId: chennaiColdCase.id, number: 15 }, positionSeconds: 60, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-22T20:00:00.000Z' },
   ],
   trending: [
     returnOfTheHeiress,

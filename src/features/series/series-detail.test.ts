@@ -15,6 +15,7 @@ import {
   seriesDetailFrom,
   seriesMeta,
   seriesQueryKey,
+  startSecondsFor,
   unlockedThrough,
 } from '@/features/series/series-detail';
 import { makeCatalogue, makeSeries } from '@/test-utils/series';
@@ -54,6 +55,24 @@ describe('isEpisodeLocked (3.1-C)', () => {
     expect(unlockedThrough({ episodeNumber: -3 })).toBe(0);
   });
 
+  it('3.2-F: unlocked-through is the furthest episode reached, so going back never re-locks', () => {
+    expect(unlockedThrough({ episodeNumber: 3, furthestEpisodeNumber: 12 })).toBe(12);
+    expect(unlockedThrough({ episodeNumber: 12, furthestEpisodeNumber: 3 })).toBe(12);
+    const target = makeSeries({ id: 'back', freeEpisodes: 4, releasedEpisodeCount: 20 });
+    const detail = seriesDetailFrom([target], [
+      { series: target, lastWatched: { seriesId: 'back', number: 3 }, furthestEpisodeNumber: 12 },
+    ], { seriesId: 'back' });
+    expect(detail.episodes.filter((episode) => episode.isLocked)[0].number).toBe(13);
+    expect(currentEpisodeOf(detail)).toBe(3);
+  });
+
+  it('startSecondsFor: the saved second for the saved episode, else 0', () => {
+    const progress = { episodeNumber: 12, positionSeconds: 42, durationSeconds: 118 };
+    expect(startSecondsFor(progress, 12)).toBe(42);
+    expect(startSecondsFor(progress, 13)).toBe(0);
+    expect(startSecondsFor(null, 1)).toBe(0);
+  });
+
   it('falls back to 4 free episodes when the number is missing or broken', () => {
     expect(freeEpisodesOf(makeSeries({ freeEpisodes: 6 }))).toBe(6);
     expect(freeEpisodesOf(makeSeries({ freeEpisodes: 0 }))).toBe(0);
@@ -77,7 +96,7 @@ describe('seriesDetailFrom (3.1-A)', () => {
 
   it('returning viewer at EP 12: 1–12 open, 13 locked (matches page 8)', () => {
     const detail = seriesDetailFrom(catalogue, [watching(target, 12)], { seriesId: target.id });
-    expect(detail.progress).toEqual({ episodeNumber: 12 });
+    expect(detail.progress).toEqual({ episodeNumber: 12, positionSeconds: 0, durationSeconds: 0, furthestEpisodeNumber: 12 });
     expect(detail.episodes[11]).toEqual({ seriesId: target.id, number: 12, isLocked: false });
     expect(lockedNumbers(detail)[0]).toBe(13);
     expect(nextLockedEpisode(detail.episodes, 12)).toBe(13);
@@ -110,7 +129,8 @@ describe('seriesDetailFrom (3.1-A)', () => {
   it('the sample fetch returns the 16 sample series with progress from Continue watching', async () => {
     expect(sampleSeriesIds()).toHaveLength(16);
     const bride = await fetchSeriesDetail({ seriesId: 'ceo-secret-bride' });
-    expect(bride.progress).toEqual({ episodeNumber: 12 });
+    // Sample position (3.2-G): 0:42 of 1:58.
+    expect(bride.progress).toEqual({ episodeNumber: 12, positionSeconds: 42, durationSeconds: 118, furthestEpisodeNumber: 12 });
     expect(lockedNumbers(bride)[0]).toBe(13);
     const hearts = await fetchSeriesDetail({ seriesId: 'monsoon-hearts' });
     expect(hearts.progress).toBeNull();

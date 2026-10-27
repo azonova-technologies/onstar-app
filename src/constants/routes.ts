@@ -25,6 +25,8 @@ export const genreHref = (id: string) => ({ pathname: '/genre/[id]', params: { i
 /** Player at an episode: `/player/[id]?ep=12` (3.1-J; the old `/watch/[seriesId]?episode=` redirects here). */
 export const playerHref = (seriesId: string, episode: number) =>
   ({ pathname: '/player/[id]', params: { id: seriesId, ep: String(episode) } }) as const;
+/** Player without an episode: resumes the saved episode and second (Continue watching, 3.2-H). */
+export const resumeHref = (seriesId: string) => ({ pathname: '/player/[id]', params: { id: seriesId } }) as const;
 /** Series page at an episode (desktop now-playing): `/series/[id]?ep=12`. */
 export const seriesEpisodeHref = (id: string, episode: number) =>
   ({ pathname: '/series/[id]', params: { id, ep: String(episode) } }) as const;

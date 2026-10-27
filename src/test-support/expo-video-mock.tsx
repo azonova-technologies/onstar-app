@@ -8,8 +8,10 @@ export class MockVideoPlayer {
   source: unknown;
   loop = false;
   muted = false;
-  currentTime = 0;
   duration = 10;
+  /** Every value written to `currentTime` (seeks, resume points), in order (3.2). */
+  seeks: number[] = [];
+  private time = 0;
   timeUpdateEventInterval = 0;
   playbackRate = 1;
   play = jest.fn();
@@ -19,6 +21,16 @@ export class MockVideoPlayer {
 
   constructor(source: unknown) {
     this.source = source;
+  }
+
+  get currentTime() {
+    return this.time;
+  }
+
+  /** Writing seeks, as expo-video does. */
+  set currentTime(value: number) {
+    this.time = value;
+    this.seeks.push(value);
   }
 
   addListener(eventName: string, listener: Listener) {

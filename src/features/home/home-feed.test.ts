@@ -2,6 +2,7 @@ import { HOME_COPY, HOME_RAIL_IDS } from '@/constants/home';
 import { collectionHref, genreHref } from '@/constants/routes';
 import { GENRES } from '@/constants/taste-picker';
 import { MOCK_HOME_FEED } from '@/data/mock-home';
+import { useWatchProgressStore } from '@/features/progress/watch-progress-store';
 import {
   buildFixedRails,
   fetchHomeFeed,
@@ -37,7 +38,8 @@ const EMPTY_FEED: HomeFeed = { banners: [], continueWatching: [], trending: [], 
 
 describe('fetchHomeFeed', () => {
   it('resolves the typed feed', async () => {
-    await expect(fetchHomeFeed()).resolves.toBe(MOCK_HOME_FEED);
+    // Nothing saved on this device: the sample feed as is (3.2 merges saved progress into Continue watching).
+    await expect(fetchHomeFeed()).resolves.toEqual(MOCK_HOME_FEED);
   });
 });
 
@@ -62,6 +64,22 @@ describe('labels', () => {
   });
 });
 
+describe('fetchHomeFeed with saved progress (3.2 §1.4)', () => {
+  afterEach(() => useWatchProgressStore.setState({ records: {} }));
+
+  it('saved progress wins, a first-time series appears, newest first', async () => {
+    useWatchProgressStore.getState().save({ seriesId: 'monsoon-hearts', episodeNumber: 2, positionSeconds: 30, durationSeconds: 60 });
+    useWatchProgressStore.getState().save({ seriesId: 'ceo-secret-bride', episodeNumber: 13, positionSeconds: 6, durationSeconds: 12 });
+    const feed = await fetchHomeFeed();
+    const rail = buildFixedRails(feed)[0];
+    expect(rail.cards.slice(0, 2).map((card) => [card.series.id, card.subtitle, card.progress])).toEqual([
+      ['ceo-secret-bride', 'EP 13 / 60', 0.5],
+      ['monsoon-hearts', 'EP 2 / 50', 0.5],
+    ]);
+    expect(rail.cards).toHaveLength(6);
+  });
+});
+
 describe('buildFixedRails', () => {
   it('builds Continue watching, Trending and New releases in wireframe order', () => {
     const rails = buildFixedRails(MOCK_HOME_FEED);
@@ -70,26 +88,29 @@ describe('buildFixedRails', () => {
     expect(rails[0].seeAllHref).toEqual(collectionHref(HOME_RAIL_IDS.continueWatching));
   });
 
-  it('shows episode progress on Continue watching', () => {
+  it('shows the episode and where in it the viewer stopped (3.2: position / duration)', () => {
     const watched = series({ id: 'a', episodeCount: 60 });
     const [rail] = buildFixedRails({
       ...EMPTY_FEED,
-      continueWatching: [{ series: watched, lastWatched: { seriesId: 'a', number: 12 } }],
-    });
-
-    expect(rail.cards[0]).toMatchObject({ subtitle: 'EP 12 / 60', progress: 0.2 });
-  });
-
-  it('caps progress at 1 and survives a zero episode count', () => {
-    const [rail] = buildFixedRails({
-      ...EMPTY_FEED,
       continueWatching: [
-        { series: series({ id: 'a', episodeCount: 10 }), lastWatched: { seriesId: 'a', number: 12 } },
-        { series: series({ id: 'b', episodeCount: 0 }), lastWatched: { seriesId: 'b', number: 1 } },
+        { series: watched, lastWatched: { seriesId: 'a', number: 12 }, positionSeconds: 42, durationSeconds: 84 },
       ],
     });
 
-    expect(rail.cards.map((card) => card.progress)).toEqual([1, 0]);
+    expect(rail.cards[0]).toMatchObject({ subtitle: 'EP 12 / 60', progress: 0.5 });
+  });
+
+  it('caps the bar at 1 and draws 0 when the length is unknown', () => {
+    const [rail] = buildFixedRails({
+      ...EMPTY_FEED,
+      continueWatching: [
+        { series: series({ id: 'a' }), lastWatched: { seriesId: 'a', number: 2 }, positionSeconds: 99, durationSeconds: 60 },
+        { series: series({ id: 'b' }), lastWatched: { seriesId: 'b', number: 1 }, positionSeconds: 10, durationSeconds: 0 },
+        { series: series({ id: 'c' }), lastWatched: { seriesId: 'c', number: 1 } },
+      ],
+    });
+
+    expect(rail.cards.map((card) => card.progress)).toEqual([1, 0, 0]);
   });
 
   it('numbers Trending from 1', () => {
