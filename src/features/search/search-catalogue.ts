@@ -4,6 +4,7 @@ import { DEFAULT_LANGUAGE_IDS, LANGUAGES } from '@/constants/taste-picker';
 import { MOCK_HOME_FEED } from '@/data/mock-home';
 import { MOCK_TRENDING_SEARCHES } from '@/data/mock-search';
 import { genreLabel, languageLabel } from '@/features/home/home-feed';
+import { pageOf } from '@/lib/paging';
 import type { Series } from '@/types/home';
 import type {
   SearchFilter,
@@ -122,14 +123,7 @@ export function searchCatalogue(
 
 /** Cursor = offset as a string. A missing or bad cursor starts from the top. */
 export function pageOfResults(results: readonly SearchResult[], cursor: string | null, pageSize: number): SearchPage {
-  const parsed = cursor === null ? 0 : Number.parseInt(cursor, 10);
-  const start = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-  const end = start + pageSize;
-  return {
-    items: results.slice(start, end),
-    total: results.length,
-    nextCursor: end < results.length ? String(end) : null,
-  };
+  return pageOf(results, cursor, pageSize);
 }
 
 /** "60 eps · Revenge · Hindi" (wireframe 2.4). */

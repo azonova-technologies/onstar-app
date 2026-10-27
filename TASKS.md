@@ -55,5 +55,26 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Also fixed: on web, Tab no longer reaches buttons on tabs that aren't showing.
 - Still to do: run on real phones, real video hosting (HLS + thumbnails, Cloudflare MP4 downloads), a likes table, the Player and Episodes sheet.
 
+## ✅ 2.5 Genre page + See all — built (2026-10-26) · sample data until the catalogue API exists
+- Each genre has its own page (`/genre/romance`): back arrow, the genre name, search, then posters in 3 columns with title and episode count.
+- Chips sort the page: Popular (most liked), Newest, Completed (finished series only). The choice is kept in the link, so refresh and Back keep it.
+- More posters load as you scroll, 30 at a time.
+- Search's genre tiles, Home's "Browse by genre" and each genre rail's "See all" open the right genre page.
+- Home's "See all" on Continue watching, Trending now and New releases now opens the same grid, in the rail's own order (no chips).
+- Desktop / tablet web: top bar (Browse selected), `Home › Romance` breadcrumb, a big title and up to 7 posters per row.
+- Unknown genre: "Genre not found" with a Go to Home button. No series for a sort: a message and "Show popular". Load failure: a message and Try again.
+
+## ✅ 3.1 Series page — built (2026-10-26) · sample data and local reference videos until the catalogue API and Cloudflare R2 exist
+- Phones: a silent looping trailer of episode 1 on top (a still cover with "reduce motion" on), with Back and Share over it; then the title, episode count, genre, language, status and a 2-line synopsis with More / Less.
+- "Play EP 1" (or "Continue EP 12" if you were watching) opens a simple full-screen player with Back, play / pause and a progress bar. The bookmark saves the series.
+- Episodes in chips of 30 (1–30, 31–60…) and keys of 6 per row. The first 4 episodes are free (set per series); a viewer who was already watching has everything up to where they stopped. Locked episodes are grey with a lock; tapping one shows "Subscription feature is coming soon".
+- "You may also like": same genre first, then similar tags, most liked first. Each poster opens that series.
+- Desktop / tablet web: top bar, `Home › Romance › Title` breadcrumb, the player on the left (play / pause, scrubbing, time, speed 1×–2×, full screen; CC and Auto say "coming soon"), ‹ / › episode buttons, keyboard shortcuts (Space, ← / →, ↑ / ↓), Like, My List, Share, the full synopsis, the "EP 13 is locked" card and 10 keys per row; "More like this" with 6 posters underneath.
+- When an episode ends, the next one plays if it's open; otherwise playback stops on the locked card.
+- Coins, VIP and unlocking are drawn but not working yet (production only): every one of them shows the "coming soon" message.
+- For You's Save now really saves, and stays in sync with the Series page.
+- Videos come from a local server for now: `npx serve "D:\Azonova\Resources\Reference videos" -l 8090 --cors` (phones need the PC's address in `EXPO_PUBLIC_VIDEO_BASE_URL`).
+- Still to do: the real Player (3.2), Episodes sheet (3.3), saving progress, unlocking, real videos and posters, device checks.
+
 ## ⬜ Next
-- 2.3 Search, 2.5 Genre page, 3.1 Series page, 3.2 Player, 3.3 Episodes sheet.
+- 3.2 Player, 3.3 Episodes sheet.

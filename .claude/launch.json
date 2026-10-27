@@ -6,6 +6,20 @@
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
       "runtimeArgs": ["node_modules/expo/bin/cli", "start", "--web", "--port", "8081"],
       "port": 8081
+    },
+    {
+      "name": "videos",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": [
+        "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npx-cli.js",
+        "--yes",
+        "serve",
+        "D:\\Azonova\\Resources\\Reference videos",
+        "-l",
+        "8090",
+        "--cors"
+      ],
+      "port": 8090
     }
   ]
 }

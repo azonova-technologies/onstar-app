@@ -17,10 +17,10 @@ type SeriesCardProps = {
 /** 9:16 poster card used by every rail (and later Search / Genre / My List). */
 export function SeriesCard({ card, width, onPress }: SeriesCardProps) {
   const theme = useTheme();
-  const { series, subtitle, rank, progress } = card;
+  const { series, subtitle, accessibleSubtitle, rank, progress } = card;
   const posterHeight = width / HOME_LAYOUT.posterAspectRatio;
 
-  const accessibleName = [series.title, rank === undefined ? null : HOME_COPY.rankLabel(rank), subtitle]
+  const accessibleName = [series.title, rank === undefined ? null : HOME_COPY.rankLabel(rank), accessibleSubtitle ?? subtitle]
     .filter((part) => part !== null)
     .join(', ');
 

@@ -16,6 +16,10 @@ export type Series = {
   status: SeriesStatus;
   /** Short synopsis hook (Series page, desktop hero, For You card). */
   hook: string;
+  /** Full synopsis, 3–4 lines (Series page 3.1: clamped to 2 lines on phones, in full on desktop). */
+  synopsis: string;
+  /** Episodes 1…N are free for everyone; set per series in Admin. Usually 4 (3.1-B). */
+  freeEpisodes: number;
   /** Null until artwork exists; the card draws a themed 9:16 tile instead. */
   posterUrl: string | null;
   /** Likes from everyone (For You heart count), not counting this viewer's own like. */
@@ -26,6 +30,8 @@ export type Series = {
   cast: readonly string[];
   /** Recently added to the catalogue (Search "New" filter). The API will set this; the sample data marks Home's New releases. */
   isNew: boolean;
+  /** When the series went live, as an ISO date ("2026-10-12"). Orders the Genre page's Newest sort (2.5-C). */
+  publishedAt: string;
 };
 
 export type Episode = {
@@ -59,6 +65,8 @@ export type SeriesCardModel = {
   series: Series;
   /** Second line under the title, e.g. "EP 12 / 60" or "Romance · 60 eps". */
   subtitle: string;
+  /** Spoken in place of `subtitle` when the short form reads badly, e.g. "60 episodes" for "60 eps" (2.5-I). */
+  accessibleSubtitle?: string;
   /** Trending position (1-based); draws the big number on the poster. */
   rank?: number;
   /** 0–1 watch progress; draws the bar under the poster. */

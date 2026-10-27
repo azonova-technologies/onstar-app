@@ -1,6 +1,11 @@
-import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
-import { PENDING_FEATURE_COPY } from '@/constants/pending-features';
+import { sampleSeriesIds } from '@/features/series/series-detail';
+import { SeriesScreen } from '@/features/series/SeriesScreen';
+
+/** Static web: one page per sample series, so a direct load or refresh of `/series/[id]` works (3.1-S). */
+export function generateStaticParams(): Record<string, string>[] {
+  return sampleSeriesIds().map((id) => ({ id }));
+}
 
 export default function SeriesRoute() {
-  return <PendingFeatureScreen {...PENDING_FEATURE_COPY.series} showBack />;
+  return <SeriesScreen />;
 }

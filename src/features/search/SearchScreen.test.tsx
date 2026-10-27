@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 
 import { genreHref, playerHref, ROUTES, seriesHref } from '@/constants/routes';
 import { SEARCH_COPY } from '@/constants/search';
+import { GENRES } from '@/constants/taste-picker';
 import { MOCK_TRENDING_SEARCHES } from '@/data/mock-search';
 import { fetchSearch } from '@/features/search/search-catalogue';
 import { SearchScreen } from '@/features/search/SearchScreen';
@@ -152,10 +153,12 @@ describe('SearchScreen', () => {
       expect(useRecentSearchesStore.getState().items).toEqual(['cold case']);
     });
 
-    it('opens a genre page from a tile', async () => {
+    it('opens the matching genre page from every tile (2.5)', async () => {
       await renderSearch();
-      await fireEvent.press(screen.getByRole('link', { name: 'Thriller' }));
-      expect(mockRouter.push).toHaveBeenCalledWith(genreHref('thriller'));
+      for (const genre of GENRES) {
+        await fireEvent.press(screen.getByRole('link', { name: genre.label }));
+        expect(mockRouter.push).toHaveBeenLastCalledWith(genreHref(genre.id));
+      }
     });
 
     it('Cancel goes back, or Home when Search was opened by URL', async () => {

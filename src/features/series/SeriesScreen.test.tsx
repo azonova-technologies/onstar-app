@@ -1,0 +1,447 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+
+import { APP_NAV_COPY } from '@/constants/app-nav';
+import { genreHref, playerHref, ROUTES, seriesHref } from '@/constants/routes';
+import { PLAYER_COPY, SERIES_COPY } from '@/constants/series';
+import { shareSeries } from '@/features/for-you/share-series';
+import { useLikesStore } from '@/features/for-you/use-series-likes';
+import { useSavesStore } from '@/features/for-you/use-series-saves';
+import { usePlayerKeyboard } from '@/features/player/use-player-keyboard';
+import { desktopColumns } from '@/features/series/SeriesDesktop';
+import { fetchSeriesDetail } from '@/features/series/series-detail';
+import { SeriesScreen } from '@/features/series/SeriesScreen';
+import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { createQueryClient } from '@/lib/query-client';
+import { mockPlayers, resetMockPlayers } from '@/test-support/expo-video-mock';
+import type { LayoutMetrics } from '@/types/home';
+import type { PlayerKeyAction } from '@/types/series';
+
+const mockRouter = {
+  push: jest.fn(),
+  navigate: jest.fn(),
+  back: jest.fn(),
+  replace: jest.fn(),
+  canGoBack: jest.fn(() => true),
+  setParams: jest.fn(),
+};
+let mockParams: Record<string, string | undefined> = {};
+
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  useLocalSearchParams: () => mockParams,
+  useIsFocused: () => true,
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
+jest.mock('@/hooks/use-reduced-motion', () => ({ useReducedMotion: jest.fn() }));
+jest.mock('@/features/for-you/share-series', () => ({ shareSeries: jest.fn() }));
+// The DOM keyboard listener is tested on its own; here we drive the actions it would send.
+jest.mock('@/features/player/use-player-keyboard', () => ({ usePlayerKeyboard: jest.fn() }));
+jest.mock('@/features/series/series-detail', () => ({
+  ...jest.requireActual('@/features/series/series-detail'),
+  fetchSeriesDetail: jest.fn(),
+}));
+
+const layout = jest.mocked(useLayoutMetrics);
+const reducedMotion = jest.mocked(useReducedMotion);
+const share = jest.mocked(shareSeries);
+const keyboard = jest.mocked(usePlayerKeyboard);
+const fetchMock = jest.mocked(fetchSeriesDetail);
+const realFetch = jest.requireActual<typeof import('@/features/series/series-detail')>(
+  '@/features/series/series-detail',
+).fetchSeriesDetail;
+
+const PHONE: LayoutMetrics = { isWide: false, contentWidth: 375 };
+const DESKTOP: LayoutMetrics = { isWide: true, contentWidth: 960 };
+
+/** "The CEO’s Secret Bride": Romance, 60 episodes, viewer at EP 12. "Monsoon Hearts": new viewer, 20 released. */
+const RETURNING = 'ceo-secret-bride';
+const NEW_VIEWER = 'monsoon-hearts';
+const BRIDE = 'The CEO’s Secret Bride';
+
+const flushNotifications = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+let client = createQueryClient();
+
+async function renderSeries(params: Record<string, string | undefined>, metrics: LayoutMetrics = PHONE) {
+  layout.mockReturnValue(metrics);
+  mockParams = params;
+  await render(
+    <QueryClientProvider client={client}>
+      <SeriesScreen />
+    </QueryClientProvider>,
+  );
+}
+
+const loaded = () => waitFor(() => expect(screen.getByTestId('series-screen')).toBeTruthy());
+const h1 = (name: string) => {
+  const heading = screen.getByRole('heading', { name });
+  expect(heading).toHaveProp('aria-level', 1);
+  return heading;
+};
+const key = (name: string) => within(screen.getByTestId('episode-keys')).getByRole('button', { name });
+const keyNames = () =>
+  within(screen.getByTestId('episode-keys'))
+    .getAllByRole('button')
+    .map((item) => (item.props.accessibilityLabel ?? item.props['aria-label']) as string);
+const chip = (name: string) => within(screen.getByTestId('episode-ranges')).getByRole('radio', { name });
+const toastText = () => screen.getByTestId('toast-live-region');
+const latestKeyboardAction = () => keyboard.mock.calls[keyboard.mock.calls.length - 1][2] as (a: PlayerKeyAction) => void;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  fetchMock.mockImplementation(realFetch);
+  mockRouter.canGoBack.mockReturnValue(true);
+  reducedMotion.mockReturnValue(true);
+  share.mockResolvedValue('shared');
+  useLikesStore.setState({ likedIds: {} });
+  useSavesStore.setState({ savedIds: {} });
+  resetMockPlayers();
+  client = createQueryClient();
+  client.setDefaultOptions({ queries: { retry: false, gcTime: Infinity } });
+});
+
+afterEach(async () => {
+  await act(flushNotifications);
+});
+
+describe('SeriesScreen — states (3.1-Q)', () => {
+  it('shows only the named loading shell before the web page hydrates', async () => {
+    await renderSeries({ id: RETURNING }, { isWide: false, contentWidth: null });
+    expect(screen.getByLabelText(SERIES_COPY.loading)).toBeTruthy();
+    expect(screen.queryByTestId('series-screen')).toBeNull();
+    // The query still runs behind the shell; let it settle inside act() before teardown.
+    await waitFor(() => expect(client.getQueryState(['series', { id: RETURNING }])?.status).toBe('success'));
+  });
+
+  it('unknown id: "Series not found" + Go to Home, without a request', async () => {
+    await renderSeries({ id: 'nope' });
+    expect(h1(SERIES_COPY.notFound)).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Go to Home' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.home);
+  });
+
+  it('load error: alert + Try again, then the page', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    await renderSeries({ id: RETURNING });
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(SERIES_COPY.errorBody));
+    expect(h1(SERIES_COPY.errorTitle)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: SERIES_COPY.retry }));
+    await loaded();
+    expect(h1(BRIDE)).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('SeriesScreen — phone (3.1)', () => {
+  it('new viewer: title, meta, Play EP 1, 1–4 open and the rest locked', async () => {
+    await renderSeries({ id: NEW_VIEWER });
+    await loaded();
+    expect(h1('Monsoon Hearts')).toBeTruthy();
+    expect(screen.getByText('50 episodes · Romance · Tamil · Ongoing')).toBeTruthy();
+    expect(screen.getByRole('button', { name: SERIES_COPY.playEpisode(1) })).toBeTruthy();
+    expect(screen.getByText('EP 1–4 free')).toBeTruthy();
+
+    // Released episodes only (20 of 50), in one chip.
+    expect(chip('1–20')).toBeChecked();
+    expect(screen.getByLabelText(SERIES_COPY.rangeGroupLabel)).toHaveProp('role', 'radiogroup');
+    expect(keyNames().slice(0, 6)).toEqual([
+      'Episode 1',
+      'Episode 2',
+      'Episode 3',
+      'Episode 4',
+      'Episode 5, locked',
+      'Episode 6, locked',
+    ]);
+    expect(keyNames()).toHaveLength(20);
+    // Phones don't fill a now-playing key.
+    expect(keyNames().some((name) => name.includes('now playing'))).toBe(false);
+
+    const episodes = screen.getByRole('heading', { name: SERIES_COPY.episodes });
+    expect(episodes).toHaveProp('aria-level', 2);
+    expect(screen.getByRole('heading', { name: SERIES_COPY.relatedPhone })).toHaveProp('aria-level', 2);
+  });
+
+  it('Play EP 1 opens the player at EP 1', async () => {
+    await renderSeries({ id: NEW_VIEWER });
+    await loaded();
+    await fireEvent.press(screen.getByRole('button', { name: SERIES_COPY.playEpisode(1) }));
+    expect(mockRouter.push).toHaveBeenCalledWith(playerHref(NEW_VIEWER, 1));
+  });
+
+  it('returning viewer: Continue EP 12; chips 1–30 / 31–60 default to the current range', async () => {
+    await renderSeries({ id: RETURNING });
+    await loaded();
+    await fireEvent.press(screen.getByRole('button', { name: SERIES_COPY.continueEpisode(12) }));
+    expect(mockRouter.push).toHaveBeenCalledWith(playerHref(RETURNING, 12));
+
+    expect(chip('1–30')).toBeChecked();
+    expect(chip('31–60')).not.toBeChecked();
+    expect(keyNames()[11]).toBe('Episode 12');
+    expect(keyNames()[12]).toBe('Episode 13, locked');
+
+    await fireEvent.press(chip('31–60'));
+    expect(chip('31–60')).toBeChecked();
+    expect(keyNames()[0]).toBe('Episode 31, locked');
+    expect(keyNames()).toHaveLength(30);
+  });
+
+  it('a locked key shows the toast; an open key opens the player', async () => {
+    await renderSeries({ id: RETURNING });
+    await loaded();
+    await fireEvent.press(key('Episode 13, locked'));
+    expect(toastText()).toHaveTextContent(SERIES_COPY.subscriptionSoon);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+
+    await fireEvent.press(key('Episode 3'));
+    expect(mockRouter.push).toHaveBeenCalledWith(playerHref(RETURNING, 3));
+  });
+
+  it('synopsis: 2 lines with More / Less (aria-expanded)', async () => {
+    await renderSeries({ id: RETURNING });
+    await loaded();
+    expect(screen.getByTestId('synopsis')).toHaveProp('numberOfLines', 2);
+    const more = screen.getByRole('button', { name: SERIES_COPY.synopsisToggleLabel(false) });
+    expect(more).toBeCollapsed();
+    expect(more).toHaveTextContent(SERIES_COPY.more);
+
+    await fireEvent.press(more);
+    const less = screen.getByRole('button', { name: SERIES_COPY.synopsisToggleLabel(true) });
+    expect(less).toBeExpanded();
+    expect(less).toHaveTextContent(SERIES_COPY.less);
+    expect(screen.getByTestId('synopsis').props.numberOfLines).toBeUndefined();
+  });
+
+  it('Save toggles the shared save state; Share shares and announces a copied link', async () => {
+    share.mockResolvedValue('copied');
+    await renderSeries({ id: RETURNING });
+    await loaded();
+    const save = screen.getByRole('button', { name: SERIES_COPY.saveLabel(BRIDE) });
+    expect(save).toHaveProp('aria-pressed', false);
+    await fireEvent.press(save);
+    expect(useSavesStore.getState().savedIds[RETURNING]).toBe(true);
+    expect(screen.getByRole('button', { name: SERIES_COPY.saveLabel(BRIDE) })).toHaveProp('aria-pressed', true);
+    // No Like / My List on phones (3.1-N).
+    expect(screen.queryByTestId('series-like')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: SERIES_COPY.shareLabel(BRIDE) }));
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ id: RETURNING }));
+    await waitFor(() => expect(toastText()).toHaveTextContent(SERIES_COPY.linkCopied));
+  });
+
+  it('Back goes back, or to Home when opened by URL', async () => {
+    await renderSeries({ id: RETURNING });
+    await loaded();
+    await fireEvent.press(screen.getByRole('button', { name: SERIES_COPY.back }));
+    expect(mockRouter.back).toHaveBeenCalled();
+
+    mockRouter.canGoBack.mockReturnValue(false);
+    await fireEvent.press(screen.getByRole('button', { name: SERIES_COPY.back }));
+    expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.home);
+  });
+
+  it('a related poster opens that series as a new screen', async () => {
+    await renderSeries({ id: RETURNING });
+    await loaded();
+    // Same genre first: the only other Romance series.
+    await fireEvent.press(screen.getByRole('link', { name: 'Monsoon Hearts, Romance, 50 episodes' }));
+    expect(mockRouter.push).toHaveBeenCalledWith(seriesHref(NEW_VIEWER));
+  });
+
+  it('cover: a muted trailer of EP 1 hidden from screen readers; static with Reduce Motion or on error', async () => {
+    reducedMotion.mockReturnValue(false);
+    await renderSeries({ id: RETURNING });
+    await loaded();
+    const cover = screen.getByTestId('series-cover-video', { includeHiddenElements: true });
+    expect(cover).toHaveProp('aria-hidden', true);
+    const trailer = mockPlayers[mockPlayers.length - 1];
+    expect(trailer).toMatchObject({ muted: true, loop: true });
+    expect(String(trailer.source)).toMatch(/\.mp4$/);
+    expect(trailer.play).toHaveBeenCalled();
+
+    await act(async () => trailer.emit('statusChange', { status: 'error' }));
+    expect(screen.getByTestId('series-cover-static', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('Reduce Motion (or not known yet) shows the static cover', async () => {
+    reducedMotion.mockReturnValue(null);
+    await renderSeries({ id: RETURNING });
+    await loaded();
+    expect(screen.getByTestId('series-cover-static', { includeHiddenElements: true })).toBeTruthy();
+    expect(mockPlayers).toHaveLength(0);
+  });
+});
+
+describe('SeriesScreen — desktop (page 8)', () => {
+  it('top bar with nothing current, breadcrumb Home › Romance › title', async () => {
+    await renderSeries({ id: RETURNING }, DESKTOP);
+    await loaded();
+    const nav = screen.getByTestId('app-top-nav');
+    for (const tab of within(nav).getAllByRole('tab')) expect(tab).not.toBeSelected();
+
+    const crumbs = screen.getByTestId('genre-breadcrumb');
+    await fireEvent.press(within(crumbs).getByRole('link', { name: 'Romance' }));
+    expect(mockRouter.push).toHaveBeenCalledWith(genreHref('romance'));
+    await fireEvent.press(within(crumbs).getByRole('link', { name: 'Home' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.home);
+    expect(within(crumbs).getByText(BRIDE)).toBeTruthy();
+
+    expect(h1(BRIDE)).toBeTruthy();
+    expect(screen.getByText('Now playing EP 12 of 60 · Romance · Hindi · Completed')).toBeTruthy();
+    // No phone Back or cover on desktop.
+    expect(screen.queryByRole('button', { name: SERIES_COPY.back })).toBeNull();
+  });
+
+  it('Like, My List and Share; the full synopsis', async () => {
+    await renderSeries({ id: RETURNING }, DESKTOP);
+    await loaded();
+    await fireEvent.press(screen.getByTestId('series-like'));
+    expect(useLikesStore.getState().likedIds[RETURNING]).toBe(true);
+    expect(screen.getByTestId('series-like')).toHaveProp('aria-pressed', true);
+    await fireEvent.press(screen.getByTestId('series-my-list'));
+    expect(useSavesStore.getState().savedIds[RETURNING]).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: SERIES_COPY.shareLabel(BRIDE) }));
+    expect(share).toHaveBeenCalled();
+
+    expect(screen.queryByRole('button', { name: SERIES_COPY.synopsisToggleLabel(false) })).toBeNull();
+    expect(screen.getByText(/Meera signs a one-year contract/)).toBeTruthy();
+  });
+
+  it('locked card: EP 13 is locked; the card, Get coins & unlock and Go VIP only show the toast', async () => {
+    await renderSeries({ id: RETURNING }, DESKTOP);
+    await loaded();
+    expect(screen.getByLabelText(/^EP 13 is locked\. 60 coins/)).toBeTruthy();
+
+    for (const name of [SERIES_COPY.getCoinsAndUnlock, SERIES_COPY.goVip]) {
+      await fireEvent.press(screen.getByRole('button', { name }));
+      expect(toastText()).toHaveTextContent(SERIES_COPY.subscriptionSoon);
+    }
+    await fireEvent.press(screen.getByTestId('locked-card-surface', { includeHiddenElements: true }));
+    expect(toastText()).toHaveTextContent(SERIES_COPY.subscriptionSoon);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+  });
+
+  it('fills the now-playing key; keys change the episode in the URL, locked ones show the toast', async () => {
+    await renderSeries({ id: RETURNING }, DESKTOP);
+    await loaded();
+    expect(key('Episode 12, now playing')).toBeSelected();
+    await fireEvent.press(key('Episode 5'));
+    expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '5' });
+
+    await fireEvent.press(key('Episode 13, locked'));
+    expect(toastText()).toHaveTextContent(SERIES_COPY.subscriptionSoon);
+    expect(mockRouter.setParams).toHaveBeenCalledTimes(1);
+  });
+
+  it('‹ EP 11 / EP 13 › (locked → toast)', async () => {
+    await renderSeries({ id: RETURNING }, DESKTOP);
+    await loaded();
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.previousEpisodeLabel(11) }));
+    expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '11' });
+
+    const next = screen.getByRole('button', { name: PLAYER_COPY.nextEpisodeLabel(13, true) });
+    expect(next).toHaveTextContent('EP 13 ›');
+    await fireEvent.press(next);
+    expect(toastText()).toHaveTextContent(SERIES_COPY.subscriptionSoon);
+    expect(mockRouter.setParams).toHaveBeenCalledTimes(1);
+  });
+
+  it('?ep= picks the now-playing episode; a locked one falls back to the viewer’s progress', async () => {
+    await renderSeries({ id: RETURNING, ep: '5' }, DESKTOP);
+    await loaded();
+    expect(screen.getByText(/^Now playing EP 5 of 60/)).toBeTruthy();
+    expect(key('Episode 5, now playing')).toBeTruthy();
+    expect(screen.queryByTestId('previous-episode')).toBeTruthy();
+  });
+
+  it('a locked ?ep= is ignored', async () => {
+    await renderSeries({ id: RETURNING, ep: '40' }, DESKTOP);
+    await loaded();
+    expect(screen.getByText(/^Now playing EP 12 of 60/)).toBeTruthy();
+  });
+
+  it('end of an episode: the next one plays if open, otherwise playback stops', async () => {
+    await renderSeries({ id: RETURNING, ep: '5' }, DESKTOP);
+    await loaded();
+    await act(async () => mockPlayers[mockPlayers.length - 1].emit('playToEnd'));
+    expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '6' });
+  });
+
+  it('end of EP 12 with 13 locked: no next episode', async () => {
+    await renderSeries({ id: RETURNING }, DESKTOP);
+    await loaded();
+    await act(async () => mockPlayers[mockPlayers.length - 1].emit('playToEnd'));
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('button', { name: PLAYER_COPY.play }).length).toBeGreaterThan(0);
+  });
+
+  it('keyboard actions: Space plays, → seeks, ↑ previous, ↓ to a locked episode shows the toast', async () => {
+    await renderSeries({ id: RETURNING }, DESKTOP);
+    await loaded();
+    const player = mockPlayers[mockPlayers.length - 1];
+    player.duration = 60;
+
+    await act(async () => latestKeyboardAction()('togglePlay'));
+    expect(player.play).toHaveBeenCalled();
+    await act(async () => latestKeyboardAction()('seekForward'));
+    expect(player.currentTime).toBe(5);
+    await act(async () => latestKeyboardAction()('seekBack'));
+    expect(player.currentTime).toBe(0);
+    await act(async () => latestKeyboardAction()('previousEpisode'));
+    expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '11' });
+    await act(async () => latestKeyboardAction()('nextEpisode'));
+    expect(toastText()).toHaveTextContent(SERIES_COPY.subscriptionSoon);
+  });
+
+  it('CC and Auto show their own coming-soon messages', async () => {
+    await renderSeries({ id: RETURNING }, DESKTOP);
+    await loaded();
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.captionsLabel }));
+    expect(toastText()).toHaveTextContent(SERIES_COPY.captionsSoon);
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.qualityLabel }));
+    expect(toastText()).toHaveTextContent(SERIES_COPY.qualitySoon);
+  });
+
+  it('More like this: 6 posters, each opening its series', async () => {
+    await renderSeries({ id: RETURNING }, DESKTOP);
+    await loaded();
+    expect(screen.getByRole('heading', { name: SERIES_COPY.relatedDesktop })).toHaveProp('aria-level', 2);
+    const posters = within(screen.getByTestId('related-series')).getAllByRole('link');
+    expect(posters).toHaveLength(6);
+    await fireEvent.press(posters[0]);
+    expect(mockRouter.push).toHaveBeenCalledWith(seriesHref(NEW_VIEWER));
+  });
+
+  it('keeps the coin pill and Get coins as they were', async () => {
+    await renderSeries({ id: RETURNING }, DESKTOP);
+    await loaded();
+    expect(screen.getByRole('button', { name: APP_NAV_COPY.comingSoonLabel(APP_NAV_COPY.getCoins) })).toBeTruthy();
+  });
+});
+
+describe('desktopColumns (3.1-P)', () => {
+  it('a 340 px player and 10 keys at full width', () => {
+    const columns = desktopColumns(960);
+    expect(columns.playerWidth).toBe(340);
+    expect(columns.keyColumns).toBe(10);
+    expect(columns.relatedCardWidth).toBeGreaterThan(130);
+  });
+
+  it('narrows the player between 768 and 1024 px, keeping keys at 44 px or more', () => {
+    for (const width of [768, 800, 900, 1023]) {
+      const { playerWidth, detailsWidth, keyColumns } = desktopColumns(width);
+      expect(playerWidth).toBeLessThanOrEqual(340);
+      expect(playerWidth).toBeGreaterThanOrEqual(200);
+      const keyWidth = (detailsWidth - 6 * (keyColumns - 1)) / keyColumns;
+      expect(keyWidth).toBeGreaterThanOrEqual(44);
+    }
+    expect(desktopColumns(768).playerWidth).toBeLessThan(desktopColumns(1023).playerWidth);
+    expect(desktopColumns(768).keyColumns).toBe(10);
+  });
+});

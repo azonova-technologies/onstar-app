@@ -1,17 +1,11 @@
-import { useLocalSearchParams } from 'expo-router';
+import { HOME_RAIL_IDS } from '@/constants/home';
+import { CollectionScreen } from '@/features/genre/CollectionScreen';
 
-import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
-import { HOME_RAIL_TITLES } from '@/constants/home';
-import { PENDING_FEATURE_COPY } from '@/constants/pending-features';
+/** Static web: one page per Home rail with "See all" (decision M). */
+export function generateStaticParams(): Record<string, string>[] {
+  return Object.values(HOME_RAIL_IDS).map((id) => ({ id }));
+}
 
 export default function CollectionRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-
-  return (
-    <PendingFeatureScreen
-      title={HOME_RAIL_TITLES[id] ?? PENDING_FEATURE_COPY.collection.title}
-      body={PENDING_FEATURE_COPY.collection.body}
-      showBack
-    />
-  );
+  return <CollectionScreen />;
 }

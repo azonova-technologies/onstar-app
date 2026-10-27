@@ -1,12 +1,11 @@
-import { useLocalSearchParams } from 'expo-router';
-
-import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
-import { PENDING_FEATURE_COPY } from '@/constants/pending-features';
 import { GENRES } from '@/constants/taste-picker';
+import { GenreScreen } from '@/features/genre/GenreScreen';
+
+/** Static web: one page per genre, so a direct load or refresh of `/genre/romance` works (decision M). */
+export function generateStaticParams(): Record<string, string>[] {
+  return GENRES.map((genre) => ({ id: genre.id }));
+}
 
 export default function GenreRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const genre = GENRES.find((option) => option.id === id);
-
-  return <PendingFeatureScreen title={genre?.label ?? PENDING_FEATURE_COPY.genre.title} body={PENDING_FEATURE_COPY.genre.body} showBack />;
+  return <GenreScreen />;
 }

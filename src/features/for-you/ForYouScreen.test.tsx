@@ -4,7 +4,6 @@ import { useIsFocused } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { AppState, type AppStateStatus } from 'react-native';
 
-import { APP_NAV_COPY } from '@/constants/app-nav';
 import { FOR_YOU_COPY, FOR_YOU_TIMING } from '@/constants/for-you';
 import { playerHref, ROUTES, seriesHref } from '@/constants/routes';
 import { MOCK_FOR_YOU_SERIES } from '@/data/mock-for-you';
@@ -12,6 +11,7 @@ import { fetchForYouFeed, formatCount, NO_PREFERENCES, orderForYouFeed, pageOf }
 import { ForYouScreen } from '@/features/for-you/ForYouScreen';
 import { shareSeries } from '@/features/for-you/share-series';
 import { useLikesStore } from '@/features/for-you/use-series-likes';
+import { useSavesStore } from '@/features/for-you/use-series-saves';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { createQueryClient } from '@/lib/query-client';
@@ -120,6 +120,7 @@ describe('ForYouScreen', () => {
     share.mockResolvedValue('shared');
     useAuthStore.setState({ session: null, status: 'ready' });
     useLikesStore.setState({ likedIds: {} });
+    useSavesStore.setState({ savedIds: {} });
   });
 
   afterEach(async () => {
@@ -344,9 +345,12 @@ describe('ForYouScreen', () => {
     await fireEvent.press(within(card(0)).getByRole('button', { name: FOR_YOU_COPY.shareLabel(first.title) }));
     expect(share).toHaveBeenCalledWith(first);
 
-    const save = within(card(0)).getByRole('button', { name: APP_NAV_COPY.comingSoonLabel(FOR_YOU_COPY.save) });
-    expect(save).toBeDisabled();
+    // Save is shared with the Series page bookmark / My List (3.1-N).
+    const save = within(card(0)).getByRole('button', { name: FOR_YOU_COPY.saveLabel(first.title) });
+    expect(save).toHaveProp('aria-pressed', false);
     await fireEvent.press(save);
+    expect(useSavesStore.getState().savedIds[first.id]).toBe(true);
+    expect(within(card(0)).getByTestId('save-button')).toHaveProp('aria-pressed', true);
     expect(mockRouter.push).toHaveBeenCalledTimes(2);
   });
 
