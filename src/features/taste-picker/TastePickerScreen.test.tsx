@@ -158,8 +158,11 @@ describe('TastePickerScreen', () => {
     await renderScreen();
     await pickGenres(['Romance', 'Revenge', 'Thriller']);
 
-    await fireEvent.press(continueButton());
-    await fireEvent.press(continueButton());
+    // A double tap hits the same element. Looking it up again by name was flaky: TanStack's
+    // batched "pending" update could land between the presses and rename it "Saving…".
+    const button = continueButton();
+    await fireEvent.press(button);
+    await fireEvent.press(button);
 
     expect(save).toHaveBeenCalledTimes(1);
     // Let TanStack's batched pending update land inside the test.
