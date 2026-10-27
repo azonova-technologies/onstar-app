@@ -1,14 +1,25 @@
 import { useEventListener } from 'expo';
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
-import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type AccessibilityActionEvent,
+  type LayoutChangeEvent,
+} from 'react-native';
 
 import { FullscreenIcon } from '@/components/icons/FullscreenIcon';
 import { PlayPauseGlyph } from '@/components/icons/PlayPauseGlyph';
+import { PHONE_PLAYER_COPY, PLAYER_LAYOUT } from '@/constants/player';
 import { PLAYER_COLORS, PLAYER_COPY, PLAYER_SEEK_SECONDS, SERIES_COPY, SERIES_LAYOUT, SERIES_TIMING } from '@/constants/series';
 import { Fonts, Spacing } from '@/constants/theme';
+import { useTapGesture } from '@/features/for-you/use-tap-gesture';
 import { clampSeek, formatTime, fractionAt, nextSpeed } from '@/features/player/player-controls';
 import { usePlayerKeyboard } from '@/features/player/use-player-keyboard';
+import { resumePosition } from '@/features/progress/watch-progress-rules';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import type { PlaybackSpeed, PlayerKeyAction } from '@/types/series';
 
@@ -17,7 +28,9 @@ const IS_WEB = Platform.OS === 'web';
 export type SeriesPlayerVariant =
   /** Desktop page 8: play/pause, scrubber, time, speed, CC, Auto, full screen. */
   | 'full'
-  /** Phone `/player/[id]`: play/pause, scrubber and time. */
+  /** Phone Player page (3.2): full-screen cover video, centre ▶ while paused, Next line, scrubber, time, speed, CC, Auto. */
+  | 'stage'
+  /** Play/pause, scrubber and time only. */
   | 'minimal'
   /** Phone cover trailer: muted, looping, no controls, hidden from assistive tech (3.1-K). */
   | 'background';
@@ -25,11 +38,20 @@ export type SeriesPlayerVariant =
 export type SeriesPlayerProps = {
   /** MP4 URL from `episodeVideoUrl`, or null when there is nothing to play. */
   source: string | null;
+  /**
+   * Identifies the episode, so a new episode always gets a fresh player even when two episodes
+   * share a clip (the reference clips repeat every other episode). Defaults to `source`.
+   */
+  mediaKey?: string;
   variant: SeriesPlayerVariant;
-  /** Start playing as soon as the episode loads. */
+  /** Start playing as soon as the episode loads (and, in a pager, each time it becomes active). */
   autoPlay: boolean;
   /** Hold playback while another screen covers this one or the app is in the background. */
   suspended?: boolean;
+  /** False for a preloaded neighbour in the phone pager: mounted and buffering, but paused (3.2 §1.1). */
+  isActive?: boolean;
+  /** Resume second (3.2 §1.4). Applied once the length is known, through `resumePosition`. */
+  startAt?: number;
   /** Name of the player region, e.g. "Title, episode 12 player". */
   label: string;
   /**
@@ -41,7 +63,24 @@ export type SeriesPlayerProps = {
   onError?: () => void;
   /** CC and Auto aren't built yet: the caller shows the toast. */
   onComingSoon?: (message: string) => void;
-  /** Desktop keyboard shortcuts (3.1-I). ↑ / ↓ call these. */
+  /** Playhead for progress saving (every `timeUpdate`), only after the resume seek has happened. */
+  onProgress?: (seconds: number, duration: number) => void;
+  /** Whether this player is meant to be playing now (play intent, not suspended, active, not failed). */
+  onPlayingChange?: (isPlaying: boolean) => void;
+  /** A seek finished (drag released, tap on the bar, ← / →, slider action). */
+  onSeeked?: () => void;
+  /** Controlled speed, so it carries across the pager's episodes (3.2). Uncontrolled when missing. */
+  speed?: PlaybackSpeed;
+  onSpeedChange?: (speed: PlaybackSpeed) => void;
+  /** Double tap on the video (3.2-A: like). With it, a single tap waits 250 ms before pausing. */
+  onDoubleTap?: () => void;
+  /** Stage: the "EP 12 / 60 · Next: EP 13 (locked)" line above the scrubber. */
+  caption?: { text: string; label: string };
+  /** Stage: drawn over the video, above the bottom bar (the action rail). */
+  overlay?: ReactNode;
+  /** Stage on iOS / Android: screen-reader actions Next / Previous episode on the video (3.2 §2). */
+  episodeActions?: { onNext: () => void; onPrevious: () => void };
+  /** Web keyboard shortcuts (3.1-I). ↑ / ↓ call these. */
   keyboard?: { enabled: boolean; onPreviousEpisode: () => void; onNextEpisode: () => void };
   testID?: string;
 };
@@ -63,7 +102,7 @@ function setTime(player: VideoPlayer, seconds: number) {
 
 /**
  * Starts playback. On web the `<video>` is played directly so a browser that blocks autoplay
- * rejects a promise we can catch (expo-video's own `play()` leaves it unhandled).
+ * rejects a promise we can catch (expo-video's own `play()` leaves it unhandled, 3.1-AE).
  */
 function startPlayback(player: VideoPlayer, view: VideoViewHandle | null, onBlocked: () => void) {
   const element = view?.nativeRef?.current;
@@ -75,24 +114,36 @@ function startPlayback(player: VideoPlayer, view: VideoViewHandle | null, onBloc
 }
 
 /**
- * One shared expo-video player for the Series page (desktop inline, phone cover) and the
- * phone Player route; 3.2 builds on it (3.1-G). Speed and play intent survive episode changes.
+ * One shared expo-video player for the Series page (desktop inline, phone cover) and the phone
+ * Player pager (3.1-G, 3.2). Speed and play intent survive episode changes.
  */
 export function SeriesPlayer(props: SeriesPlayerProps) {
-  const { source, autoPlay } = props;
+  const { source, autoPlay, isActive = true, mediaKey } = props;
   const [attempt, setAttempt] = useState(0);
   const [wantsPlay, setWantsPlay] = useState(autoPlay);
-  const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+  const [ownSpeed, setOwnSpeed] = useState<PlaybackSpeed>(1);
+  const [wasActive, setWasActive] = useState(isActive);
+  const speed = props.speed ?? ownSpeed;
+
+  // A pager page that becomes active starts over with the caller's autoplay choice (3.2 §1.1).
+  if (isActive !== wasActive) {
+    setWasActive(isActive);
+    if (isActive) setWantsPlay(autoPlay);
+  }
 
   return (
     <PlayerSurface
       // A new episode (or a retry) gets a fresh player, so its time and errors start clean.
-      key={`${source ?? 'none'}#${attempt}`}
+      key={`${mediaKey ?? source ?? 'none'}#${attempt}`}
       {...props}
+      isActive={isActive}
       wantsPlay={wantsPlay}
       setWantsPlay={setWantsPlay}
       speed={speed}
-      setSpeed={setSpeed}
+      setSpeed={(next) => {
+        setOwnSpeed(next);
+        props.onSpeedChange?.(next);
+      }}
       onRetry={() => {
         setWantsPlay(true);
         setAttempt((value) => value + 1);
@@ -102,6 +153,7 @@ export function SeriesPlayer(props: SeriesPlayerProps) {
 }
 
 type PlayerSurfaceProps = SeriesPlayerProps & {
+  isActive: boolean;
   wantsPlay: boolean;
   setWantsPlay: (value: boolean) => void;
   speed: PlaybackSpeed;
@@ -116,9 +168,18 @@ function PlayerSurface({
   onEnded,
   onError,
   onComingSoon,
+  onProgress,
+  onPlayingChange,
+  onSeeked,
+  onDoubleTap,
+  caption,
+  overlay,
+  episodeActions,
   keyboard,
   testID,
   suspended = false,
+  isActive,
+  startAt = 0,
   wantsPlay,
   setWantsPlay,
   speed,
@@ -126,23 +187,50 @@ function PlayerSurface({
   onRetry,
 }: PlayerSurfaceProps) {
   const isBackground = variant === 'background';
+  const isStage = variant === 'stage';
   const viewRef = useRef<VideoViewHandle | null>(null);
   const regionRef = useRef<View | null>(null);
   const [failed, setFailed] = useState(source === null);
   const [position, setPosition] = useState({ time: 0, duration: 0 });
+  // Progress isn't reported until the resume seek is done, so a save can't write 0 over 0:42.
+  const started = useRef(startAt <= 0);
+  const callbacks = useRef({ onProgress, onPlayingChange });
+
+  useEffect(() => {
+    callbacks.current = { onProgress, onPlayingChange };
+  });
 
   const player = useVideoPlayer(source, (created) => {
     created.loop = isBackground;
     created.muted = isBackground;
     created.playbackRate = speed;
     created.timeUpdateEventInterval = SERIES_TIMING.progressIntervalSeconds;
+    // iOS / Android: set before playback, this is where playback begins. Web seeks on ready.
+    if (startAt > 0) created.currentTime = startAt;
   });
+
+  const isPlayingNow = wantsPlay && !suspended && isActive && !failed;
 
   useEffect(() => {
     if (failed) return;
-    if (wantsPlay && !suspended) startPlayback(player, viewRef.current, () => setWantsPlay(false));
+    if (isPlayingNow) startPlayback(player, viewRef.current, () => setWantsPlay(false));
     else player.pause();
-  }, [player, wantsPlay, suspended, failed, setWantsPlay]);
+  }, [player, isPlayingNow, failed, setWantsPlay]);
+
+  useEffect(() => {
+    callbacks.current.onPlayingChange?.(isPlayingNow);
+  }, [isPlayingNow]);
+
+  // A pager page that becomes active again starts from its start point (3.2 §1.1).
+  const activeBefore = useRef(isActive);
+  useEffect(() => {
+    if (isActive && !activeBefore.current) {
+      const target = resumePosition(startAt, player.duration);
+      setTime(player, target);
+      setPosition((previous) => ({ ...previous, time: target }));
+    }
+    activeBefore.current = isActive;
+  }, [isActive, player, startAt]);
 
   useEffect(() => {
     setRate(player, speed);
@@ -150,9 +238,18 @@ function PlayerSurface({
 
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
     setPosition({ time: currentTime, duration: player.duration });
+    if (started.current && isActive) callbacks.current.onProgress?.(currentTime, player.duration);
   });
   useEventListener(player, 'statusChange', ({ status }) => {
-    if (status === 'readyToPlay') setPosition((previous) => ({ ...previous, duration: player.duration }));
+    if (status === 'readyToPlay') {
+      setPosition((previous) => ({ ...previous, duration: player.duration }));
+      if (!started.current) {
+        started.current = true;
+        const target = resumePosition(startAt, player.duration);
+        setTime(player, target);
+        setPosition({ time: target, duration: player.duration });
+      }
+    }
     if (status === 'error') {
       setFailed(true);
       onError?.();
@@ -161,6 +258,7 @@ function PlayerSurface({
   useEventListener(player, 'playToEnd', () => {
     if (isBackground) return;
     setPosition((previous) => ({ ...previous, time: previous.duration }));
+    callbacks.current.onProgress?.(player.duration, player.duration);
     setWantsPlay(onEnded?.() ?? false);
   });
 
@@ -175,11 +273,17 @@ function PlayerSurface({
   const seekTo = (seconds: number) => {
     setTime(player, seconds);
     setPosition((previous) => ({ ...previous, time: seconds }));
+    started.current = true;
+    callbacks.current.onProgress?.(seconds, player.duration);
   };
-  const seekBy = (delta: number) => seekTo(clampSeek(player.currentTime, delta, player.duration));
+  const seekBy = (delta: number) => {
+    seekTo(clampSeek(player.currentTime, delta, player.duration));
+    onSeeked?.();
+  };
   const togglePlay = () => setWantsPlay(!wantsPlay);
+  const onTap = useTapGesture({ onSingleTap: togglePlay, onDoubleTap: () => onDoubleTap?.() });
 
-  usePlayerKeyboard(keyboard?.enabled ?? false, regionRef, (action: PlayerKeyAction) => {
+  usePlayerKeyboard((keyboard?.enabled ?? false) && isActive, regionRef, (action: PlayerKeyAction) => {
     if (action === 'togglePlay') togglePlay();
     if (action === 'seekBack') seekBy(-PLAYER_SEEK_SECONDS);
     if (action === 'seekForward') seekBy(PLAYER_SEEK_SECONDS);
@@ -187,16 +291,21 @@ function PlayerSurface({
     if (action === 'nextEpisode') keyboard?.onNextEpisode();
   });
 
+  // The video sits in its own clipping box. On web a `cover` <video> keeps its natural width
+  // (720 px for a 720p clip), which made the stage scrollable: focusing a rail button then
+  // scrolled the whole stage sideways (found in the 3.2 browser check).
   const video = source ? (
-    <VideoView
-      ref={viewRef as never}
-      player={player}
-      nativeControls={false}
-      contentFit={isBackground ? 'cover' : 'contain'}
-      allowsPictureInPicture={false}
-      surfaceType="textureView"
-      style={StyleSheet.absoluteFill}
-    />
+    <View pointerEvents="none" style={styles.videoClip}>
+      <VideoView
+        ref={viewRef as never}
+        player={player}
+        nativeControls={false}
+        contentFit={isBackground || isStage ? 'cover' : 'contain'}
+        allowsPictureInPicture={false}
+        surfaceType="textureView"
+        style={styles.videoFill}
+      />
+    </View>
   ) : null;
 
   if (isBackground) {
@@ -214,6 +323,42 @@ function PlayerSurface({
 
   const elapsed = formatTime(position.time);
   const total = formatTime(position.duration);
+  const playLabel = wantsPlay ? PLAYER_COPY.pause : PLAYER_COPY.play;
+
+  const onStageAction = ({ nativeEvent }: AccessibilityActionEvent) => {
+    switch (nativeEvent.actionName) {
+      case 'activate':
+      case 'magicTap':
+        togglePlay();
+        break;
+      case 'nextEpisode':
+        episodeActions?.onNext();
+        break;
+      case 'previousEpisode':
+        episodeActions?.onPrevious();
+        break;
+    }
+  };
+
+  // iOS / Android stage: the video is one screen-reader element with play / pause, magic tap and
+  // Next / Previous episode, so swiping always has an alternative (3.2 §2).
+  const nativeStageA11y = {
+    accessible: true,
+    role: 'button' as const,
+    accessibilityLabel: label,
+    accessibilityHint: wantsPlay ? PLAYER_COPY.playing : PLAYER_COPY.paused,
+    accessibilityActions: [
+      { name: 'activate', label: playLabel },
+      { name: 'magicTap' },
+      ...(episodeActions
+        ? [
+            { name: 'nextEpisode', label: PHONE_PLAYER_COPY.nextAction },
+            { name: 'previousEpisode', label: PHONE_PLAYER_COPY.previousAction },
+          ]
+        : []),
+    ],
+    onAccessibilityAction: onStageAction,
+  };
 
   return (
     <View ref={regionRef} testID={testID} role="group" aria-label={label} style={styles.stage}>
@@ -221,14 +366,24 @@ function PlayerSurface({
       {failed ? null : (
         <Pressable
           testID="player-tap-surface"
-          onPress={togglePlay}
+          onPress={onDoubleTap ? onTap : togglePlay}
           {...(IS_WEB
             ? // Mouse / touch only on web: keyboard users have the Play button and Space.
               { focusable: false, tabIndex: -1 as const, 'aria-hidden': true }
-            : { accessible: false, importantForAccessibility: 'no' as const })}
+            : isStage
+              ? nativeStageA11y
+              : { accessible: false, importantForAccessibility: 'no' as const })}
           style={styles.tapSurface}
         />
       )}
+
+      {isStage && !failed && !wantsPlay ? (
+        <View testID="player-centre-play" aria-hidden pointerEvents="none" style={styles.centre}>
+          <View style={styles.centreCircle}>
+            <PlayPauseGlyph color={PLAYER_COLORS.stage} size={32} kind="play" />
+          </View>
+        </View>
+      ) : null}
 
       {failed ? (
         <View style={styles.errorBox}>
@@ -239,14 +394,28 @@ function PlayerSurface({
             <Text style={styles.controlText}>{PLAYER_COPY.retry}</Text>
           </ControlButton>
         </View>
-      ) : (
-        <View style={styles.bar}>
-          <ScrubBar time={position.time} duration={position.duration} onSeek={seekTo} onStep={seekBy} />
+      ) : isStage && !isActive ? null : (
+        // A preloaded neighbour in the pager has no controls: nothing off screen is a Tab stop.
+        <View style={styles.bar} pointerEvents="box-none">
+          {isStage && overlay ? (
+            <View pointerEvents="box-none" style={styles.overlay}>
+              {overlay}
+            </View>
+          ) : null}
+          {isStage && caption ? (
+            <Text testID="player-caption" aria-label={caption.label} numberOfLines={1} style={styles.caption}>
+              {caption.text}
+            </Text>
+          ) : null}
+          <ScrubBar
+            time={position.time}
+            duration={position.duration}
+            onSeek={seekTo}
+            onStep={seekBy}
+            onSeekEnd={() => onSeeked?.()}
+          />
           <View style={styles.controlsRow}>
-            <ControlButton
-              testID="player-play-pause"
-              label={wantsPlay ? PLAYER_COPY.pause : PLAYER_COPY.play}
-              onPress={togglePlay}>
+            <ControlButton testID="player-play-pause" label={playLabel} onPress={togglePlay}>
               <PlayPauseGlyph color={PLAYER_COLORS.text} size={20} kind={wantsPlay ? 'pause' : 'play'} />
             </ControlButton>
             <Text
@@ -255,7 +424,7 @@ function PlayerSurface({
               style={[styles.controlText, styles.time]}>
               {PLAYER_COPY.time(elapsed, total)}
             </Text>
-            {variant === 'full' ? (
+            {variant === 'full' || isStage ? (
               <View style={styles.trailing}>
                 <ControlButton
                   testID="player-speed"
@@ -276,15 +445,17 @@ function PlayerSurface({
                   onPress={() => onComingSoon?.(SERIES_COPY.qualitySoon)}>
                   <Text style={styles.controlText}>{PLAYER_COPY.quality}</Text>
                 </ControlButton>
-                <ControlButton
-                  testID="player-fullscreen"
-                  label={PLAYER_COPY.fullscreen}
-                  outlined
-                  onPress={() => {
-                    viewRef.current?.enterFullscreen().catch(() => undefined);
-                  }}>
-                  <FullscreenIcon color={PLAYER_COLORS.text} size={20} />
-                </ControlButton>
+                {isStage ? null : (
+                  <ControlButton
+                    testID="player-fullscreen"
+                    label={PLAYER_COPY.fullscreen}
+                    outlined
+                    onPress={() => {
+                      viewRef.current?.enterFullscreen().catch(() => undefined);
+                    }}>
+                    <FullscreenIcon color={PLAYER_COLORS.text} size={20} />
+                  </ControlButton>
+                )}
               </View>
             ) : null}
           </View>
@@ -321,10 +492,14 @@ type ScrubBarProps = {
   duration: number;
   onSeek: (seconds: number) => void;
   onStep: (delta: number) => void;
+  onSeekEnd: () => void;
 };
 
-/** Scrubbable progress (3.1-H): tap or drag anywhere on the bar; ← / → step 5 s (the player's shortcuts). */
-function ScrubBar({ time, duration, onSeek, onStep }: ScrubBarProps) {
+/**
+ * Scrubbable progress (3.1-H): tap or drag anywhere on the bar; ← / → step 5 s (the player's
+ * shortcuts). It keeps the touch once it has it, so the phone pager can't turn a drag into a swipe.
+ */
+function ScrubBar({ time, duration, onSeek, onStep, onSeekEnd }: ScrubBarProps) {
   const [width, setWidth] = useState(0);
   const fraction = duration > 0 ? Math.min(1, time / duration) : 0;
   const seekAt = (x: number) => {
@@ -350,9 +525,11 @@ function ScrubBar({ time, duration, onSeek, onStep }: ScrubBarProps) {
       onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
+      onResponderTerminationRequest={() => false}
       onResponderGrant={(event) => seekAt(event.nativeEvent.locationX)}
       onResponderMove={(event) => seekAt(event.nativeEvent.locationX)}
-      style={styles.scrubHit}>
+      onResponderRelease={onSeekEnd}
+      style={[styles.scrubHit, IS_WEB ? styles.noTouchScroll : null]}>
       <View pointerEvents="none" style={styles.track}>
         <View style={[styles.fill, { width: `${fraction * 100}%` }]} />
       </View>
@@ -369,6 +546,29 @@ const styles = StyleSheet.create({
   tapSurface: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
   },
+  videoClip: {
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+    overflow: 'hidden',
+  },
+  // A web <video> is a replaced element: offsets alone don't stretch it, so give it the box's size.
+  videoFill: {
+    position: 'absolute', top: 0, left: 0,
+    width: '100%',
+    height: '100%',
+  },
+  centre: {
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  centreCircle: {
+    width: PLAYER_LAYOUT.centrePlaySize,
+    height: PLAYER_LAYOUT.centrePlaySize,
+    borderRadius: PLAYER_LAYOUT.centrePlaySize / 2,
+    backgroundColor: PLAYER_COLORS.text,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   bar: {
     position: 'absolute',
     left: 0,
@@ -378,10 +578,27 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.one,
     backgroundColor: PLAYER_COLORS.bar,
   },
+  overlay: {
+    position: 'absolute',
+    right: PLAYER_LAYOUT.railRight,
+    bottom: '100%',
+    marginBottom: PLAYER_LAYOUT.railBottom,
+  },
+  caption: {
+    color: PLAYER_COLORS.text,
+    fontFamily: Fonts.sans,
+    fontSize: SERIES_LAYOUT.smallFontSize,
+    fontWeight: '600',
+    paddingTop: Spacing.one,
+  },
   scrubHit: {
     height: SERIES_LAYOUT.progressHitHeight,
     justifyContent: 'center',
   },
+  // Web touch: a drag on the bar scrubs instead of scrolling the pager.
+  noTouchScroll: {
+    touchAction: 'none',
+  } as object,
   track: {
     height: SERIES_LAYOUT.progressHeight,
     borderRadius: SERIES_LAYOUT.progressHeight,

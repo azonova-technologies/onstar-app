@@ -144,3 +144,80 @@ describe('SeriesPlayer (3.1-G, H)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(PLAYER_COPY.cantPlay);
   });
 });
+
+describe('SeriesPlayer — stage variant and progress hooks (3.2)', () => {
+  const stage: SeriesPlayerProps = { ...baseProps, variant: 'stage', autoPlay: true };
+
+  beforeEach(() => resetMockPlayers());
+
+  it('shows the centre ▶ only while paused, and speed / CC / Auto but no full screen', async () => {
+    await render(<SeriesPlayer {...stage} />);
+    expect(screen.queryByTestId('player-centre-play', { includeHiddenElements: true })).toBeNull();
+    await fireEvent.press(button(PLAYER_COPY.pause));
+    expect(screen.getByTestId('player-centre-play', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('player-speed')).toBeTruthy();
+    expect(screen.queryByTestId('player-fullscreen')).toBeNull();
+  });
+
+  it('a preloaded (inactive) player stays paused with no controls, then plays from its start when active', async () => {
+    const onPlayingChange = jest.fn();
+    const view = await render(<SeriesPlayer {...stage} isActive={false} onPlayingChange={onPlayingChange} />);
+    const player = latest();
+    expect(player.play).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('player-scrubber')).toBeNull();
+    player.currentTime = 7;
+
+    await view.rerender(<SeriesPlayer {...stage} isActive onPlayingChange={onPlayingChange} />);
+    expect(player.play).toHaveBeenCalled();
+    expect(player.currentTime).toBe(0);
+    expect(onPlayingChange).toHaveBeenLastCalledWith(true);
+    expect(screen.getByTestId('player-scrubber')).toBeTruthy();
+  });
+
+  it('resumes at startAt once ready, clamped by the real length; no progress reported before that', async () => {
+    const onProgress = jest.fn();
+    await render(<SeriesPlayer {...stage} startAt={42} onProgress={onProgress} />);
+    const player = latest();
+    expect(player.seeks).toEqual([42]);
+    await act(async () => player.emit('timeUpdate', { currentTime: 0 }));
+    expect(onProgress).not.toHaveBeenCalled();
+
+    player.duration = 13.5;
+    await act(async () => player.emit('statusChange', { status: 'readyToPlay' }));
+    // 0:42 is past the end of a 13.5 s clip: start over (3.2-E).
+    expect(player.seeks.at(-1)).toBe(0);
+    await act(async () => player.emit('timeUpdate', { currentTime: 1 }));
+    expect(onProgress).toHaveBeenLastCalledWith(1, 13.5);
+  });
+
+  it('a new mediaKey gets a fresh player even when the clip is the same', async () => {
+    const view = await render(<SeriesPlayer {...stage} mediaKey="s:1" />);
+    await view.rerender(<SeriesPlayer {...stage} mediaKey="s:3" />);
+    expect(mockPlayers).toHaveLength(2);
+  });
+
+  it('reports a finished seek (scrubber release, ← / → steps) and the end', async () => {
+    const onSeeked = jest.fn();
+    const onProgress = jest.fn();
+    await render(<SeriesPlayer {...stage} onSeeked={onSeeked} onProgress={onProgress} />);
+    const scrubber = screen.getByTestId('player-scrubber');
+    await fireEvent(scrubber, 'responderRelease');
+    await fireEvent(scrubber, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(onSeeked).toHaveBeenCalledTimes(2);
+    // The scrubber keeps a drag: the pager can't turn it into a swipe.
+    expect(scrubber.props.onResponderTerminationRequest()).toBe(false);
+
+    const player = latest();
+    player.duration = 60;
+    await act(async () => player.emit('playToEnd'));
+    expect(onProgress).toHaveBeenLastCalledWith(60, 60);
+  });
+
+  it('a controlled speed carries across players', async () => {
+    const onSpeedChange = jest.fn();
+    await render(<SeriesPlayer {...stage} speed={1.5} onSpeedChange={onSpeedChange} />);
+    expect(latest().playbackRate).toBe(1.5);
+    await fireEvent.press(screen.getByTestId('player-speed'));
+    expect(onSpeedChange).toHaveBeenCalledWith(2);
+  });
+});

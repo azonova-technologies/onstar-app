@@ -56,3 +56,17 @@ describe('useToast + ComingSoonToast (3.1-E)', () => {
     expect(screen.getByTestId('toast', { includeHiddenElements: true })).toHaveTextContent(SERIES_COPY.subscriptionSoon);
   });
 });
+
+describe('ComingSoonToast announce (3.2)', () => {
+  it('with announce off (a modal shows its own copy) the bubble draws but no live region reads it', async () => {
+    await render(<ComingSoonToast toast={{ message: 'Hi', id: 1 }} announce={false} />);
+    expect(screen.queryByTestId('toast-live-region')).toBeNull();
+    expect(screen.getByTestId('toast', { includeHiddenElements: true })).toHaveTextContent('Hi');
+  });
+
+  it('a silent message (announce()) is read but not drawn', async () => {
+    await render(<ComingSoonToast toast={{ message: 'Episode 4 of 60', id: 2, silent: true }} />);
+    expect(screen.getByTestId('toast-live-region')).toHaveTextContent('Episode 4 of 60');
+    expect(screen.queryByTestId('toast', { includeHiddenElements: true })).toBeNull();
+  });
+});

@@ -9,6 +9,8 @@ export function useSeriesNavigation() {
   return {
     // Opened directly by URL on web: nothing to go back to, so fall back to Home (2.5 pattern).
     back: () => (router.canGoBack() ? router.back() : router.replace(ROUTES.home)),
+    // Player opened by URL: its natural parent is the Series page (3.2 Q2).
+    backToSeries: (seriesId: string) => (router.canGoBack() ? router.back() : router.replace(seriesHref(seriesId))),
     goHome: () => router.navigate(ROUTES.home),
     openSearch: () => router.push(ROUTES.search),
     openGenre: (genreId: string) => router.push(genreHref(genreId)),

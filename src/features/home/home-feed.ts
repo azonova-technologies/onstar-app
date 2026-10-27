@@ -2,12 +2,21 @@ import { HOME_COPY, HOME_RAIL_IDS, SERIES_STATUS_LABEL } from '@/constants/home'
 import { collectionHref, genreHref } from '@/constants/routes';
 import { GENRES, LANGUAGES } from '@/constants/taste-picker';
 import { MOCK_HOME_FEED } from '@/data/mock-home';
+import { getAllWatchProgress } from '@/features/progress/watch-progress';
+import { continueWatchingFraction, mergeContinueWatching } from '@/features/progress/watch-progress-rules';
 import type { GenreFilter, HomeFeed, HomeRail, Series, SeriesCardModel } from '@/types/home';
 import type { GenreId, LanguageId } from '@/types/taste-picker';
 
-/** Single data entry point for Home. Replace the body with the real request when the API exists. */
+/**
+ * Single data entry point for Home. Replace the body with the real request when the API exists.
+ * Continue watching carries this device's saved progress on top of the sample (3.2 §1.4).
+ */
 export async function fetchHomeFeed(): Promise<HomeFeed> {
-  return MOCK_HOME_FEED;
+  const saved = await getAllWatchProgress();
+  return {
+    ...MOCK_HOME_FEED,
+    continueWatching: mergeContinueWatching(MOCK_HOME_FEED.continueWatching, saved, MOCK_HOME_FEED.catalogue),
+  };
 }
 
 export function genreLabel(id: GenreId): string {
@@ -42,10 +51,11 @@ export function buildFixedRails(feed: HomeFeed): HomeRail[] {
       id: HOME_RAIL_IDS.continueWatching,
       title: HOME_COPY.continueWatching,
       seeAllHref: collectionHref(HOME_RAIL_IDS.continueWatching),
-      cards: feed.continueWatching.map(({ series, lastWatched }) => ({
-        series,
-        subtitle: HOME_COPY.episodeProgress(lastWatched.number, series.episodeCount),
-        progress: series.episodeCount > 0 ? Math.min(lastWatched.number / series.episodeCount, 1) : 0,
+      cards: feed.continueWatching.map((item) => ({
+        series: item.series,
+        subtitle: HOME_COPY.episodeProgress(item.lastWatched.number, item.series.episodeCount),
+        // Where in the episode the viewer stopped (3.2 §1.4).
+        progress: continueWatchingFraction(item),
       })),
     },
     {

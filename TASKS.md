@@ -76,5 +76,16 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Videos come from a local server for now: `npx serve "D:\Azonova\Resources\Reference videos" -l 8090 --cors` (phones need the PC's address in `EXPO_PUBLIC_VIDEO_BASE_URL`).
 - Still to do: the real Player (3.2), Episodes sheet (3.3), saving progress, unlocking, real videos and posters, device checks.
 
+## ✅ 3.2 Player — built (2026-10-27) · sample data and local reference videos until the API, payments and Cloudflare R2 exist
+- Phones: a full-screen player for one series. Swipe up for the next episode, down for the previous one. Tap to pause, double tap to like.
+- Beside the video: Like (with count), Save, Episodes ("coming soon" until 3.3) and Share. Underneath: "EP 12 / 60 · Next: EP 13 (locked)", a progress bar you can drag, the time, speed 1×–2×, and CC / Auto ("coming soon"). The ⋯ menu has "Go to series page".
+- When an episode ends, the next one plays. If the next one is locked, the video stops and the Unlock sheet opens. Swiping onto a locked episode shows a lock and the same sheet.
+- The Unlock sheet shows the price and your balance; "Get coins & unlock" and "Go VIP" only say "Subscription feature is coming soon" for now. It closes with ×, a tap outside, swipe down, Escape or Android back.
+- Your place is saved every 5 seconds (and when you pause, skip, change episode, leave or close the app). Opening the series again, or tapping it in Home's Continue watching, carries on from the same second. Continue watching shows how far into the episode you are, most recent first.
+- Going back to an earlier episode never locks the later ones you'd already reached.
+- Desktop / tablet web: the Series page player now also saves your place and opens where you stopped. Locked episodes (the › button, ↑ / ↓, the episode keys, or the end of an episode) open the Unlock window in the middle of the screen. Opening the phone Player link on a wide screen goes to the Series page.
+- Screen readers: next / previous episode and play / pause actions, episode changes announced; "reduce motion" switches off the slide between episodes.
+- Still to do: Episodes sheet (3.3), Up next countdown (3.5), an autoplay setting, real unlocking, saving progress to the account (Supabase), real videos, device checks.
+
 ## ⬜ Next
-- 3.2 Player, 3.3 Episodes sheet.
+- 3.3 Episodes sheet, 3.5 Up next.

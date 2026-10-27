@@ -1,0 +1,64 @@
+/** Phone Player (3.2), Unlock sheet and the overflow menu. Shared player copy stays in `series.ts` (`PLAYER_COPY`). */
+
+export const PLAYER_DEFAULTS = {
+  /** "Autoplay next episode" until Settings 6.2 exists (3.2-H). */
+  autoplayNext: true,
+} as const;
+
+export const PHONE_PLAYER_COPY = {
+  /** "EP 12 / 60 · Next: EP 13 (locked)" — wireframe 3.2. */
+  position: (episode: number, total: number) => `EP ${episode} / ${total}`,
+  next: (episode: number, locked: boolean) => `Next: EP ${episode}${locked ? ' (locked)' : ''}`,
+  /** Completed series on its last episode; an ongoing one on its newest released episode (3.2-K). */
+  lastEpisode: 'Last episode',
+  latestEpisode: 'Latest episode',
+  separator: ' · ',
+  /** Spoken form: "Episode 12 of 60. Next: episode 13, locked". */
+  positionLabel: (episode: number, total: number) => `Episode ${episode} of ${total}`,
+  nextLabel: (episode: number, locked: boolean) => `Next: episode ${episode}${locked ? ', locked' : ''}`,
+  /** Live-region announcements (3.2 §2). */
+  episodeAnnouncement: (episode: number, total: number) => `Episode ${episode} of ${total}`,
+  lockedAnnouncement: (episode: number) => `Episode ${episode} is locked`,
+  // Screen-reader actions on the stage (3.2 §2).
+  nextAction: 'Next episode',
+  previousAction: 'Previous episode',
+  more: 'More options',
+  lockedTileBody: 'Unlock this episode to keep watching.',
+  unlockButton: 'Unlock',
+  unlockButtonLabel: (episode: number) => `Unlock episode ${episode}`,
+  episodesSoon: 'Episodes list is coming soon',
+} as const;
+
+export const PLAYER_MENU_COPY = {
+  label: 'Player options',
+  goToSeries: 'Go to series page',
+  autoplaySettings: 'Autoplay settings',
+  autoplaySoon: 'Autoplay settings are coming soon',
+  report: 'Report a problem',
+  reportSoon: 'Reporting a problem is coming soon',
+  close: 'Close menu',
+} as const;
+
+export const UNLOCK_COPY = {
+  close: 'Close',
+  /** The dialog is named by its heading (3.2 §1.3). */
+  dialogLabel: (episode: number) => `EP ${episode} is locked`,
+  sheetHandle: 'Swipe down to close',
+} as const;
+
+export const PLAYER_TIMING = {
+  /** Swipe-down on the sheet further than this closes it (px). */
+  sheetDismissDistance: 80,
+} as const;
+
+export const PLAYER_LAYOUT = {
+  centrePlaySize: 72,
+  railRight: 8,
+  /** Space under the rail, above the bottom controls. */
+  railBottom: 8,
+  sheetRadius: 20,
+  sheetHandleWidth: 40,
+  sheetHandleHeight: 4,
+  dialogMaxWidth: 440,
+  menuWidth: 240,
+} as const;

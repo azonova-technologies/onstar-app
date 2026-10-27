@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,15 +14,21 @@ import { useSeriesLike } from '@/features/for-you/use-series-likes';
 import { useSeriesSave } from '@/features/for-you/use-series-saves';
 import { Breadcrumb } from '@/features/genre/Breadcrumb';
 import { genreLabel } from '@/features/home/home-feed';
+import { afterEpisodeEnd } from '@/features/player/episode-end';
 import { SeriesPlayer } from '@/features/player/SeriesPlayer';
+import { UnlockSheet } from '@/features/player/UnlockSheet';
+import { useAutoplayNextSetting } from '@/features/player/use-autoplay-next-setting';
+import { useWatchProgressSaver } from '@/features/progress/use-watch-progress-saver';
 import { EpisodeGrid } from '@/features/series/EpisodeGrid';
 import { LockedEpisodeCard } from '@/features/series/LockedEpisodeCard';
 import { RelatedSeries } from '@/features/series/RelatedSeries';
 import { SeriesButton } from '@/features/series/SeriesButton';
-import { freeEpisodesOf, nextLockedEpisode, nowPlayingMeta } from '@/features/series/series-detail';
+import { freeEpisodesOf, nextLockedEpisode, nowPlayingMeta, startSecondsFor } from '@/features/series/series-detail';
 import { SeriesSynopsis } from '@/features/series/SeriesSynopsis';
 import type { SeriesNavigation } from '@/features/series/use-series-navigation';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
+import type { Toast } from '@/hooks/use-toast';
 import { episodeVideoUrl } from '@/lib/video-source';
 import type { SeriesDetail } from '@/types/series';
 
@@ -35,6 +41,10 @@ type SeriesDesktopProps = {
   nav: SeriesNavigation;
   onShare: () => void;
   onComingSoon: (message?: string) => void;
+  /** The page's toast, also drawn inside the Unlock dialog. */
+  toast: Pick<Toast, 'message' | 'id' | 'silent'>;
+  /** The Unlock dialog opened / closed: the page's own live region goes quiet meanwhile. */
+  onDialogChange?: (isOpen: boolean) => void;
 };
 
 export type DesktopColumns = {
@@ -71,12 +81,23 @@ export function SeriesDesktop({
   nav,
   onShare,
   onComingSoon,
+  toast,
+  onDialogChange,
 }: SeriesDesktopProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const like = useSeriesLike(detail.series);
   const save = useSeriesSave(detail.series.id);
   const lockedCardRef = useRef<View | null>(null);
+  const reducedMotion = useReducedMotion();
+  const autoplayNext = useAutoplayNextSetting();
+  const saver = useWatchProgressSaver(detail.series.id, detail.episodes);
+  /** The Unlock dialog (3.2 §1.2). `fromEnd`: nothing was pressed, so focus goes to the locked card on close. */
+  const [unlock, setUnlockState] = useState<{ episode: number; fromEnd: boolean } | null>(null);
+  const setUnlock = (next: { episode: number; fromEnd: boolean } | null) => {
+    setUnlockState(next);
+    onDialogChange?.(next !== null);
+  };
   const { series, episodes } = detail;
   const { playerWidth, detailsWidth, keyColumns, relatedCardWidth } = desktopColumns(contentWidth);
 
@@ -85,21 +106,26 @@ export function SeriesDesktop({
   const next = episodeAt(episode + 1);
   const lockedNext = nextLockedEpisode(episodes, episode);
 
-  /** ‹ / › buttons, ↑ / ↓ and episode keys: a locked target shows the toast (3.1-H). */
+  /** ‹ / › buttons, ↑ / ↓ and episode keys: a locked target opens the Unlock dialog (3.2 §1.2). */
   const goTo = (number: number) => {
     const target = episodeAt(number);
     if (!target) return;
-    if (target.isLocked) onComingSoon();
-    else if (target.number !== episode) nav.setEpisode(target.number);
+    if (target.isLocked) setUnlock({ episode: target.number, fromEnd: false });
+    else if (target.number !== episode) {
+      saver.flush('episode');
+      nav.setEpisode(target.number);
+    }
   };
 
+  /** 3.1-H through the shared seam (3.2-H): next open → play it; locked → the dialog, then focus on the card. */
   const onEnded = () => {
-    if (next && !next.isLocked) {
-      nav.setEpisode(next.number);
+    saver.flush('end');
+    const outcome = afterEpisodeEnd(episodes, episode, autoplayNext);
+    if (outcome.kind === 'advance') {
+      nav.setEpisode(outcome.episode);
       return true;
     }
-    // Stop, and take keyboard / screen-reader users to the card that explains why.
-    (lockedCardRef.current as unknown as { focus?: () => void } | null)?.focus?.();
+    if (outcome.kind === 'locked') setUnlock({ episode: outcome.episode, fromEnd: true });
     return false;
   };
 
@@ -115,13 +141,19 @@ export function SeriesDesktop({
                   testID="series-player"
                   variant="full"
                   source={episodeVideoUrl(series.id, episode)}
+                  mediaKey={`${series.id}:${episode}`}
+                  // Opens paused (3.1-AA), at the saved second (3.2 §1.2).
                   autoPlay={false}
-                  suspended={!isVisible}
+                  startAt={startSecondsFor(detail.progress, episode)}
+                  suspended={!isVisible || unlock !== null}
+                  onProgress={(seconds, duration) => saver.report(episode, seconds, duration)}
+                  onPlayingChange={saver.setPlaying}
+                  onSeeked={() => saver.flush('seek')}
                   label={PLAYER_COPY.region(series.title, episode)}
                   onEnded={onEnded}
                   onComingSoon={onComingSoon}
                   keyboard={{
-                    enabled: Platform.OS === 'web' && isVisible,
+                    enabled: Platform.OS === 'web' && isVisible && unlock === null,
                     onPreviousEpisode: () => goTo(episode - 1),
                     onNextEpisode: () => goTo(episode + 1),
                   }}
@@ -214,6 +246,15 @@ export function SeriesDesktop({
           />
         </View>
       </ScrollView>
+      <UnlockSheet
+        episode={unlock?.episode ?? null}
+        presentation="dialog"
+        reducedMotion={reducedMotion}
+        toast={toast}
+        returnFocusRef={unlock?.fromEnd ? lockedCardRef : undefined}
+        onClose={() => setUnlock(null)}
+        onComingSoon={() => onComingSoon()}
+      />
     </View>
   );
 }

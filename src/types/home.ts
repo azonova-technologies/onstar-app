@@ -43,6 +43,14 @@ export type Episode = {
 export type ContinueWatchingItem = {
   series: Series;
   lastWatched: Episode;
+  /** Where in `lastWatched` the viewer stopped (3.2). Missing → the start. */
+  positionSeconds?: number;
+  /** Length of `lastWatched`; 0 / missing while unknown. The poster bar is position / duration. */
+  durationSeconds?: number;
+  /** ISO time of the last save; the rail is newest first (3.2). */
+  updatedAt?: string;
+  /** Furthest episode reached, for the lock rule (3.2-F). Missing → `lastWatched.number`. */
+  furthestEpisodeNumber?: number;
 };
 
 export type HomeBanner = {

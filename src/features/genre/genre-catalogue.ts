@@ -7,7 +7,7 @@ import {
 import { HOME_COPY, HOME_RAIL_IDS, HOME_RAIL_TITLES } from '@/constants/home';
 import { GENRES } from '@/constants/taste-picker';
 import { MOCK_HOME_FEED } from '@/data/mock-home';
-import { buildFixedRails, genreLabel } from '@/features/home/home-feed';
+import { buildFixedRails, fetchHomeFeed, genreLabel } from '@/features/home/home-feed';
 import { pageOf } from '@/lib/paging';
 import type {
   CollectionId,
@@ -31,7 +31,8 @@ export async function fetchGenreSeries({ genreId, sort, cursor }: GenreRequest):
 
 /** Single data entry point for a Home rail's "See all" page (decision A). */
 export async function fetchCollection({ collectionId, cursor }: CollectionRequest): Promise<CollectionPage> {
-  return collectionPageFrom(MOCK_HOME_FEED, { collectionId, cursor });
+  // Through Home's fetch, so Continue watching includes saved progress (3.2 §1.4).
+  return collectionPageFrom(await fetchHomeFeed(), { collectionId, cursor });
 }
 
 /** Pure body of `fetchGenreSeries`, so tests can page a large generated catalogue. */
