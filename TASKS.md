@@ -108,5 +108,16 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Desktop / tablet web: the same Up next and "You finished it" appear inside the video box on the Series page; ‹ EP / EP › still work.
 - Still to do: the Settings autoplay switch (6.2), real cliffhanger lines and thumbnails from Supabase, device and screen-reader checks.
 
+## ✅ 5.1 My List — built (2026-10-28) · sample data; not committed yet
+- The My List tab shows the series you saved, newest first, 3 posters a row. Under each poster there's a progress bar, the title and where you are: "EP 12 / 60", "Not started", "New EPs" (new episodes came out after you'd watched all of them) or "Finished".
+- Tap a series to carry on: an in-progress one resumes exactly where you stopped (like Continue watching), a new one starts at EP 1, "New EPs" opens the first new episode, and a finished one opens its Series page. A locked episode still shows the Unlock sheet ("Subscription feature is coming soon").
+- **Edit** lets you tick series (or **Select all**) and **Remove** them. A message says how many were removed, with **Undo** for 5 seconds. Removing only takes a series off the list; your watch progress stays. **Done**, Back, Escape or leaving the tab ends editing.
+- With nothing saved you see "Your list is empty" and a **Go to Home** button.
+- **History** shows "Watch history is coming soon" until 5.2.
+- It's the same saved list as For You's Save, the Player's Save and the Series page bookmark: change it in one place and the others follow.
+- Desktop / tablet web: the same page under the top bar, up to 7 posters a row.
+- First run shows a sample list so every status can be seen; it's replaced as soon as you save or unsave something.
+- Still to do: History (5.2), saving the list to your account (Supabase), device and screen-reader checks.
+
 ## ⬜ Next
-- Commit and open the `feat/up-next` pull request (waiting for your go-ahead).
+- Commit and open the `feat/my-list` pull request (waiting for your go-ahead). (3.5 is merged as #10.)

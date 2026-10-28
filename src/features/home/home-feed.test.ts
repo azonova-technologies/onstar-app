@@ -76,7 +76,8 @@ describe('fetchHomeFeed with saved progress (3.2 §1.4)', () => {
       ['ceo-secret-bride', 'EP 13 / 60', 0.5],
       ['monsoon-hearts', 'EP 2 / 50', 0.5],
     ]);
-    expect(rail.cards).toHaveLength(6);
+    // 7 sample entries (5 + the two My List samples, 5.1-N) + Monsoon Hearts watched for the first time.
+    expect(rail.cards).toHaveLength(8);
   });
 });
 

@@ -1,6 +1,4 @@
-import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
-import { PENDING_FEATURE_COPY } from '@/constants/pending-features';
+import { MyListScreen } from '@/features/my-list/MyListScreen';
 
-export default function MyListRoute() {
-  return <PendingFeatureScreen {...PENDING_FEATURE_COPY.myList} />;
-}
+// Expo Router requires a default export per route file; screens themselves stay named exports.
+export default MyListScreen;

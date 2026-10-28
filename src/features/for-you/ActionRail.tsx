@@ -76,7 +76,7 @@ export function ActionRail({ series, tone, onEpisodes, onShare, episodesRef }: A
   const theme = useTheme();
   const like = useSeriesLike(series);
   // Shared with the Series page bookmark / My List (3.1-N).
-  const save = useSeriesSave(series.id);
+  const save = useSeriesSave(series.id, series.releasedEpisodeCount);
   const color = tone === 'overlay' ? FOR_YOU_COLORS.text : theme.text;
   const count = formatCount(like.count);
 
