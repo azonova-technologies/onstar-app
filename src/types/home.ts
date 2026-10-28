@@ -61,7 +61,10 @@ export type HomeBanner = {
 /** Everything the Home screen needs in one payload — the shape a future `/home` API returns. */
 export type HomeFeed = {
   banners: readonly HomeBanner[];
+  /** Every series with progress (My List and History read it in full). */
   continueWatching: readonly ContinueWatchingItem[];
+  /** Series removed from History (5.2-E): the Continue-watching rail leaves them out. Missing → none. */
+  historyHidden?: Readonly<Record<string, string>>;
   /** Already ranked: index 0 is #1. */
   trending: readonly Series[];
   newReleases: readonly Series[];

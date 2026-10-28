@@ -7,7 +7,10 @@ import { pressableOpacity } from '@/lib/pressable-opacity';
 import type { PressableInteractionState } from '@/types/onboarding';
 
 type MyListUndoToastProps = {
-  count: number;
+  /** "2 series removed" (5.1) · "Removed from history" (5.2). */
+  message: string;
+  /** The button's full name, e.g. "Undo, put 2 series back". */
+  undoLabel: string;
   onUndo: () => void;
   /** True while Undo has focus or the pointer is over it (the 5 s wait). */
   onHold: (held: boolean) => void;
@@ -15,20 +18,20 @@ type MyListUndoToastProps = {
 };
 
 /**
- * "2 series removed · Undo" for 5 s after Remove (5.1-H). Looks like the shared toast; the text is
+ * "2 series removed · Undo" for 5 s after Remove (5.1-H); History's Remove / Clear reuse it (5.2-E, G). Looks like the shared toast; the text is
  * read by the screen's live region instead, so it isn't heard twice. Undo is a real button.
  */
-export function MyListUndoToast({ count, onUndo, onHold, bottom }: MyListUndoToastProps) {
+export function MyListUndoToast({ message, undoLabel, onUndo, onHold, bottom }: MyListUndoToastProps) {
   return (
     <View pointerEvents="box-none" style={[styles.row, { bottom }]}>
       <View testID="my-list-undo-toast" style={styles.toast}>
         <Text aria-hidden style={styles.message}>
-          {MY_LIST_COPY.removed(count)}
+          {message}
         </Text>
         <Pressable
           role="button"
           testID="my-list-undo"
-          aria-label={MY_LIST_COPY.undoLabel(count)}
+          aria-label={undoLabel}
           onPress={onUndo}
           onFocus={() => onHold(true)}
           onBlur={() => onHold(false)}

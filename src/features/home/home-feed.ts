@@ -2,7 +2,7 @@ import { HOME_COPY, HOME_RAIL_IDS, SERIES_STATUS_LABEL } from '@/constants/home'
 import { collectionHref, genreHref } from '@/constants/routes';
 import { GENRES, LANGUAGES } from '@/constants/taste-picker';
 import { MOCK_HOME_FEED } from '@/data/mock-home';
-import { getAllWatchProgress } from '@/features/progress/watch-progress';
+import { getAllWatchProgress, getHistoryHidden } from '@/features/progress/watch-progress';
 import { continueWatchingFraction, mergeContinueWatching } from '@/features/progress/watch-progress-rules';
 import type { GenreFilter, HomeFeed, HomeRail, Series, SeriesCardModel } from '@/types/home';
 import type { GenreId, LanguageId } from '@/types/taste-picker';
@@ -13,9 +13,11 @@ import type { GenreId, LanguageId } from '@/types/taste-picker';
  */
 export async function fetchHomeFeed(): Promise<HomeFeed> {
   const saved = await getAllWatchProgress();
+  const historyHidden = await getHistoryHidden();
   return {
     ...MOCK_HOME_FEED,
     continueWatching: mergeContinueWatching(MOCK_HOME_FEED.continueWatching, saved, MOCK_HOME_FEED.catalogue),
+    historyHidden,
   };
 }
 
@@ -51,7 +53,8 @@ export function buildFixedRails(feed: HomeFeed): HomeRail[] {
       id: HOME_RAIL_IDS.continueWatching,
       title: HOME_COPY.continueWatching,
       seeAllHref: collectionHref(HOME_RAIL_IDS.continueWatching),
-      cards: feed.continueWatching.map((item) => ({
+      // Removed from History → off the rail too (5.2-E). Progress itself is kept.
+      cards: feed.continueWatching.filter((item) => !feed.historyHidden?.[item.series.id]).map((item) => ({
         series: item.series,
         subtitle: HOME_COPY.episodeProgress(item.lastWatched.number, item.series.episodeCount),
         // Where in the episode the viewer stopped (3.2 §1.4).

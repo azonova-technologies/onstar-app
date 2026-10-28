@@ -34,9 +34,6 @@ export const MY_LIST_COPY = {
   emptyTitle: 'Your list is empty',
   emptyBody: 'Tap the bookmark on any series to save it here.',
   goHome: 'Go to Home',
-  // History placeholder until 5.2 (5.1-J).
-  historyTitle: 'History',
-  historyBody: 'Watch history is coming soon.',
 } as const;
 
 export const MY_LIST_TIMING = {

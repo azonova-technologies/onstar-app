@@ -108,16 +108,27 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Desktop / tablet web: the same Up next and "You finished it" appear inside the video box on the Series page; ‹ EP / EP › still work.
 - Still to do: the Settings autoplay switch (6.2), real cliffhanger lines and thumbnails from Supabase, device and screen-reader checks.
 
-## ✅ 5.1 My List — built (2026-10-28) · sample data; not committed yet
+## ✅ 5.1 My List — built (2026-10-28) · sample data; merged as #11
 - The My List tab shows the series you saved, newest first, 3 posters a row. Under each poster there's a progress bar, the title and where you are: "EP 12 / 60", "Not started", "New EPs" (new episodes came out after you'd watched all of them) or "Finished".
 - Tap a series to carry on: an in-progress one resumes exactly where you stopped (like Continue watching), a new one starts at EP 1, "New EPs" opens the first new episode, and a finished one opens its Series page. A locked episode still shows the Unlock sheet ("Subscription feature is coming soon").
 - **Edit** lets you tick series (or **Select all**) and **Remove** them. A message says how many were removed, with **Undo** for 5 seconds. Removing only takes a series off the list; your watch progress stays. **Done**, Back, Escape or leaving the tab ends editing.
 - With nothing saved you see "Your list is empty" and a **Go to Home** button.
-- **History** shows "Watch history is coming soon" until 5.2.
+- **History** is the second segment (built in 5.2).
 - It's the same saved list as For You's Save, the Player's Save and the Series page bookmark: change it in one place and the others follow.
 - Desktop / tablet web: the same page under the top bar, up to 7 posters a row.
 - First run shows a sample list so every status can be seen; it's replaced as soon as you save or unsave something.
-- Still to do: History (5.2), saving the list to your account (Supabase), device and screen-reader checks.
+- Still to do: saving the list to your account (Supabase), device and screen-reader checks.
+
+## ✅ 5.2 History — built (2026-10-28) · sample data; not committed yet
+- My List's **History** segment lists every series you've watched, newest first, one row each: thumbnail, title, "EP 12 · 2 h ago" (or "Yesterday", "3 days ago", a date, or "Finished") and a bar showing how far through the series you are.
+- Tap a row or its ▶ to carry on where you stopped (like Continue watching). A finished series opens its Series page.
+- **Swipe a row left** to show **Remove**; a long swipe removes it straight away. Screen readers get a "Remove from history" action; on the web a × appears on hover / focus and Delete or Backspace removes the focused row.
+- **Clear** removes everything. Both show **Undo** for 5 seconds.
+- Removing only hides the row (and takes it off Home's Continue watching). Your place in the series, unlocked episodes and My List status stay. Watching the series again brings it back.
+- Nothing watched: "No watch history yet" with **Go to Home**.
+- `/my-list?tab=history` opens History directly. Desktop / tablet web: the same list, up to 720 px wide.
+- The sample watch times now count back from when the app opens, so the rows always read "2 h ago", "Yesterday", "3 days ago"…
+- Still to do: `watch_progress` with `hidden_at` in Supabase, device and screen-reader checks, real touch swipes.
 
 ## ⬜ Next
-- Commit and open the `feat/my-list` pull request (waiting for your go-ahead). (3.5 is merged as #10.)
+- Commit and open the `feat/history` pull request (waiting for your go-ahead).

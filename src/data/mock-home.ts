@@ -328,6 +328,19 @@ const peshwasDaughter: Series = {
   publishedAt: '2026-10-12',
 };
 
+/**
+ * Sample watch times relative to app load (5.2-A), so History reads "2 h ago", "Yesterday",
+ * "3 days ago"… on any day instead of ageing. Same order as before: Home is unchanged.
+ * `days` lands on that calendar day, earlier in the day than now, so 1 day is always "Yesterday".
+ */
+export function sampleWatchedAt(ago: { hours: number } | { days: number }, now: Date = new Date()): string {
+  if ('hours' in ago) return new Date(now.getTime() - ago.hours * 3_600_000).toISOString();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const sinceMidnight = now.getTime() - startOfToday.getTime();
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago.days);
+  return new Date(day.getTime() + sinceMidnight / 2).toISOString();
+}
+
 export const MOCK_HOME_FEED: HomeFeed = {
   banners: [
     { id: 'banner-heiress', series: returnOfTheHeiress },
@@ -338,15 +351,15 @@ export const MOCK_HOME_FEED: HomeFeed = {
   // Sample viewer progress (3.2-G): position / duration draw the poster bar (wireframe 0:42 / 1:58).
   // Saved progress from the Player replaces an entry (3.2 §1.4).
   continueWatching: [
-    { series: ceoSecretBride, lastWatched: { seriesId: ceoSecretBride.id, number: 12 }, positionSeconds: 42, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-26T20:00:00.000Z' },
-    { series: badlaSecondWife, lastWatched: { seriesId: badlaSecondWife.id, number: 24 }, positionSeconds: 75, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-25T20:00:00.000Z' },
-    { series: rebornQueen, lastWatched: { seriesId: rebornQueen.id, number: 3 }, positionSeconds: 20, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-24T20:00:00.000Z' },
-    { series: saasVsBahu, lastWatched: { seriesId: saasVsBahu.id, number: 36 }, positionSeconds: 90, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-23T20:00:00.000Z' },
-    { series: chennaiColdCase, lastWatched: { seriesId: chennaiColdCase.id, number: 15 }, positionSeconds: 60, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-22T20:00:00.000Z' },
+    { series: ceoSecretBride, lastWatched: { seriesId: ceoSecretBride.id, number: 12 }, positionSeconds: 42, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: sampleWatchedAt({ hours: 2 }) },
+    { series: badlaSecondWife, lastWatched: { seriesId: badlaSecondWife.id, number: 24 }, positionSeconds: 75, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: sampleWatchedAt({ days: 1 }) },
+    { series: rebornQueen, lastWatched: { seriesId: rebornQueen.id, number: 3 }, positionSeconds: 20, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: sampleWatchedAt({ days: 3 }) },
+    { series: saasVsBahu, lastWatched: { seriesId: saasVsBahu.id, number: 36 }, positionSeconds: 90, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: sampleWatchedAt({ days: 4 }) },
+    { series: chennaiColdCase, lastWatched: { seriesId: chennaiColdCase.id, number: 15 }, positionSeconds: 60, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: sampleWatchedAt({ days: 6 }) },
     // My List sample (5.1-N): EP 10 watched to the end when 10 were out ("New EPs" now that 12 are)…
-    { series: bengaluruRoommates, lastWatched: { seriesId: bengaluruRoommates.id, number: 10 }, positionSeconds: SAMPLE_EPISODE_SECONDS, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-21T20:00:00.000Z' },
+    { series: bengaluruRoommates, lastWatched: { seriesId: bengaluruRoommates.id, number: 10 }, positionSeconds: SAMPLE_EPISODE_SECONDS, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: sampleWatchedAt({ days: 9 }) },
     // …and a completed series watched to the end of its last episode ("Finished").
-    { series: gharWapsi, lastWatched: { seriesId: gharWapsi.id, number: 45 }, positionSeconds: SAMPLE_EPISODE_SECONDS, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-20T20:00:00.000Z' },
+    { series: gharWapsi, lastWatched: { seriesId: gharWapsi.id, number: 45 }, positionSeconds: SAMPLE_EPISODE_SECONDS, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: sampleWatchedAt({ days: 12 }) },
   ],
   trending: [
     returnOfTheHeiress,

@@ -39,7 +39,7 @@ const EMPTY_FEED: HomeFeed = { banners: [], continueWatching: [], trending: [], 
 describe('fetchHomeFeed', () => {
   it('resolves the typed feed', async () => {
     // Nothing saved on this device: the sample feed as is (3.2 merges saved progress into Continue watching).
-    await expect(fetchHomeFeed()).resolves.toEqual(MOCK_HOME_FEED);
+    await expect(fetchHomeFeed()).resolves.toEqual({ ...MOCK_HOME_FEED, historyHidden: {} });
   });
 });
 
