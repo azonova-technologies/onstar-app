@@ -20,7 +20,7 @@ describe('useHomeFeed', () => {
 
     const { result } = await renderHook(() => useHomeFeed(), { wrapper });
 
-    await waitFor(() => expect(result.current.data).toEqual(MOCK_HOME_FEED));
+    await waitFor(() => expect(result.current.data).toEqual({ ...MOCK_HOME_FEED, historyHidden: {} }));
     await act(async () => flushNotifications());
     client.clear();
   });

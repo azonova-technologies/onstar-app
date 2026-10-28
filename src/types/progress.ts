@@ -22,3 +22,9 @@ export type WatchProgressRecord = {
 };
 
 export type WatchProgressMap = Readonly<Record<string, WatchProgressRecord>>;
+
+/**
+ * Series removed from History (5.2-E): id → ISO time of the removal. Only a marker: the progress
+ * record (resume, unlocks, My List status) stays. The next save of that series clears it.
+ */
+export type HistoryHiddenMap = Readonly<Record<string, string>>;

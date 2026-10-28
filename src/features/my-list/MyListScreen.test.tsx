@@ -18,7 +18,7 @@ import type { LayoutMetrics } from '@/types/home';
 
 const flushNotifications = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-const mockRouter = { push: jest.fn(), navigate: jest.fn() };
+const mockRouter = { push: jest.fn(), navigate: jest.fn(), setParams: jest.fn() };
 /** Each focus-effect clean-up, so a test can "leave the tab". */
 const mockBlurs: (() => void)[] = [];
 
@@ -26,6 +26,7 @@ jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
     useRouter: () => mockRouter,
+    useLocalSearchParams: () => ({}),
     useFocusEffect: (effect: () => void | (() => void)) =>
       useEffect(() => {
         const cleanup = effect();
@@ -361,13 +362,13 @@ describe('MyListScreen (5.1)', () => {
     });
   });
 
-  describe('History (5.1-J) and sync', () => {
-    it('History shows a placeholder, hides Edit and leaves Edit mode', async () => {
+  describe('History segment and sync', () => {
+    it('History (5.2) replaces the placeholder, hides Edit and leaves Edit mode', async () => {
       await renderMyList();
       await fireEvent.press(screen.getByTestId('my-list-edit'));
       await fireEvent.press(screen.getByTestId('my-list-tab-history'));
       expect(screen.getByTestId('my-list-tab-history')).toBeSelected();
-      expect(screen.getByText(MY_LIST_COPY.historyBody)).toBeTruthy();
+      expect(await screen.findByTestId('history-list')).toBeTruthy();
       expect(screen.queryByTestId('my-list-edit')).toBeNull();
       expect(screen.queryByTestId('my-list-edit-bar')).toBeNull();
       await fireEvent.press(screen.getByTestId('my-list-tab-saved'));
