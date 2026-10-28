@@ -87,5 +87,15 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Screen readers: next / previous episode and play / pause actions, episode changes announced; "reduce motion" switches off the slide between episodes.
 - Still to do: Episodes sheet (3.3), Up next countdown (3.5), an autoplay setting, real unlocking, saving progress to the account (Supabase), real videos, device checks.
 
+## ✅ 3.3 Episodes sheet — built (2026-10-27) · sample data; unlocking is production-only
+- Phones: the Player's Episodes button now opens a sheet from the bottom: "Episodes", the series name with its episode count and status, range chips (1–30 / 31–60) and 6 keys per row.
+- The episode you're watching is filled in; locked episodes are grey with a lock. The chip that holds your episode is picked when the sheet opens.
+- Tap an open episode: the sheet closes and that episode plays (from where you stopped if it's your saved one). Tap the one you're watching: the sheet just closes.
+- Tap a locked episode, or "Auto-unlock next episodes with coins": only "Subscription feature is coming soon". Nothing unlocks and the box stays unticked.
+- The video pauses while the sheet is open and carries on when it closes (if it was playing). Close it with ×, a tap outside, swipe down, Escape or Android back.
+- Screen readers: keys are read as "Episode 12, now playing", "Episode 13, locked", "Episode 7"; focus goes to the sheet's heading and back to the Episodes button.
+- Desktop web is unchanged: the same episode keys stay on the Series page, and locked ones still open the Unlock window.
+- Still to do: Up next countdown (3.5), real unlocking and auto-unlock, device checks.
+
 ## ⬜ Next
-- 3.3 Episodes sheet, 3.5 Up next.
+- 3.5 Up next.

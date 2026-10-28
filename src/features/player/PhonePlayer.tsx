@@ -11,7 +11,9 @@ import { shareSeries } from '@/features/for-you/share-series';
 import { useScreenVisible } from '@/features/for-you/use-screen-visible';
 import { useSeriesLike } from '@/features/for-you/use-series-likes';
 import { afterEpisodeEnd } from '@/features/player/episode-end';
-import { clampEpisode, hasPlayerAt, nextLine } from '@/features/player/phone-player';
+import { episodeKeyAction } from '@/features/player/episodes-sheet';
+import { EpisodesSheet } from '@/features/player/EpisodesSheet';
+import { clampEpisode, hasPlayerAt, nextLine, playerShortcutsOn } from '@/features/player/phone-player';
 import { PlayerPage } from '@/features/player/PlayerPage';
 import { PlayerTopBar } from '@/features/player/PlayerTopBar';
 import { UnlockSheet } from '@/features/player/UnlockSheet';
@@ -23,7 +25,7 @@ import type { SeriesNavigation } from '@/features/series/use-series-navigation';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useToast } from '@/hooks/use-toast';
 import { episodeVideoUrl } from '@/lib/video-source';
-import type { PlaybackSpeed, PlayerKeyAction, SeriesDetail } from '@/types/series';
+import type { PlaybackSpeed, PlayerKeyAction, SeriesDetail, SeriesEpisode } from '@/types/series';
 
 const IS_WEB = Platform.OS === 'web';
 
@@ -37,7 +39,8 @@ type PhonePlayerProps = {
 /**
  * Wireframe 3.2 Player on phones: a vertical pager of the series' released episodes. Swipe up →
  * next, down → previous; tap → pause; double tap → like; the next open episode autoplays; a
- * locked one opens the Unlock sheet; progress is saved every 5 s (3.2 §1.1–1.4).
+ * locked one opens the Unlock sheet; progress is saved every 5 s (3.2 §1.1–1.4). The rail's
+ * Episodes button opens the Episodes sheet (3.3).
  */
 export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
   const insets = useSafeAreaInsets();
@@ -50,6 +53,7 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
   const like = useSeriesLike(series);
   const saver = useWatchProgressSaver(series.id, episodes);
   const screenRef = useRef<View | null>(null);
+  const episodesButtonRef = useRef<View | null>(null);
   const [active, setActive] = useState(initialEpisode);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
   // Opened on a locked episode (by URL or Continue): the locked state and the sheet (3.1-AD, 3.2 §1.1).
@@ -57,9 +61,14 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
     episodes[initialEpisode - 1]?.isLocked ? initialEpisode : null,
   );
 
+  // Wireframe 3.3. The video pauses while it's open and resumes on close if it was playing (3.3-A).
+  const [episodesOpen, setEpisodesOpen] = useState(false);
+
   const isLockedAt = (episode: number) => episodes[episode - 1]?.isLocked ?? false;
   const activeLocked = isLockedAt(active);
   const sheetOpen = sheetEpisode !== null;
+  /** Any modal over the Player: the video pauses, shortcuts are off, only the modal's live region speaks. */
+  const modalOpen = sheetOpen || episodesOpen;
 
   useEffect(() => {
     if (episodes[initialEpisode - 1]?.isLocked) toast.announce(PHONE_PLAYER_COPY.lockedAnnouncement(initialEpisode));
@@ -96,13 +105,28 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
     return false;
   };
 
+  /**
+   * A key in the Episodes sheet (3.3): locked → only the toast (no Unlock sheet, nothing unlocks,
+   * the Player stays); current → close and keep playing; open → close and jump there through the
+   * same path as a swipe (URL, announcement, progress rules).
+   */
+  const selectEpisode = (episode: SeriesEpisode) => {
+    const action = episodeKeyAction(episode, active);
+    if (action === 'locked') {
+      toast.show(SERIES_COPY.subscriptionSoon);
+      return;
+    }
+    setEpisodesOpen(false);
+    if (action === 'open') goTo(episode.number);
+  };
+
   const share = async () => {
     const result = await shareSeries(series);
     if (result === 'copied') toast.show(SERIES_COPY.linkCopied);
     if (result === 'failed') toast.show(SERIES_COPY.shareFailed);
   };
 
-  const keyboardOn = IS_WEB && isVisible && !sheetOpen;
+  const keyboardOn = playerShortcutsOn({ isWeb: IS_WEB, isVisible, modalOpen });
   // A locked page has no player, so ↑ / ↓ are handled here for it.
   usePlayerKeyboard(keyboardOn && activeLocked, screenRef, (action: PlayerKeyAction) => {
     if (action === 'previousEpisode') goTo(active - 1);
@@ -121,7 +145,7 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
         height={height}
         isActive={isActive}
         hasPlayer={hasPlayerAt(episode, active)}
-        suspended={!isVisible || sheetOpen}
+        suspended={!isVisible || modalOpen}
         source={episodeVideoUrl(series.id, episode)}
         startAt={startSecondsFor(detail.progress, episode)}
         speed={speed}
@@ -134,7 +158,8 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
         onEnded={onEnded}
         onComingSoon={toast.show}
         onLike={like.like}
-        onEpisodes={() => toast.show(PHONE_PLAYER_COPY.episodesSoon)}
+        onEpisodes={() => setEpisodesOpen(true)}
+        episodesButtonRef={episodesButtonRef}
         onShare={share}
         onNext={() => goTo(episode + 1)}
         onPrevious={() => goTo(episode - 1)}
@@ -164,8 +189,20 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
       />
       <ComingSoonToast
         toast={toast}
-        announce={!sheetOpen}
+        announce={!modalOpen}
         bottomInset={insets.bottom + SERIES_LAYOUT.controlBarHeight * 3}
+      />
+      <EpisodesSheet
+        open={episodesOpen}
+        series={series}
+        episodes={episodes}
+        currentEpisode={active}
+        reducedMotion={reducedMotion}
+        toast={toast}
+        returnFocusRef={episodesButtonRef}
+        onClose={() => setEpisodesOpen(false)}
+        onSelect={selectEpisode}
+        onAutoUnlock={() => toast.show(SERIES_COPY.subscriptionSoon)}
       />
       <UnlockSheet
         episode={sheetEpisode}

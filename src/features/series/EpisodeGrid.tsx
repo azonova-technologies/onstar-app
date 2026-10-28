@@ -17,8 +17,10 @@ type EpisodeGridProps = {
   freeEpisodes: number;
   /** The episode the page is on: picks the default chip. */
   currentEpisode: number;
-  /** Desktop fills the now-playing key; phones don't (3.1-L). */
+  /** Desktop and the Episodes sheet fill the now-playing key; the phone Series page doesn't (3.1-L, 3.3-G). */
   highlightCurrent: boolean;
+  /** "Episodes" + "EP 1–4 free". The Episodes sheet draws its own header instead (3.3-H). */
+  showHeader?: boolean;
   columns: number;
   /** Width the keys share. */
   width: number;
@@ -32,13 +34,16 @@ const currentProps = (isCurrent: boolean) =>
 
 /**
  * 3.1-L: "Episodes" + "EP 1–4 free", range chips of 30 (radios), then the keys of that range.
- * Locked keys are greyed with a lock and still pressable (the caller shows the toast, 3.1-D).
+ * Shared by the Series page (phone and desktop) and the Player's Episodes sheet (3.3).
+ * Keys: current filled (when highlighted), locked greyed with a lock and still pressable (the
+ * caller decides: toast or the Unlock dialog), open ones outlined.
  */
 export function EpisodeGrid({
   episodes,
   freeEpisodes,
   currentEpisode,
   highlightCurrent,
+  showHeader = true,
   columns,
   width,
   gap,
@@ -56,18 +61,20 @@ export function EpisodeGrid({
 
   return (
     <View style={styles.section}>
-      <View style={styles.header}>
-        <Text role="heading" aria-level={2} style={[styles.heading, { color: theme.text }]}>
-          {SERIES_COPY.episodes}
-        </Text>
-        {freeEpisodes > 0 ? (
-          <Text
-            aria-label={SERIES_COPY.freeRangeLabel(freeEpisodes)}
-            style={[styles.free, { color: theme.textSecondary }]}>
-            {SERIES_COPY.freeRange(freeEpisodes)}
+      {showHeader ? (
+        <View style={styles.header}>
+          <Text role="heading" aria-level={2} style={[styles.heading, { color: theme.text }]}>
+            {SERIES_COPY.episodes}
           </Text>
-        ) : null}
-      </View>
+          {freeEpisodes > 0 ? (
+            <Text
+              aria-label={SERIES_COPY.freeRangeLabel(freeEpisodes)}
+              style={[styles.free, { color: theme.textSecondary }]}>
+              {SERIES_COPY.freeRange(freeEpisodes)}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
 
       {ranges.length > 0 ? (
         <View testID="episode-ranges" role="radiogroup" aria-label={SERIES_COPY.rangeGroupLabel}>
@@ -114,7 +121,7 @@ export function EpisodeGrid({
                 {episode.number}
               </Text>
               {isLocked ? (
-                <View style={styles.lock}>
+                <View testID="episode-key-lock" style={styles.lock}>
                   <LockIcon color={theme.textSecondary} size={SERIES_LAYOUT.lockIconSize} />
                 </View>
               ) : null}
