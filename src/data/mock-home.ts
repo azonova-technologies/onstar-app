@@ -343,6 +343,10 @@ export const MOCK_HOME_FEED: HomeFeed = {
     { series: rebornQueen, lastWatched: { seriesId: rebornQueen.id, number: 3 }, positionSeconds: 20, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-24T20:00:00.000Z' },
     { series: saasVsBahu, lastWatched: { seriesId: saasVsBahu.id, number: 36 }, positionSeconds: 90, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-23T20:00:00.000Z' },
     { series: chennaiColdCase, lastWatched: { seriesId: chennaiColdCase.id, number: 15 }, positionSeconds: 60, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-22T20:00:00.000Z' },
+    // My List sample (5.1-N): EP 10 watched to the end when 10 were out ("New EPs" now that 12 are)…
+    { series: bengaluruRoommates, lastWatched: { seriesId: bengaluruRoommates.id, number: 10 }, positionSeconds: SAMPLE_EPISODE_SECONDS, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-21T20:00:00.000Z' },
+    // …and a completed series watched to the end of its last episode ("Finished").
+    { series: gharWapsi, lastWatched: { seriesId: gharWapsi.id, number: 45 }, positionSeconds: SAMPLE_EPISODE_SECONDS, durationSeconds: SAMPLE_EPISODE_SECONDS, updatedAt: '2026-10-20T20:00:00.000Z' },
   ],
   trending: [
     returnOfTheHeiress,

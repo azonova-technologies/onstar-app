@@ -1,0 +1,250 @@
+import { useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ComingSoonToast } from '@/components/ComingSoonToast';
+import { GENRE_LAYOUT } from '@/constants/genre';
+import { HOME_COPY, HOME_LAYOUT } from '@/constants/home';
+import { MY_LIST_COPY, MY_LIST_LAYOUT } from '@/constants/my-list';
+import { Fonts, Spacing } from '@/constants/theme';
+import { gridColumns } from '@/features/genre/SeriesGridScreen';
+import { MyListCard } from '@/features/my-list/MyListCard';
+import { MyListEditBar } from '@/features/my-list/MyListEditBar';
+import { MyListEmpty } from '@/features/my-list/MyListEmpty';
+import { MyListSegments } from '@/features/my-list/MyListSegments';
+import { MyListUndoToast } from '@/features/my-list/MyListUndoToast';
+import { useMyList } from '@/features/my-list/use-my-list';
+import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
+import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
+import { useTheme } from '@/hooks/use-theme';
+import { pressableOpacity } from '@/lib/pressable-opacity';
+import type { MyListTab } from '@/types/my-list';
+import type { PressableInteractionState } from '@/types/onboarding';
+
+/**
+ * Wireframe 5.1 My List (phone) and the proposed desktop page (5.1-L) under the shared top bar.
+ * Header (My List · Edit) → Saved | History → 3-column grid → edit bar (Edit mode).
+ */
+export function MyListScreen() {
+  const theme = useTheme();
+  const { isWide, contentWidth } = useLayoutMetrics();
+  const list = useMyList();
+  const [tab, setTab] = useState<MyListTab>('saved');
+
+  if (contentWidth === null) {
+    return (
+      <View style={[styles.screen, styles.centered, { backgroundColor: theme.background }]}>
+        <ActivityIndicator aria-label={MY_LIST_COPY.loading} color={theme.text} />
+      </View>
+    );
+  }
+
+  const gutter = isWide ? HOME_LAYOUT.wideGutter : HOME_LAYOUT.mobileGutter;
+  const innerWidth = contentWidth - gutter * 2;
+  const columns = gridColumns(innerWidth, isWide);
+  const cardWidth = Math.floor((innerWidth - HOME_LAYOUT.cardGap * (columns - 1)) / columns);
+  const onSaved = tab === 'saved';
+  const showEdit = onSaved && !list.isPending && list.items.length > 0;
+  const editBarShown = onSaved && list.editing;
+
+  const changeTab = (next: MyListTab) => {
+    if (next !== 'saved') list.stopEditing();
+    setTab(next);
+  };
+
+  const renderSaved = () => {
+    if (list.isPending) {
+      return (
+        <View style={styles.message}>
+          <ActivityIndicator aria-label={MY_LIST_COPY.loading} color={theme.text} />
+        </View>
+      );
+    }
+    if (list.isError) {
+      return (
+        <View style={styles.message}>
+          <Text role="alert" style={[styles.bodyText, { color: theme.textSecondary }]}>
+            {HOME_COPY.errorBody}
+          </Text>
+          <OnboardingButton label={HOME_COPY.retry} variant="secondary" onPress={() => list.refetch()} />
+        </View>
+      );
+    }
+    return (
+      <FlatList
+        // A new column count needs a fresh list (React Native can't change numColumns in place).
+        key={`my-list-${columns}`}
+        testID="my-list-grid"
+        style={styles.list}
+        contentContainerStyle={[styles.listContent, { width: contentWidth, paddingHorizontal: gutter }]}
+        data={list.items}
+        numColumns={columns}
+        keyExtractor={(item) => item.series.id}
+        columnWrapperStyle={styles.row}
+        ItemSeparatorComponent={RowGap}
+        renderItem={({ item }) => (
+          <MyListCard
+            item={item}
+            width={cardWidth}
+            editing={list.editing}
+            selected={list.selection.includes(item.series.id)}
+            onOpen={list.open}
+            onToggle={list.toggleItem}
+            cardRef={list.registerCard}
+          />
+        )}
+        ListEmptyComponent={<MyListEmpty onGoHome={list.goHome} headingRef={list.emptyHeadingRef} />}
+      />
+    );
+  };
+
+  return (
+    // On wide screens the top bar (tab layout) already sits under the status bar / notch.
+    <SafeAreaView edges={isWide ? [] : ['top']} style={[styles.screen, { backgroundColor: theme.background }]}>
+      <View style={[styles.top, { width: contentWidth, paddingHorizontal: gutter }]}>
+        <View style={[styles.header, isWide && styles.headerWide]}>
+          <Text
+            role="heading"
+            aria-level={1}
+            style={[styles.title, { color: theme.text, fontSize: isWide ? MY_LIST_LAYOUT.wideTitleFontSize : MY_LIST_LAYOUT.titleFontSize }]}>
+            {MY_LIST_COPY.title}
+          </Text>
+          {showEdit ? (
+            <Pressable
+              role="button"
+              testID="my-list-edit"
+              aria-label={list.editing ? MY_LIST_COPY.doneLabel : MY_LIST_COPY.editLabel}
+              onPress={list.editing ? list.stopEditing : list.startEditing}
+              style={(state: PressableInteractionState) => [styles.headerAction, { opacity: pressableOpacity(state) }]}>
+              <Text style={[styles.headerActionLabel, { color: theme.text }]}>
+                {list.editing ? MY_LIST_COPY.done : MY_LIST_COPY.edit}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+        <MyListSegments
+          active={tab}
+          onChange={changeTab}
+          maxWidth={isWide ? MY_LIST_LAYOUT.wideSegmentMaxWidth : undefined}
+        />
+      </View>
+
+      <View style={styles.body}>
+        {onSaved ? (
+          renderSaved()
+        ) : (
+          <View testID="my-list-history" style={[styles.message, { width: contentWidth, paddingHorizontal: gutter }]}>
+            <Text role="heading" aria-level={2} style={[styles.emptyTitle, { color: theme.text }]}>
+              {MY_LIST_COPY.historyTitle}
+            </Text>
+            <Text style={[styles.bodyText, { color: theme.textSecondary }]}>{MY_LIST_COPY.historyBody}</Text>
+          </View>
+        )}
+      </View>
+
+      {editBarShown ? (
+        <View style={{ width: contentWidth }}>
+          <MyListEditBar
+            count={list.selection.length}
+            allSelected={list.allSelected}
+            onToggleAll={list.toggleAll}
+            onRemove={list.removeSelected}
+            gutter={gutter}
+            wide={isWide}
+          />
+        </View>
+      ) : null}
+
+      {list.undo ? (
+        <MyListUndoToast
+          key={list.undo.id}
+          count={list.undo.count}
+          onUndo={list.undo.run}
+          onHold={list.undo.hold}
+          bottom={(editBarShown ? MY_LIST_LAYOUT.buttonHeight + MY_LIST_LAYOUT.editBarPadding * 2 : 0) + MY_LIST_LAYOUT.toastGap}
+        />
+      ) : null}
+      {/* Screen-reader announcements ("2 series removed"); always mounted. */}
+      <ComingSoonToast toast={list.toast} />
+    </SafeAreaView>
+  );
+}
+
+function RowGap() {
+  return <View style={styles.rowGap} />;
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  centered: {
+    justifyContent: 'center',
+  },
+  top: {
+    gap: MY_LIST_LAYOUT.sectionGap,
+    paddingBottom: MY_LIST_LAYOUT.sectionGap,
+  },
+  header: {
+    minHeight: MY_LIST_LAYOUT.headerHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerWide: {
+    paddingTop: Spacing.four,
+  },
+  title: {
+    fontFamily: Fonts.sans,
+    fontWeight: '800',
+  },
+  headerAction: {
+    minHeight: MY_LIST_LAYOUT.minTouchTarget,
+    minWidth: MY_LIST_LAYOUT.minTouchTarget,
+    // The label lines up with the gutter; the target reaches past it.
+    marginRight: -Spacing.two,
+    paddingHorizontal: Spacing.two,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerActionLabel: {
+    fontFamily: Fonts.sans,
+    fontSize: MY_LIST_LAYOUT.headerActionFontSize,
+    fontWeight: '700',
+  },
+  body: {
+    flex: 1,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+  },
+  list: {
+    flex: 1,
+    alignSelf: 'stretch',
+  },
+  listContent: {
+    alignSelf: 'center',
+    paddingBottom: Spacing.five,
+  },
+  row: {
+    gap: HOME_LAYOUT.cardGap,
+  },
+  rowGap: {
+    height: GENRE_LAYOUT.rowGap,
+  },
+  message: {
+    gap: Spacing.two,
+    paddingVertical: Spacing.five,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    fontFamily: Fonts.sans,
+    fontSize: MY_LIST_LAYOUT.emptyTitleFontSize,
+    fontWeight: '800',
+  },
+  bodyText: {
+    fontFamily: Fonts.sans,
+    fontSize: MY_LIST_LAYOUT.bodyFontSize,
+    textAlign: 'center',
+  },
+});

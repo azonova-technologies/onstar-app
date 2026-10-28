@@ -41,7 +41,7 @@ export function SeriesPhone({ detail, contentWidth, isVisible, nav, onShare, onC
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const [coverFailed, setCoverFailed] = useState(false);
-  const save = useSeriesSave(detail.series.id);
+  const save = useSeriesSave(detail.series.id, detail.series.releasedEpisodeCount);
   const { series } = detail;
 
   const gutter = HOME_LAYOUT.mobileGutter;

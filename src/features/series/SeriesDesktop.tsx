@@ -91,7 +91,7 @@ export function SeriesDesktop({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const like = useSeriesLike(detail.series);
-  const save = useSeriesSave(detail.series.id);
+  const save = useSeriesSave(detail.series.id, detail.series.releasedEpisodeCount);
   const lockedCardRef = useRef<View | null>(null);
   const reducedMotion = useReducedMotion();
   const autoplayNext = useAutoplayNextSetting();
