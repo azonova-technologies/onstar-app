@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,10 +15,12 @@ import { useSeriesLike } from '@/features/for-you/use-series-likes';
 import { useSeriesSave } from '@/features/for-you/use-series-saves';
 import { Breadcrumb } from '@/features/genre/Breadcrumb';
 import { genreLabel } from '@/features/home/home-feed';
-import { afterEpisodeEnd } from '@/features/player/episode-end';
 import { SeriesPlayer } from '@/features/player/SeriesPlayer';
 import { UnlockSheet } from '@/features/player/UnlockSheet';
+import { similarSeries } from '@/features/player/up-next';
+import { UpNextOverlay } from '@/features/player/UpNextOverlay';
 import { useAutoplayNextSetting } from '@/features/player/use-autoplay-next-setting';
+import { useUpNext } from '@/features/player/use-up-next';
 import { useWatchProgressSaver } from '@/features/progress/use-watch-progress-saver';
 import { EpisodeGrid } from '@/features/series/EpisodeGrid';
 import { LockedEpisodeCard } from '@/features/series/LockedEpisodeCard';
@@ -27,6 +30,7 @@ import { freeEpisodesOf, nextLockedEpisode, nowPlayingMeta, startSecondsFor } fr
 import { SeriesSynopsis } from '@/features/series/SeriesSynopsis';
 import type { SeriesNavigation } from '@/features/series/use-series-navigation';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { useScreenReaderEnabled } from '@/hooks/use-screen-reader';
 import { useTheme } from '@/hooks/use-theme';
 import type { Toast } from '@/hooks/use-toast';
 import { episodeVideoUrl } from '@/lib/video-source';
@@ -41,8 +45,8 @@ type SeriesDesktopProps = {
   nav: SeriesNavigation;
   onShare: () => void;
   onComingSoon: (message?: string) => void;
-  /** The page's toast, also drawn inside the Unlock dialog. */
-  toast: Pick<Toast, 'message' | 'id' | 'silent'>;
+  /** The page's toast, also drawn inside the Unlock dialog; `announce` reads Up next once (3.5-H). */
+  toast: Pick<Toast, 'message' | 'id' | 'silent' | 'announce'>;
   /** The Unlock dialog opened / closed: the page's own live region goes quiet meanwhile. */
   onDialogChange?: (isOpen: boolean) => void;
 };
@@ -92,6 +96,14 @@ export function SeriesDesktop({
   const reducedMotion = useReducedMotion();
   const autoplayNext = useAutoplayNextSetting();
   const saver = useWatchProgressSaver(detail.series.id, detail.episodes);
+  const isFocused = useIsFocused();
+  const screenReader = useScreenReaderEnabled();
+  const playerBoxRef = useRef<View | null>(null);
+  const playButtonRef = useRef<View | null>(null);
+  // Up next → the next episode plays; Watch again → this one from 0 (3.5).
+  const [playRequest, setPlayRequest] = useState<{ id: number; fromStart: boolean } | undefined>(undefined);
+  const requestPlay = (fromStart: boolean) =>
+    setPlayRequest((previous) => ({ id: (previous?.id ?? 0) + 1, fromStart }));
   /** The Unlock dialog (3.2 §1.2). `fromEnd`: nothing was pressed, so focus goes to the locked card on close. */
   const [unlock, setUnlockState] = useState<{ episode: number; fromEnd: boolean } | null>(null);
   const setUnlock = (next: { episode: number; fromEnd: boolean } | null) => {
@@ -106,7 +118,10 @@ export function SeriesDesktop({
   const next = episodeAt(episode + 1);
   const lockedNext = nextLockedEpisode(episodes, episode);
 
-  /** ‹ / › buttons, ↑ / ↓ and episode keys: a locked target opens the Unlock dialog (3.2 §1.2). */
+  /**
+   * ‹ / › buttons, ↑ / ↓ and episode keys: a locked target opens the Unlock dialog (3.2 §1.2).
+   * Over a finished episode (Up next, after Cancel, "You finished it") the new one plays (3.5-F).
+   */
   const goTo = (number: number) => {
     const target = episodeAt(number);
     if (!target) return;
@@ -114,19 +129,37 @@ export function SeriesDesktop({
     else if (target.number !== episode) {
       saver.flush('episode');
       nav.setEpisode(target.number);
+      if (upNext.state.kind !== 'none') requestPlay(false);
     }
   };
 
-  /** 3.1-H through the shared seam (3.2-H): next open → play it; locked → the dialog, then focus on the card. */
+  /**
+   * 3.5 over the shared seam (3.2-H): next open → Up next in the video panel, then the next episode
+   * plays; locked → the dialog, then focus on the card (3.2-C); last → "You finished it".
+   */
+  const upNext = useUpNext({
+    episodes,
+    active: episode,
+    autoplayNext,
+    screenReader,
+    modalOpen: unlock !== null,
+    isVisible,
+    isFocused,
+    regionRef: playerBoxRef,
+    afterCloseFocusRef: playButtonRef,
+    announce: toast.announce,
+    onPlay: (next) => {
+      saver.flush('episode');
+      nav.setEpisode(next);
+      requestPlay(false);
+    },
+    onUnlock: (locked) => setUnlock({ episode: locked, fromEnd: true }),
+    onReplay: () => requestPlay(true),
+  });
+
   const onEnded = () => {
     saver.flush('end');
-    const outcome = afterEpisodeEnd(episodes, episode, autoplayNext);
-    if (outcome.kind === 'advance') {
-      nav.setEpisode(outcome.episode);
-      return true;
-    }
-    if (outcome.kind === 'locked') setUnlock({ episode: outcome.episode, fromEnd: true });
-    return false;
+    return upNext.episodeEnded(episode);
   };
 
   return (
@@ -136,7 +169,7 @@ export function SeriesDesktop({
         <View style={[styles.column, { width: contentWidth, paddingHorizontal: HOME_LAYOUT.wideGutter }]}>
           <View style={styles.columns}>
             <View style={{ width: playerWidth, gap: Spacing.two + Spacing.one }}>
-              <View style={[styles.playerBox, { width: playerWidth, height: (playerWidth * 16) / 9 }]}>
+              <View ref={playerBoxRef} style={[styles.playerBox, { width: playerWidth, height: (playerWidth * 16) / 9 }]}>
                 <SeriesPlayer
                   testID="series-player"
                   variant="full"
@@ -152,6 +185,31 @@ export function SeriesDesktop({
                   label={PLAYER_COPY.region(series.title, episode)}
                   onEnded={onEnded}
                   onComingSoon={onComingSoon}
+                  playRequest={playRequest}
+                  playButtonRef={playButtonRef}
+                  onReplay={upNext.replay}
+                  cover={
+                    upNext.state.kind === 'none' ? null : (
+                      <UpNextOverlay
+                        state={upNext.state}
+                        series={series}
+                        endedEpisode={episode}
+                        nextEpisode={next}
+                        similar={similarSeries(detail.related, series.id)}
+                        paused={upNext.paused}
+                        variant="panel"
+                        width={playerWidth}
+                        playNowRef={upNext.playNowRef}
+                        nextRef={upNext.nextRef}
+                        headingRef={upNext.headingRef}
+                        onPlayNow={upNext.playNow}
+                        onCancel={upNext.cancel}
+                        onReplay={upNext.replay}
+                        onOpenSeries={nav.openSeries}
+                        onFocusWithinChange={upNext.onFocusWithinChange}
+                      />
+                    )
+                  }
                   keyboard={{
                     enabled: Platform.OS === 'web' && isVisible && unlock === null,
                     onPreviousEpisode: () => goTo(episode - 1),

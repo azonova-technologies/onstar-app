@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
-  AccessibilityInfo,
   Animated,
   Modal,
   PanResponder,
@@ -9,7 +8,6 @@ import {
   StyleSheet,
   Text,
   View,
-  type HostInstance,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -21,21 +19,14 @@ import { SERIES_LAYOUT } from '@/constants/series';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Toast } from '@/hooks/use-toast';
+import { focusWhenReady, moveFocus } from '@/lib/move-focus';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 
 const IS_WEB = Platform.OS === 'web';
 
-type Focusable = { focus?: () => void };
-
 /** A vertical drag down past 80 px closes a phone sheet (3.2 §1.3). */
 export function isSheetDismissDrag({ dx, dy }: { dx: number; dy: number }): boolean {
   return dy > PLAYER_TIMING.sheetDismissDistance && Math.abs(dy) > Math.abs(dx);
-}
-
-function moveFocus(node: unknown) {
-  if (!node) return;
-  if (IS_WEB) (node as Focusable).focus?.();
-  else AccessibilityInfo.sendAccessibilityEvent(node as HostInstance, 'focus');
 }
 
 export type BottomSheetProps = {
@@ -60,10 +51,6 @@ export type BottomSheetProps = {
   panelStyle?: StyleProp<ViewStyle>;
   children: ReactNode;
 };
-
-/** How long to wait for a focus target that isn't drawn yet (e.g. the rail of a page just paged to). */
-const FOCUS_RETRIES = 10;
-const FOCUS_RETRY_MS = 50;
 
 /**
  * The shared modal shell of the Unlock sheet (3.2) and the Episodes sheet (3.3): backdrop, panel,
@@ -114,18 +101,7 @@ export function BottomSheet({
     const ref = target.current;
     target.current = undefined;
     if (!closing || !ref) return;
-    let tries = 0;
-    let timer: ReturnType<typeof setTimeout>;
-    const attempt = () => {
-      if (ref.current || tries >= FOCUS_RETRIES) {
-        moveFocus(ref.current);
-        return;
-      }
-      tries += 1;
-      timer = setTimeout(attempt, FOCUS_RETRY_MS);
-    };
-    timer = setTimeout(attempt, 0);
-    return () => clearTimeout(timer);
+    return focusWhenReady(ref);
   }, [visible, returnFocusRef]);
 
   // Swipe down on the sheet closes it (3.2 §1.3). Taps on its buttons never start a drag (> 8 px).

@@ -223,3 +223,39 @@ describe('SeriesPlayer — stage variant and progress hooks (3.2)', () => {
     expect(onSpeedChange).toHaveBeenCalledWith(2);
   });
 });
+
+describe('SeriesPlayer — Up next cover (3.5)', () => {
+  beforeEach(() => resetMockPlayers());
+
+  it('a cover replaces the controls and the centre ▶; the region stays', async () => {
+    const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+    await render(<SeriesPlayer {...baseProps} variant="stage" cover={<Text>Up next</Text>} />);
+    expect(screen.getByTestId('player-cover')).toHaveTextContent('Up next');
+    expect(screen.queryByTestId('player-scrubber')).toBeNull();
+    expect(screen.queryByTestId('player-play-pause')).toBeNull();
+    expect(screen.queryByTestId('player-centre-play')).toBeNull();
+    // The region, and on iOS / Android the stage element with its Next / Previous actions, stay.
+    expect(screen.getAllByLabelText(baseProps.label).length).toBeGreaterThan(0);
+  });
+
+  it('playRequest with fromStart: seeks the same player back to 0 and plays (Watch again)', async () => {
+    const view = await render(<SeriesPlayer {...baseProps} />);
+    const player = latest();
+    await act(() => void player.emit('playToEnd'));
+    await view.rerender(<SeriesPlayer {...baseProps} playRequest={{ id: 1, fromStart: true }} />);
+    expect(latest()).toBe(player);
+    expect(player.seeks.at(-1)).toBe(0);
+    expect(player.play).toHaveBeenCalled();
+  });
+
+  it('playRequest on a new episode: plays it from its own start (desktop after Up next)', async () => {
+    const view = await render(<SeriesPlayer {...baseProps} />);
+    await view.rerender(
+      <SeriesPlayer {...baseProps} source="http://pc:8090/b.mp4" mediaKey="s:2" playRequest={{ id: 1, fromStart: false }} />,
+    );
+    const next = latest();
+    expect(next.source).toBe('http://pc:8090/b.mp4');
+    expect(next.play).toHaveBeenCalled();
+    expect(next.seeks).not.toContain(0);
+  });
+});

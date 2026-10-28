@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import { APP_NAV_COPY } from '@/constants/app-nav';
+import { UP_NEXT_TIMING } from '@/constants/player';
 import { genreHref, playerHref, ROUTES, seriesHref } from '@/constants/routes';
 import { PLAYER_COPY, SERIES_COPY } from '@/constants/series';
 import { shareSeries } from '@/features/for-you/share-series';
@@ -38,6 +39,18 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
+// Up next ticks are set per test (timing itself: use-up-next.test). SLOW keeps the card up while a
+// test reads it; FAST lets the real countdown reach 0 quickly. The mock is a plain object the tests
+// change through `setTick` (a getter would be read once, when Babel's object spread builds the mock).
+const SLOW_TICK = 60_000;
+const FAST_TICK = 10;
+jest.mock('@/constants/player', () => {
+  const actual = jest.requireActual<typeof import('@/constants/player')>('@/constants/player');
+  return { ...actual, UP_NEXT_TIMING: { ...actual.UP_NEXT_TIMING, tickMs: 60_000 } };
+});
+const setTick = (ms: number) => {
+  (UP_NEXT_TIMING as { tickMs: number }).tickMs = ms;
+};
 jest.mock('@/hooks/use-reduced-motion', () => ({ useReducedMotion: jest.fn() }));
 jest.mock('@/features/for-you/share-series', () => ({ shareSeries: jest.fn() }));
 // The DOM keyboard listener is tested on its own; here we drive the actions it would send.
@@ -104,6 +117,7 @@ const closeDialog = async () => {
 const latestKeyboardAction = () => keyboard.mock.calls[keyboard.mock.calls.length - 1][2] as (a: PlayerKeyAction) => void;
 
 beforeEach(() => {
+  setTick(SLOW_TICK);
   jest.clearAllMocks();
   fetchMock.mockImplementation(realFetch);
   mockRouter.canGoBack.mockReturnValue(true);
@@ -414,17 +428,70 @@ describe('SeriesScreen — desktop (page 8)', () => {
     expect(screen.getByText(/^Now playing EP 12 of 60/)).toBeTruthy();
   });
 
-  it('end of an episode: the next one plays if open, otherwise playback stops', async () => {
-    await renderSeries({ id: RETURNING, ep: '5' }, DESKTOP);
-    await loaded();
-    await act(async () => {
+  const endDesktopEpisode = () =>
+    act(async () => {
       mockPlayers[mockPlayers.length - 1].emit('playToEnd');
       // The end-of-episode save refetches the page (3.2): let it land here.
       await flushNotifications();
       await client.refetchQueries({ type: 'active' });
       await flushNotifications();
     });
+
+  it('end of an open episode: Up next inside the video panel (3.5-C)', async () => {
+    await renderSeries({ id: RETURNING, ep: '5' }, DESKTOP);
+    await loaded();
+    await endDesktopEpisode();
+    const panel = within(screen.getByTestId('series-player'));
+    expect(panel.getByTestId('up-next-label')).toHaveTextContent('UP NEXT · PLAYING IN 5');
+    expect(panel.getByText('EP 6')).toBeTruthy();
+    expect(panel.getByRole('button', { name: 'Play episode 6 now' })).toBeTruthy();
+    expect(toastText()).toHaveTextContent('Up next: Episode 6, playing in 5 seconds');
+    // ‹ EP 4 / EP 6 › and the rest of the page stay.
+    expect(screen.getByTestId('next-episode')).toBeTruthy();
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+  });
+
+  it('at 0 the next episode plays (URL + play request; the page itself opens paused, 3.1-AA)', async () => {
+    setTick(FAST_TICK);
+    await renderSeries({ id: RETURNING, ep: '5' }, DESKTOP);
+    await loaded();
+    const player = mockPlayers[mockPlayers.length - 1];
+    // Opened paused (3.1-AA) and ended without a press: any play call is the request after Up next.
+    expect(player.play).not.toHaveBeenCalled();
+    await endDesktopEpisode();
+    await waitFor(() => expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '6' }));
+    expect(mockRouter.setParams).toHaveBeenCalledTimes(1);
+    // The next episode is asked to play (the page itself opens paused, 3.1-AA).
+    await waitFor(() => expect(mockPlayers[mockPlayers.length - 1].play).toHaveBeenCalled());
+  });
+
+  it('Cancel in the panel: stays; EP 6 › still moves on and plays', async () => {
+    await renderSeries({ id: RETURNING, ep: '5' }, DESKTOP);
+    await loaded();
+    await endDesktopEpisode();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel autoplay' }));
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Watch episode 5 again' })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('next-episode'));
     expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '6' });
+  });
+
+  it('last episode on desktop: "You finished it" + 3 similar series in the panel, no "Go to series page"', async () => {
+    const real = await realFetch({ seriesId: RETURNING });
+    const allOpen = { ...real, episodes: real.episodes.map((episode) => ({ ...episode, isLocked: false })) };
+    fetchMock.mockResolvedValue(allOpen);
+    await renderSeries({ id: RETURNING, ep: '60' }, DESKTOP);
+    await loaded();
+    await endDesktopEpisode();
+    const panel = within(screen.getByTestId('series-player'));
+    expect(panel.getByRole('heading', { name: 'You finished it' })).toBeTruthy();
+    const links = within(screen.getByTestId('up-next-similar')).getAllByRole('link');
+    expect(links).toHaveLength(3);
+    expect(panel.queryByRole('link', { name: new RegExp(`^${BRIDE}`) })).toBeNull();
+    expect(panel.queryByRole('button', { name: 'Go to series page' })).toBeNull();
+    await fireEvent.press(links[0]);
+    expect(mockRouter.push).toHaveBeenCalledWith(seriesHref(real.related[0].id));
   });
 
   it('end of EP 12 with 13 locked: stops and opens the Unlock dialog; the locked card stays', async () => {

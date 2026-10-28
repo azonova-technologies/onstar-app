@@ -83,6 +83,19 @@ export type SeriesPlayerProps = {
   episodeActions?: { onNext: () => void; onPrevious: () => void };
   /** Web keyboard shortcuts (3.1-I). ↑ / ↓ call these. */
   keyboard?: { enabled: boolean; onPreviousEpisode: () => void; onNextEpisode: () => void };
+  /**
+   * Drawn over the whole player in place of its controls: Up next / "You finished it" over the
+   * finished episode's last frame (3.5). While it shows, Space calls `onReplay` and ← / → do nothing.
+   */
+  cover?: ReactNode;
+  onReplay?: () => void;
+  /**
+   * Bump `id` to start playing: the next episode after Up next on desktop (a new episode keeps
+   * the request), or Watch again with `fromStart` (seeks the finished episode back to 0) (3.5).
+   */
+  playRequest?: { id: number; fromStart: boolean };
+  /** The bar's play / pause button, for focus after Up next closes (desktop, 3.5-H). */
+  playButtonRef?: RefObject<View | null>;
   testID?: string;
 };
 
@@ -124,7 +137,14 @@ export function SeriesPlayer(props: SeriesPlayerProps) {
   const [wantsPlay, setWantsPlay] = useState(autoPlay);
   const [ownSpeed, setOwnSpeed] = useState<PlaybackSpeed>(1);
   const [wasActive, setWasActive] = useState(isActive);
+  const [seenRequest, setSeenRequest] = useState(props.playRequest?.id);
   const speed = props.speed ?? ownSpeed;
+
+  // Up next asked to play (3.5): the next episode, or the finished one again.
+  if (props.playRequest?.id !== seenRequest) {
+    setSeenRequest(props.playRequest?.id);
+    if (props.playRequest) setWantsPlay(true);
+  }
 
   // A pager page that becomes active starts over with the caller's autoplay choice (3.2 §1.1).
   if (isActive !== wasActive) {
@@ -177,6 +197,10 @@ function PlayerSurface({
   overlay,
   episodeActions,
   keyboard,
+  cover,
+  onReplay,
+  playRequest,
+  playButtonRef,
   testID,
   suspended = false,
   isActive,
@@ -281,13 +305,25 @@ function PlayerSurface({
     seekTo(clampSeek(player.currentTime, delta, player.duration));
     onSeeked?.();
   };
-  const togglePlay = () => setWantsPlay(!wantsPlay);
+  // Watch again (3.5): the same player starts over from 0. A new player (the next episode) skips this.
+  const requestBefore = useRef(playRequest?.id);
+  useEffect(() => {
+    if (playRequest?.id === requestBefore.current) return;
+    requestBefore.current = playRequest?.id;
+    // The bar is hidden under the cover until now; the next `timeUpdate` redraws its position.
+    if (playRequest?.fromStart) {
+      setTime(player, 0);
+      started.current = true;
+    }
+  }, [playRequest, player]);
+
+  const togglePlay = () => (cover ? onReplay?.() : setWantsPlay(!wantsPlay));
   const onTap = useTapGesture({ onSingleTap: togglePlay, onDoubleTap: () => onDoubleTap?.() });
 
   usePlayerKeyboard((keyboard?.enabled ?? false) && isActive, regionRef, (action: PlayerKeyAction) => {
     if (action === 'togglePlay') togglePlay();
-    if (action === 'seekBack') seekBy(-PLAYER_SEEK_SECONDS);
-    if (action === 'seekForward') seekBy(PLAYER_SEEK_SECONDS);
+    if (action === 'seekBack' && !cover) seekBy(-PLAYER_SEEK_SECONDS);
+    if (action === 'seekForward' && !cover) seekBy(PLAYER_SEEK_SECONDS);
     if (action === 'previousEpisode') keyboard?.onPreviousEpisode();
     if (action === 'nextEpisode') keyboard?.onNextEpisode();
   });
@@ -378,7 +414,13 @@ function PlayerSurface({
         />
       )}
 
-      {isStage && !failed && !wantsPlay ? (
+      {cover && !failed ? (
+        <View testID="player-cover" style={styles.cover}>
+          {cover}
+        </View>
+      ) : null}
+
+      {isStage && !failed && !wantsPlay && !cover ? (
         <View testID="player-centre-play" aria-hidden pointerEvents="none" style={styles.centre}>
           <View style={styles.centreCircle}>
             <PlayPauseGlyph color={PLAYER_COLORS.stage} size={32} kind="play" />
@@ -396,7 +438,7 @@ function PlayerSurface({
             <Text style={styles.controlText}>{PLAYER_COPY.retry}</Text>
           </ControlButton>
         </View>
-      ) : isStage && !isActive ? null : (
+      ) : (isStage && !isActive) || cover ? null : (
         // A preloaded neighbour in the pager has no controls: nothing off screen is a Tab stop.
         <View style={styles.bar} pointerEvents="box-none">
           {isStage && overlay ? (
@@ -417,7 +459,7 @@ function PlayerSurface({
             onSeekEnd={() => onSeeked?.()}
           />
           <View style={styles.controlsRow}>
-            <ControlButton testID="player-play-pause" label={playLabel} onPress={togglePlay}>
+            <ControlButton testID="player-play-pause" label={playLabel} onPress={togglePlay} buttonRef={playButtonRef}>
               <PlayPauseGlyph color={PLAYER_COLORS.text} size={20} kind={wantsPlay ? 'pause' : 'play'} />
             </ControlButton>
             <Text
@@ -472,12 +514,14 @@ type ControlButtonProps = {
   onPress: () => void;
   outlined?: boolean;
   testID?: string;
+  buttonRef?: RefObject<View | null>;
   children: React.ReactNode;
 };
 
-function ControlButton({ label, onPress, outlined, testID, children }: ControlButtonProps) {
+function ControlButton({ label, onPress, outlined, testID, buttonRef, children }: ControlButtonProps) {
   return (
     <Pressable
+      ref={buttonRef}
       role="button"
       aria-label={label}
       testID={testID}
@@ -546,6 +590,9 @@ const styles = StyleSheet.create({
     backgroundColor: PLAYER_COLORS.stage,
   },
   tapSurface: {
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+  },
+  cover: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
   },
   videoClip: {

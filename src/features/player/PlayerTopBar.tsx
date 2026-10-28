@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PHONE_PLAYER_COPY, PLAYER_LAYOUT, PLAYER_MENU_COPY } from '@/constants/player';
@@ -15,11 +15,20 @@ type PlayerTopBarProps = {
   onBack: () => void;
   onGoToSeries: () => void;
   onComingSoon: (message: string) => void;
+  /** The ⋯ menu opened or closed (holds the Up next countdown, 3.5-F). */
+  onMenuOpenChange?: (open: boolean) => void;
 };
 
 /** Wireframe 3.2 top bar: ‹ Back, `[Series title] · EP 12` (level 1), ⋯ menu. */
-export function PlayerTopBar({ title, topInset, onBack, onGoToSeries, onComingSoon }: PlayerTopBarProps) {
+export function PlayerTopBar({ title, topInset, onBack, onGoToSeries, onComingSoon, onMenuOpenChange }: PlayerTopBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const onMenuChange = useRef(onMenuOpenChange);
+  useEffect(() => {
+    onMenuChange.current = onMenuOpenChange;
+  });
+  useEffect(() => {
+    onMenuChange.current?.(menuOpen);
+  }, [menuOpen]);
   const close = () => setMenuOpen(false);
   const pick = (action: () => void) => () => {
     close();
