@@ -2,7 +2,14 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { AccessibilityInfo, FlatList } from 'react-native';
 
-import { EPISODES_SHEET_COPY, PHONE_PLAYER_COPY, PLAYER_MENU_COPY, SHEET_COPY, UNLOCK_COPY } from '@/constants/player';
+import {
+  EPISODES_SHEET_COPY,
+  PHONE_PLAYER_COPY,
+  PLAYER_MENU_COPY,
+  SHEET_COPY,
+  UNLOCK_COPY,
+  UP_NEXT_TIMING,
+} from '@/constants/player';
 import { ROUTES, seriesEpisodeHref, seriesHref } from '@/constants/routes';
 import { PLAYER_COPY, SERIES_COPY } from '@/constants/series';
 import { shareSeries } from '@/features/for-you/share-series';
@@ -42,6 +49,18 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
+// Up next ticks are set per test (timing itself: use-up-next.test). SLOW keeps the card up while a
+// test reads it; FAST lets the real countdown reach 0 quickly. The mock is a plain object the tests
+// change through `setTick` (a getter would be read once, when Babel's object spread builds the mock).
+const SLOW_TICK = 60_000;
+const FAST_TICK = 10;
+jest.mock('@/constants/player', () => {
+  const actual = jest.requireActual<typeof import('@/constants/player')>('@/constants/player');
+  return { ...actual, UP_NEXT_TIMING: { ...actual.UP_NEXT_TIMING, tickMs: 60_000 } };
+});
+const setTick = (ms: number) => {
+  (UP_NEXT_TIMING as { tickMs: number }).tickMs = ms;
+};
 jest.mock('@/hooks/use-reduced-motion', () => ({ useReducedMotion: jest.fn() }));
 jest.mock('@/features/for-you/share-series', () => ({ shareSeries: jest.fn() }));
 jest.mock('@/features/player/use-autoplay-next-setting', () => ({ useAutoplayNextSetting: jest.fn() }));
@@ -114,6 +133,7 @@ async function swipeTo(episode: number) {
 }
 
 beforeEach(() => {
+  setTick(SLOW_TICK);
   jest.clearAllMocks();
   fetchMock.mockImplementation(realFetch);
   jest.mocked(useLayoutMetrics).mockReturnValue({ isWide: false, contentWidth: 375 });
@@ -299,44 +319,221 @@ describe('PlayerScreen — taps', () => {
   });
 });
 
-describe('PlayerScreen — autoplay (rule 2)', () => {
-  it('end with the next episode open: pages to it and plays from 0', async () => {
+describe('PlayerScreen — Up next (3.5)', () => {
+  const label = () => screen.getByTestId('up-next-label');
+  const wait = (ms: number) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+
+  it('end with the next episode open: Up next over the last frame (card, buttons, one announcement)', async () => {
     await renderPlayer({ id: BRIDE, ep: '3' });
     await heading(3);
     await endEpisode(activePlayer());
-    expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '4' });
+    expect(screen.getByTestId('up-next')).toBeTruthy();
+    expect(within(screen.getByTestId('up-next-card')).getByText('EP 4')).toBeTruthy();
+    expect(screen.getByTestId('up-next-cliffhanger')).toHaveTextContent('Someone at the office already knows their secret.');
+    expect(screen.getByRole('button', { name: 'Play episode 4 now' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancel autoplay' })).toBeTruthy();
+    // The player's own controls give way to the overlay; the top bar stays.
+    expect(screen.queryByTestId('player-scrubber')).toBeNull();
+    expect(screen.getByTestId('player-top-bar')).toBeTruthy();
+    expect(label()).toHaveTextContent('UP NEXT · PLAYING IN 5');
+    expect(liveRegion()).toHaveTextContent('Up next: Episode 4, playing in 5 seconds');
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+  });
+
+  it('at 0 it plays EP 4 through the swipe path (URL, h1, announcement, playing), once', async () => {
+    setTick(FAST_TICK);
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await endEpisode(activePlayer());
+    await waitFor(() => expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '4' }));
+    expect(mockRouter.setParams).toHaveBeenCalledTimes(1);
     expect(await heading(4)).toBeTruthy();
     expect(activePlayer().play).toHaveBeenCalled();
     expect(liveRegion()).toHaveTextContent('Episode 4 of 60');
+    expect(screen.queryByTestId('up-next')).toBeNull();
   });
 
-  it('end with the next episode locked: stays, stops, opens the Unlock sheet', async () => {
+  it('Play now: EP 4 at once; focus goes to the new page’s Episodes button (3.5-H)', async () => {
+    const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => undefined);
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await endEpisode(activePlayer());
+    const playNow = screen.getByRole('button', { name: 'Play episode 4 now' });
+    await fireEvent(playNow, 'focus');
+    expect(label()).toHaveTextContent('UP NEXT · PAUSED');
+    expect(liveRegion()).toHaveTextContent('Countdown paused');
+    await fireEvent.press(playNow);
+    expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '4' });
+    expect(await heading(4)).toBeTruthy();
+    await waitFor(() =>
+      expect((focus.mock.calls.at(-1)?.[0] as unknown as { props?: { testID?: string } })?.props).toMatchObject({
+        testID: 'episodes-button',
+      }),
+    );
+    focus.mockRestore();
+  });
+
+  it('Cancel with focus on it: focus moves to Next: EP 4', async () => {
+    const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => undefined);
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await endEpisode(activePlayer());
+    const cancel = screen.getByRole('button', { name: 'Cancel autoplay' });
+    await fireEvent(cancel, 'focus');
+    await fireEvent.press(cancel);
+    await waitFor(() =>
+      expect((focus.mock.calls.at(-1)?.[0] as unknown as { props?: { testID?: string } })?.props).toMatchObject({
+        testID: 'up-next-next',
+      }),
+    );
+    focus.mockRestore();
+  });
+
+  it('Cancel: stays on EP 3 with Watch again (from 0) and Next: EP 4', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    const ended = activePlayer();
+    await endEpisode(ended);
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel autoplay' }));
+    await wait(100);
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: PLAYER_COPY.title(BRIDE_TITLE, 3) })).toBeTruthy();
+    expect(screen.getByText('EP 3 FINISHED')).toBeTruthy();
+
+    ended.play.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Watch episode 3 again' }));
+    expect(ended.seeks.at(-1)).toBe(0);
+    expect(ended.play).toHaveBeenCalled();
+    expect(screen.queryByTestId('up-next-overlay')).toBeNull();
+    expect(screen.getByTestId('player-scrubber')).toBeTruthy();
+  });
+
+  it('after Cancel, Next: EP 4 plays it', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await endEpisode(activePlayer());
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel autoplay' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Play next episode, episode 4' }));
+    expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '4' });
+  });
+
+  it('the ⋯ menu holds the countdown; closing it resumes', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await endEpisode(activePlayer());
+    await fireEvent.press(screen.getByRole('button', { name: PHONE_PLAYER_COPY.more }));
+    setTick(FAST_TICK);
+    const held = label().props.children;
+    await wait(150);
+    expect(label().props.children).toBe(held);
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('menuitem', { name: PLAYER_MENU_COPY.close }));
+    await waitFor(() => expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '4' }));
+  });
+
+  it('a swipe during Up next drops it and goes where the swipe went', async () => {
+    // The card stays up without a countdown, so the swipe can't race it (the timed case: use-up-next.test).
+    jest.mocked(useAutoplayNextSetting).mockReturnValue(false);
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await endEpisode(activePlayer());
+    await swipeTo(2);
+    expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '2' });
+    await wait(150);
+    expect(mockRouter.setParams).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('up-next')).toBeNull();
+  });
+
+  it('Reduce Motion: the same text countdown, nothing animated', async () => {
+    jest.mocked(useReducedMotion).mockReturnValue(true);
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await endEpisode(activePlayer());
+    expect(label()).toHaveTextContent('UP NEXT · PLAYING IN 5');
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('screen reader on: no countdown; Play now waits for the viewer (3.5-G)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await settle();
+    await endEpisode(activePlayer());
+    expect(label()).toHaveTextContent(/^UP NEXT$/);
+    expect(liveRegion()).toHaveTextContent('Up next: Episode 4');
+    await wait(150);
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+  });
+
+  it('autoplay setting off: the card without a countdown, with Dismiss', async () => {
+    jest.mocked(useAutoplayNextSetting).mockReturnValue(false);
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await endEpisode(activePlayer());
+    expect(label()).toHaveTextContent(/^UP NEXT$/);
+    await wait(150);
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Dismiss up next' }));
+    expect(screen.getByRole('button', { name: 'Play next episode, episode 4' })).toBeTruthy();
+  });
+
+  it('end with the next episode locked: no Up next, the Unlock sheet as in 3.2 (3.5-A)', async () => {
     await renderPlayer({ id: BRIDE, ep: '12' });
     await heading(12);
     await endEpisode(activePlayer());
+    expect(screen.queryByTestId('up-next-overlay')).toBeNull();
     expect(mockRouter.setParams).not.toHaveBeenCalled();
     expect(within(screen.getByTestId('unlock-sheet')).getByRole('heading', { name: 'EP 13 is locked' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: PLAYER_COPY.title(BRIDE_TITLE, 12) })).toBeTruthy();
   });
 
-  it('end of the last released episode: stops (3.5 "You finished it" later)', async () => {
-    const short = makeSeries({ id: BRIDE, title: 'Short', episodeCount: 3, releasedEpisodeCount: 3, freeEpisodes: 3 });
-    fetchMock.mockResolvedValue(seriesDetailFrom([short], [], { seriesId: BRIDE }));
-    await renderPlayer({ id: BRIDE, ep: '3' });
-    await heading(3, 'Short');
-    expect(screen.getByTestId('player-caption')).toHaveTextContent('EP 3 / 3 · Last episode');
-    await endEpisode(activePlayer());
-    expect(mockRouter.setParams).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('unlock-sheet')).toBeNull();
-  });
+  describe('last released episode', () => {
+    const others = [
+      makeSeries({ id: 'r1', title: 'Romance One', genre: 'romance', likeCount: 30 }),
+      makeSeries({ id: 'x1', title: 'Thriller One', genre: 'thriller', likeCount: 90 }),
+      makeSeries({ id: 'r2', title: 'Romance Two', genre: 'romance', likeCount: 20 }),
+      makeSeries({ id: 'x2', title: 'Thriller Two', genre: 'thriller', likeCount: 10 }),
+    ];
 
-  it('autoplay setting off: stops at the end of an open episode', async () => {
-    jest.mocked(useAutoplayNextSetting).mockReturnValue(false);
-    await renderPlayer({ id: BRIDE, ep: '3' });
-    await heading(3);
-    await endEpisode(activePlayer());
-    expect(mockRouter.setParams).not.toHaveBeenCalled();
-    expect(screen.getAllByRole('button', { name: PLAYER_COPY.play }).length).toBeGreaterThan(0);
+    it('completed: "You finished it" + 3 similar series (same genre first, not this one); a card opens it', async () => {
+      const short = makeSeries({ id: BRIDE, title: 'Short', genre: 'romance', episodeCount: 3, releasedEpisodeCount: 3, freeEpisodes: 3 });
+      fetchMock.mockResolvedValue(seriesDetailFrom([short, ...others], [], { seriesId: BRIDE }));
+      await renderPlayer({ id: BRIDE, ep: '3' });
+      await heading(3, 'Short');
+      await endEpisode(activePlayer());
+      expect(mockRouter.setParams).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('unlock-sheet')).toBeNull();
+      expect(screen.getByRole('heading', { name: 'You finished it' })).toBeTruthy();
+      expect(screen.getByTestId('up-next-finished-body')).toHaveTextContent('You’ve watched all 3 episodes of Short.');
+      const similar = within(screen.getByTestId('up-next-similar'));
+      expect(similar.getAllByRole('link')).toHaveLength(3);
+      expect(similar.getByRole('link', { name: /^Romance One/ })).toBeTruthy();
+      expect(similar.getByRole('link', { name: /^Romance Two/ })).toBeTruthy();
+      expect(similar.getByRole('link', { name: /^Thriller One/ })).toBeTruthy();
+      expect(similar.queryByRole('link', { name: /^Short/ })).toBeNull();
+      await fireEvent.press(similar.getByRole('link', { name: /^Romance One/ }));
+      expect(mockRouter.push).toHaveBeenCalledWith(seriesHref('r1'));
+      await fireEvent.press(screen.getByRole('button', { name: 'Go to series page' }));
+      expect(mockRouter.push).toHaveBeenLastCalledWith(seriesHref(BRIDE));
+    });
+
+    it('ongoing: "You’re all caught up" with the next episode coming soon', async () => {
+      const ongoing = makeSeries({
+        id: BRIDE,
+        title: 'Ongoing',
+        status: 'ongoing',
+        episodeCount: 50,
+        releasedEpisodeCount: 3,
+        freeEpisodes: 3,
+      });
+      fetchMock.mockResolvedValue(seriesDetailFrom([ongoing, ...others], [], { seriesId: BRIDE }));
+      await renderPlayer({ id: BRIDE, ep: '3' });
+      await heading(3, 'Ongoing');
+      expect(screen.getByTestId('player-caption')).toHaveTextContent('EP 3 / 50 · Latest episode');
+      await endEpisode(activePlayer());
+      expect(screen.getByRole('heading', { name: 'You’re all caught up' })).toBeTruthy();
+      expect(screen.getByTestId('up-next-finished-body')).toHaveTextContent('EP 4 of 50 is coming soon. Until then, try these:');
+    });
   });
 });
 

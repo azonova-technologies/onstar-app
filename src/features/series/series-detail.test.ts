@@ -94,10 +94,16 @@ describe('seriesDetailFrom (3.1-A)', () => {
     expect(currentEpisodeOf(detail)).toBe(1);
   });
 
+  it('episode details (3.5-K): cliffhanger and thumbnail from the data layer, null when missing', () => {
+    const detail = seriesDetailFrom(catalogue, [], { seriesId: target.id }, { 2: { cliffhanger: 'A twist.' } });
+    expect(detail.episodes[1]).toMatchObject({ cliffhanger: 'A twist.', thumbnailUrl: null });
+    expect(detail.episodes[2]).toMatchObject({ cliffhanger: null, thumbnailUrl: null });
+  });
+
   it('returning viewer at EP 12: 1–12 open, 13 locked (matches page 8)', () => {
     const detail = seriesDetailFrom(catalogue, [watching(target, 12)], { seriesId: target.id });
     expect(detail.progress).toEqual({ episodeNumber: 12, positionSeconds: 0, durationSeconds: 0, furthestEpisodeNumber: 12 });
-    expect(detail.episodes[11]).toEqual({ seriesId: target.id, number: 12, isLocked: false });
+    expect(detail.episodes[11]).toEqual({ seriesId: target.id, number: 12, isLocked: false, cliffhanger: null, thumbnailUrl: null });
     expect(lockedNumbers(detail)[0]).toBe(13);
     expect(nextLockedEpisode(detail.episodes, 12)).toBe(13);
     expect(currentEpisodeOf(detail)).toBe(12);
@@ -135,6 +141,9 @@ describe('seriesDetailFrom (3.1-A)', () => {
     const hearts = await fetchSeriesDetail({ seriesId: 'monsoon-hearts' });
     expect(hearts.progress).toBeNull();
     expect(lockedNumbers(hearts)[0]).toBe(5);
+    // Sample cliffhangers (3.5-K) come through the data layer, never imported by components.
+    expect(bride.episodes[12].cliffhanger).toBe('Then he asks her to stay. For real this time.');
+    expect(bride.episodes[40].cliffhanger).toBeNull();
   });
 
   it('every sample series has a synopsis and a free-episode count', () => {

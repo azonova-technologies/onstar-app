@@ -1,10 +1,11 @@
 import { DEFAULT_FREE_EPISODES, EPISODE_RANGE_SIZE, RELATED_LIMIT, SERIES_COPY, SERIES_QUERY_KEY } from '@/constants/series';
+import { MOCK_EPISODE_DETAILS } from '@/data/mock-episodes';
 import { MOCK_HOME_FEED } from '@/data/mock-home';
 import { genreLabel, languageLabel } from '@/features/home/home-feed';
 import { getAllWatchProgress } from '@/features/progress/watch-progress';
 import { mergeContinueWatching } from '@/features/progress/watch-progress-rules';
 import type { ContinueWatchingItem, Series } from '@/types/home';
-import type { EpisodeRange, SeriesDetail, SeriesDetailRequest, SeriesEpisode, SeriesProgress } from '@/types/series';
+import type { EpisodeDetails, EpisodeRange, SeriesDetail, SeriesDetailRequest, SeriesEpisode, SeriesProgress } from '@/types/series';
 
 /**
  * Single data entry point for the Series page (3.1-A). Today it reads the sample catalogue and
@@ -14,7 +15,7 @@ import type { EpisodeRange, SeriesDetail, SeriesDetailRequest, SeriesEpisode, Se
 export async function fetchSeriesDetail({ seriesId }: SeriesDetailRequest): Promise<SeriesDetail> {
   const saved = await getAllWatchProgress();
   const { catalogue, continueWatching } = MOCK_HOME_FEED;
-  return seriesDetailFrom(catalogue, mergeContinueWatching(continueWatching, saved, catalogue), { seriesId });
+  return seriesDetailFrom(catalogue, mergeContinueWatching(continueWatching, saved, catalogue), { seriesId }, MOCK_EPISODE_DETAILS[seriesId]);
 }
 
 /** Pure body of `fetchSeriesDetail`, so tests can pass any catalogue and progress. */
@@ -22,6 +23,8 @@ export function seriesDetailFrom(
   catalogue: readonly Series[],
   continueWatching: readonly ContinueWatchingItem[],
   { seriesId }: SeriesDetailRequest,
+  /** Cliffhanger lines and thumbnails by episode number (3.5-K); missing → null. */
+  episodeDetails: Readonly<Record<number, EpisodeDetails>> = {},
 ): SeriesDetail {
   const series = catalogue.find((candidate) => candidate.id === seriesId);
   if (!series) throw new Error(`Unknown series: ${seriesId}`);
@@ -42,6 +45,8 @@ export function seriesDetailFrom(
     seriesId,
     number: index + 1,
     isLocked: isEpisodeLocked(index + 1, free, unlocked),
+    cliffhanger: episodeDetails[index + 1]?.cliffhanger ?? null,
+    thumbnailUrl: episodeDetails[index + 1]?.thumbnailUrl ?? null,
   }));
 
   return { series, episodes, progress, related: relatedSeries(catalogue, series) };

@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LockIcon } from '@/components/icons/LockIcon';
@@ -43,6 +43,10 @@ export type PlayerPageProps = {
   onNext: () => void;
   onPrevious: () => void;
   onUnlock: () => void;
+  /** Up next / "You finished it" over the finished episode (3.5). Active page only. */
+  cover?: ReactNode;
+  onReplay?: () => void;
+  playRequest?: { id: number; fromStart: boolean };
 };
 
 /**
@@ -86,6 +90,9 @@ export function PlayerPage(props: PlayerPageProps) {
           onComingSoon={props.onComingSoon}
           onDoubleTap={props.onLike}
           caption={props.caption}
+          cover={props.cover}
+          onReplay={props.onReplay}
+          playRequest={props.playRequest}
           episodeActions={{ onNext: props.onNext, onPrevious: props.onPrevious }}
           keyboard={{
             enabled: props.keyboardEnabled,

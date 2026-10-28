@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -10,19 +11,22 @@ import { ForYouFeedList } from '@/features/for-you/ForYouFeedList';
 import { shareSeries } from '@/features/for-you/share-series';
 import { useScreenVisible } from '@/features/for-you/use-screen-visible';
 import { useSeriesLike } from '@/features/for-you/use-series-likes';
-import { afterEpisodeEnd } from '@/features/player/episode-end';
 import { episodeKeyAction } from '@/features/player/episodes-sheet';
 import { EpisodesSheet } from '@/features/player/EpisodesSheet';
 import { clampEpisode, hasPlayerAt, nextLine, playerShortcutsOn } from '@/features/player/phone-player';
 import { PlayerPage } from '@/features/player/PlayerPage';
 import { PlayerTopBar } from '@/features/player/PlayerTopBar';
 import { UnlockSheet } from '@/features/player/UnlockSheet';
+import { similarSeries } from '@/features/player/up-next';
+import { UpNextOverlay } from '@/features/player/UpNextOverlay';
 import { useAutoplayNextSetting } from '@/features/player/use-autoplay-next-setting';
 import { usePlayerKeyboard } from '@/features/player/use-player-keyboard';
+import { useUpNext } from '@/features/player/use-up-next';
 import { useWatchProgressSaver } from '@/features/progress/use-watch-progress-saver';
 import { startSecondsFor } from '@/features/series/series-detail';
 import type { SeriesNavigation } from '@/features/series/use-series-navigation';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { useScreenReaderEnabled } from '@/hooks/use-screen-reader';
 import { useToast } from '@/hooks/use-toast';
 import { episodeVideoUrl } from '@/lib/video-source';
 import type { PlaybackSpeed, PlayerKeyAction, SeriesDetail, SeriesEpisode } from '@/types/series';
@@ -47,6 +51,8 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
   const window = useWindowDimensions();
   const toast = useToast();
   const isVisible = useScreenVisible();
+  const isFocused = useIsFocused();
+  const screenReader = useScreenReaderEnabled();
   const reducedMotion = useReducedMotion();
   const autoplayNext = useAutoplayNextSetting();
   const { series, episodes } = detail;
@@ -63,6 +69,10 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
 
   // Wireframe 3.3. The video pauses while it's open and resumes on close if it was playing (3.3-A).
   const [episodesOpen, setEpisodesOpen] = useState(false);
+  // ⋯ menu: holds the Up next countdown (3.5-F); the video itself keeps 3.2's behaviour.
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Watch again (3.5): bumps so the finished episode's player starts over from 0.
+  const [replayRequest, setReplayRequest] = useState<{ id: number; fromStart: boolean } | undefined>(undefined);
 
   const isLockedAt = (episode: number) => episodes[episode - 1]?.isLocked ?? false;
   const activeLocked = isLockedAt(active);
@@ -96,13 +106,29 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
     }
   };
 
-  /** Wireframe 3.2 rule 2, through the one seam 3.5 Up next will extend (`afterEpisodeEnd`). */
+  /**
+   * Wireframe 3.5 over 3.2's seam (`afterEpisodeEnd`): next open → Up next, then `goTo` (the swipe
+   * path) at 0 or on Play now; next locked → the Unlock sheet as before; last → "You finished it".
+   */
+  const upNext = useUpNext({
+    episodes,
+    active,
+    autoplayNext,
+    screenReader,
+    modalOpen: modalOpen || menuOpen,
+    isVisible,
+    isFocused,
+    regionRef: screenRef,
+    afterCloseFocusRef: episodesButtonRef,
+    announce: toast.announce,
+    onPlay: (episode) => goTo(episode),
+    onUnlock: openSheet,
+    onReplay: () => setReplayRequest((previous) => ({ id: (previous?.id ?? 0) + 1, fromStart: true })),
+  });
+
   const onEnded = () => {
     saver.flush('end');
-    const outcome = afterEpisodeEnd(episodes, active, autoplayNext);
-    if (outcome.kind === 'advance') goTo(outcome.episode);
-    if (outcome.kind === 'locked') openSheet(outcome.episode);
-    return false;
+    return upNext.episodeEnded(active);
   };
 
   /**
@@ -136,6 +162,29 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
   const renderPage = (index: number, width: number, height: number) => {
     const episode = index + 1;
     const isActive = episode === active;
+    const cover =
+      isActive && upNext.state.kind !== 'none' ? (
+        <UpNextOverlay
+          state={upNext.state}
+          series={series}
+          endedEpisode={episode}
+          nextEpisode={episodes[episode] ?? null}
+          similar={similarSeries(detail.related, series.id)}
+          paused={upNext.paused}
+          variant="phone"
+          width={width}
+          bottomInset={insets.bottom}
+          playNowRef={upNext.playNowRef}
+          nextRef={upNext.nextRef}
+          headingRef={upNext.headingRef}
+          onPlayNow={upNext.playNow}
+          onCancel={upNext.cancel}
+          onReplay={upNext.replay}
+          onOpenSeries={nav.openSeries}
+          onGoToSeries={() => nav.openSeries(series.id)}
+          onFocusWithinChange={upNext.onFocusWithinChange}
+        />
+      ) : null;
     return (
       <PlayerPage
         series={series}
@@ -164,6 +213,9 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
         onNext={() => goTo(episode + 1)}
         onPrevious={() => goTo(episode - 1)}
         onUnlock={() => openSheet(episode)}
+        cover={cover}
+        onReplay={upNext.replay}
+        playRequest={isActive ? replayRequest : undefined}
       />
     );
   };
@@ -186,6 +238,7 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
         onBack={() => nav.backToSeries(series.id)}
         onGoToSeries={() => nav.openSeries(series.id)}
         onComingSoon={toast.show}
+        onMenuOpenChange={setMenuOpen}
       />
       <ComingSoonToast
         toast={toast}

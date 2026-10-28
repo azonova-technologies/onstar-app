@@ -95,7 +95,18 @@ Plain-English progress tracker. One entry per feature, newest last.
 - The video pauses while the sheet is open and carries on when it closes (if it was playing). Close it with ×, a tap outside, swipe down, Escape or Android back.
 - Screen readers: keys are read as "Episode 12, now playing", "Episode 13, locked", "Episode 7"; focus goes to the sheet's heading and back to the Episodes button.
 - Desktop web is unchanged: the same episode keys stay on the Series page, and locked ones still open the Unlock window.
-- Still to do: Up next countdown (3.5), real unlocking and auto-unlock, device checks.
+- Still to do: real unlocking and auto-unlock, device checks. (Up next: built in 3.5.)
+
+## ✅ 3.5 Up next — built (2026-10-28) · sample data; not committed yet
+- When an episode ends and the next one is open, the last frame dims and "UP NEXT · PLAYING IN 5" counts down over a card with the next episode's number and cliffhanger line. At 0 the next episode plays, the same way a swipe does (the link updates, no extra Back step).
+- **Play now** plays it straight away. **Cancel** stops the countdown and leaves **Watch again** and **Next: EP 13** on the finished episode.
+- If the next episode is locked, nothing changes from 3.2: the Unlock sheet opens (its buttons only say "Subscription feature is coming soon").
+- The last episode of a finished series shows "You finished it" with 3 similar series (tap one to open it), **Watch again** and **Go to series page**. On a series still coming out it says "You're all caught up" and that the next episode is coming soon.
+- The countdown waits while the app is in the background or the tab is hidden, while the ⋯ menu or a sheet is open, and while keyboard or screen-reader focus is on its buttons ("UP NEXT · PAUSED"). Leaving the screen cancels it; swiping to another episode drops it.
+- With VoiceOver / TalkBack on (iOS / Android) it doesn't count down at all; you press Play now. With the autoplay setting off it shows the card with **Dismiss** and never plays on its own.
+- Web keyboard: Enter = Play now, Escape = Cancel, Space = Watch again, ↑ / ↓ still change episode.
+- Desktop / tablet web: the same Up next and "You finished it" appear inside the video box on the Series page; ‹ EP / EP › still work.
+- Still to do: the Settings autoplay switch (6.2), real cliffhanger lines and thumbnails from Supabase, device and screen-reader checks.
 
 ## ⬜ Next
-- 3.5 Up next.
+- Commit and open the `feat/up-next` pull request (waiting for your go-ahead).

@@ -79,3 +79,59 @@ export const PLAYER_LAYOUT = {
   checkboxSize: 24,
   menuWidth: 240,
 } as const;
+
+/** Up next and "You finished it" (wireframe 3.5). */
+export const UP_NEXT_COPY = {
+  /** "UP NEXT · PLAYING IN 5"; "UP NEXT · PAUSED" while focus is on the card (3.5-G); "UP NEXT" without a countdown. */
+  label: 'UP NEXT',
+  playingIn: (seconds: number) => `PLAYING IN ${seconds}`,
+  paused: 'PAUSED',
+  separator: ' · ',
+  /** Spoken once when it appears (3.5-H). */
+  announcement: (episode: number, seconds: number | null) =>
+    seconds === null ? `Up next: Episode ${episode}` : `Up next: Episode ${episode}, playing in ${seconds} seconds`,
+  pausedAnnouncement: 'Countdown paused',
+  cardEpisode: (episode: number) => `EP ${episode}`,
+  cardLabel: (episode: number, cliffhanger: string | null) =>
+    cliffhanger ? `Episode ${episode}. ${cliffhanger}` : `Episode ${episode}`,
+  playNow: 'Play now',
+  playNowLabel: (episode: number) => `Play episode ${episode} now`,
+  cancel: 'Cancel',
+  cancelLabel: 'Cancel autoplay',
+  /** Autoplay setting off: the card offers the episode without counting down (3.5-M). */
+  dismiss: 'Dismiss',
+  dismissLabel: 'Dismiss up next',
+  /** After Cancel (3.5-B). */
+  finishedLabel: (episode: number) => `EP ${episode} FINISHED`,
+  watchAgain: 'Watch again',
+  watchAgainLabel: (episode: number) => `Watch episode ${episode} again`,
+  next: (episode: number) => `Next: EP ${episode}`,
+  nextLabel: (episode: number) => `Play next episode, episode ${episode}`,
+  /** Last released episode (3.5-D). */
+  finishedHeading: 'You finished it',
+  caughtUpHeading: 'You’re all caught up',
+  finishedBody: (title: string, episodes: number) => `You’ve watched all ${episodes} episodes of ${title}.`,
+  caughtUpBody: (nextEpisode: number, total: number) => `EP ${nextEpisode} of ${total} is coming soon. Until then, try these:`,
+  caughtUpBodyNoNext: 'New episodes are coming soon. Until then, try these:',
+  goToSeries: 'Go to series page',
+} as const;
+
+export const UP_NEXT_TIMING = {
+  /** Wireframe 3.5: "5-second countdown, then auto-plays". */
+  countdownSeconds: 5,
+  tickMs: 1000,
+  /** Similar series under "You finished it". */
+  similarCount: 3,
+} as const;
+
+export const UP_NEXT_LAYOUT = {
+  /** Dims the finished episode's last frame. */
+  scrim: 'rgba(0,0,0,0.6)',
+  cardRadius: 14,
+  thumbnailWidth: 56,
+  buttonHeight: 52,
+  labelFontSize: 13,
+  labelLetterSpacing: 1.5,
+  headingFontSize: 22,
+  cardGap: 12,
+} as const;

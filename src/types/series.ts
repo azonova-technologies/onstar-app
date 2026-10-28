@@ -16,8 +16,20 @@ export type SeriesProgress = {
 };
 
 /** One released episode, with this viewer's lock state already worked out (3.1-C). */
-export type SeriesEpisode = Episode & {
-  isLocked: boolean;
+export type SeriesEpisode = Episode &
+  EpisodeDetails & {
+    isLocked: boolean;
+  };
+
+/**
+ * Per-episode extras (3.5-K). Optional so older callers and fixtures still fit; the API sends
+ * null when an episode has none. Supabase: `episodes.cliffhanger`, `episodes.thumbnail_url`.
+ */
+export type EpisodeDetails = {
+  /** One line for the Up next card, e.g. "He tears up the contract in front of everyone." */
+  cliffhanger?: string | null;
+  /** 9:16 still. Missing → the series poster → the themed tile. */
+  thumbnailUrl?: string | null;
 };
 
 /** Everything the Series page needs in one payload: the shape a future `/series/:id` API returns (3.1-A). */
