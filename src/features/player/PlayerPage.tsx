@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LockIcon } from '@/components/icons/LockIcon';
@@ -36,6 +37,8 @@ export type PlayerPageProps = {
   onComingSoon: (message: string) => void;
   onLike: () => void;
   onEpisodes: () => void;
+  /** The rail's Episodes button on the active page: the Episodes sheet returns focus to it (3.3). */
+  episodesButtonRef: RefObject<View | null>;
   onShare: () => void;
   onNext: () => void;
   onPrevious: () => void;
@@ -91,7 +94,13 @@ export function PlayerPage(props: PlayerPageProps) {
           }}
           overlay={
             isActive ? (
-              <ActionRail series={series} tone="overlay" onEpisodes={props.onEpisodes} onShare={props.onShare} />
+              <ActionRail
+                series={series}
+                tone="overlay"
+                onEpisodes={props.onEpisodes}
+                onShare={props.onShare}
+                episodesRef={props.episodesButtonRef}
+              />
             ) : null
           }
         />

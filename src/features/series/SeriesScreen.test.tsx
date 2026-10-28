@@ -345,6 +345,9 @@ describe('SeriesScreen — desktop (page 8)', () => {
     await renderSeries({ id: RETURNING }, DESKTOP);
     await loaded();
     expect(key('Episode 12, now playing')).toBeSelected();
+    // Same key look as the Player's Episodes sheet (3.3): filled current, lock on locked keys.
+    expect(within(key('Episode 13, locked')).getByTestId('episode-key-lock')).toBeTruthy();
+    expect(within(key('Episode 12, now playing')).queryByTestId('episode-key-lock')).toBeNull();
     await fireEvent.press(key('Episode 5'));
     expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '5' });
 

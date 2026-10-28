@@ -1,8 +1,8 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { FlatList } from 'react-native';
+import { AccessibilityInfo, FlatList } from 'react-native';
 
-import { PHONE_PLAYER_COPY, PLAYER_MENU_COPY, UNLOCK_COPY } from '@/constants/player';
+import { EPISODES_SHEET_COPY, PHONE_PLAYER_COPY, PLAYER_MENU_COPY, SHEET_COPY, UNLOCK_COPY } from '@/constants/player';
 import { ROUTES, seriesEpisodeHref, seriesHref } from '@/constants/routes';
 import { PLAYER_COPY, SERIES_COPY } from '@/constants/series';
 import { shareSeries } from '@/features/for-you/share-series';
@@ -166,15 +166,13 @@ describe('PlayerScreen — layout (wireframe 3.2)', () => {
     expect(screen.getByTestId('player-caption')).toHaveProp('aria-label', 'Episode 12 of 60. Next: episode 13, locked');
   });
 
-  it('CC / Auto / Episodes / ⋯ items show their coming-soon messages; Share copies the link', async () => {
+  it('CC / Auto / ⋯ items show their coming-soon messages; Share copies the link', async () => {
     await renderPlayer({ id: BRIDE, ep: '3' });
     await heading(3);
     await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.captionsLabel }));
     expect(liveRegion()).toHaveTextContent(SERIES_COPY.captionsSoon);
     await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.qualityLabel }));
     expect(liveRegion()).toHaveTextContent(SERIES_COPY.qualitySoon);
-    await fireEvent.press(screen.getByRole('button', { name: `Episodes of ${BRIDE_TITLE}` }));
-    expect(liveRegion()).toHaveTextContent(PHONE_PLAYER_COPY.episodesSoon);
     await fireEvent.press(screen.getByRole('button', { name: `Share ${BRIDE_TITLE}` }));
     await waitFor(() => expect(liveRegion()).toHaveTextContent(SERIES_COPY.linkCopied));
 
@@ -504,5 +502,188 @@ describe('PlayerScreen — accessibility', () => {
     });
     expect(scrollTo).toHaveBeenLastCalledWith({ offset: 4 * PAGE, animated: true });
     scrollTo.mockRestore();
+  });
+});
+
+describe('PlayerScreen — Episodes sheet (3.3)', () => {
+  const openSheet = async () => {
+    await fireEvent.press(screen.getByRole('button', { name: `Episodes of ${BRIDE_TITLE}` }));
+    return screen.getByTestId('episodes-sheet');
+  };
+  const sheetKey = (name: string) => within(screen.getByTestId('episodes-sheet')).getByRole('button', { name });
+  /** Props of every element focus was moved to, in order. */
+  const focusTargets = () =>
+    jest
+      .mocked(AccessibilityInfo.sendAccessibilityEvent)
+      .mock.calls.map(([node]) => (node as unknown as { props?: { testID?: string; role?: string } } | null)?.props);
+
+  beforeEach(() => {
+    jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => undefined);
+  });
+  afterEach(() => jest.mocked(AccessibilityInfo.sendAccessibilityEvent).mockRestore());
+
+  it('the rail’s Episodes opens it: named dialog, focus on its heading, video paused, one live region', async () => {
+    await renderPlayer({ id: BRIDE, ep: '12' });
+    await heading(12);
+    const twelve = activePlayer();
+    const sheet = await openSheet();
+
+    expect(sheet).toHaveProp('aria-label', EPISODES_SHEET_COPY.heading);
+    expect(within(sheet).getByRole('heading', { name: 'Episodes' })).toBeTruthy();
+    expect(screen.getByTestId('episodes-subtitle')).toHaveTextContent(`${BRIDE_TITLE} · 60 episodes · Completed`);
+    await waitFor(() => expect(focusTargets().at(-1)).toMatchObject({ role: 'heading' }));
+    expect(twelve.pause).toHaveBeenCalled();
+    // The page's live region goes quiet; only the sheet's speaks (3.2-O).
+    expect(screen.getAllByTestId('toast-live-region')).toHaveLength(1);
+    expect(screen.queryByTestId('unlock-sheet')).toBeNull();
+  });
+
+  it('current key filled and selected; locked keys show the lock and are named "locked"; range 1–30', async () => {
+    await renderPlayer({ id: BRIDE, ep: '12' });
+    await heading(12);
+    await openSheet();
+    expect(sheetKey('Episode 12, now playing')).toBeSelected();
+    expect(within(sheetKey('Episode 13, locked')).getByTestId('episode-key-lock')).toBeTruthy();
+    expect(within(sheetKey('Episode 7')).queryByTestId('episode-key-lock')).toBeNull();
+    expect(within(screen.getByTestId('episodes-sheet')).getByRole('radio', { name: '1–30' })).toBeChecked();
+  });
+
+  it('a locked key only shows the toast: no Unlock sheet, no navigation, nothing unlocks', async () => {
+    await renderPlayer({ id: BRIDE, ep: '12' });
+    await heading(12);
+    await openSheet();
+    await fireEvent.press(sheetKey('Episode 13, locked'));
+
+    expect(liveRegion()).toHaveTextContent(SERIES_COPY.subscriptionSoon);
+    expect(screen.getByTestId('episodes-sheet')).toBeTruthy();
+    expect(screen.queryByTestId('unlock-sheet')).toBeNull();
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: PLAYER_COPY.title(BRIDE_TITLE, 12) })).toBeTruthy();
+    expect(sheetKey('Episode 13, locked')).toBeTruthy();
+    expect(useWatchProgressStore.getState().records[BRIDE]).toBeUndefined();
+    const detail = await realFetch({ seriesId: BRIDE });
+    expect(detail.episodes[12].isLocked).toBe(true);
+  });
+
+  it('Auto-unlock: the toast, and the box stays unchecked', async () => {
+    await renderPlayer({ id: BRIDE, ep: '12' });
+    await heading(12);
+    await openSheet();
+    const box = screen.getByRole('checkbox', { name: EPISODES_SHEET_COPY.autoUnlock });
+    expect(box).not.toBeChecked();
+    await fireEvent.press(box);
+    expect(liveRegion()).toHaveTextContent(SERIES_COPY.subscriptionSoon);
+    expect(screen.getByRole('checkbox', { name: EPISODES_SHEET_COPY.autoUnlock })).not.toBeChecked();
+    expect(screen.getByTestId('episodes-sheet')).toBeTruthy();
+  });
+
+  it('an open key closes the sheet and jumps like a swipe: URL, h1, announcement, from 0, saves the old one', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    const three = activePlayer();
+    three.duration = 60;
+    await act(async () => three.emit('timeUpdate', { currentTime: 20 }));
+    await openSheet();
+    await fireEvent.press(sheetKey('Episode 4'));
+
+    expect(screen.queryByTestId('episodes-sheet')).toBeNull();
+    expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '4' });
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(await heading(4)).toBeTruthy();
+    expect(liveRegion()).toHaveTextContent('Episode 4 of 60');
+    await waitFor(() =>
+      expect(useWatchProgressStore.getState().records[BRIDE]).toMatchObject({ episodeNumber: 3, positionSeconds: 20 }),
+    );
+    await settle();
+
+    // The pager lands on EP 4. (Jest's list only draws pages near the start, so longer jumps are
+    // checked in the browser; the pager itself is 3.2's.)
+    await swipeTo(4);
+    expect(activePlayer().source).toBe(episodeVideoUrl(BRIDE, 4));
+    expect(activePlayer().play).toHaveBeenCalled();
+    // From 0: any seek it made is to the start.
+    expect(activePlayer().seeks.every((second) => second === 0)).toBe(true);
+    // Focus goes back to the rail's Episodes button on the new page.
+    await waitFor(() => expect(focusTargets().at(-1)).toMatchObject({ testID: 'episodes-button' }));
+  });
+
+  it('the saved episode starts at its saved second (3.2 progress rules)', async () => {
+    useWatchProgressStore.getState().save({ seriesId: BRIDE, episodeNumber: 4, positionSeconds: 30, durationSeconds: 60 });
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await openSheet();
+    await fireEvent.press(sheetKey('Episode 4'));
+    expect(await heading(4)).toBeTruthy();
+    await swipeTo(4);
+    const four = activePlayer();
+    four.duration = 60;
+    await act(async () => four.emit('statusChange', { status: 'readyToPlay' }));
+    expect(four.seeks.at(-1)).toBe(30);
+  });
+
+  it('the current key just closes: no navigation, playback carries on', async () => {
+    await renderPlayer({ id: BRIDE, ep: '12' });
+    await heading(12);
+    const twelve = activePlayer();
+    await openSheet();
+    twelve.play.mockClear();
+    await fireEvent.press(sheetKey('Episode 12, now playing'));
+
+    expect(screen.queryByTestId('episodes-sheet')).toBeNull();
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+    expect(activePlayer()).toBe(twelve);
+    expect(twelve.play).toHaveBeenCalled();
+  });
+
+  it('stays paused on close when it was paused before opening (3.3-A)', async () => {
+    await renderPlayer({ id: BRIDE, ep: '12' });
+    await heading(12);
+    const twelve = activePlayer();
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.pause }));
+    await openSheet();
+    twelve.play.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: SHEET_COPY.close }));
+    expect(twelve.play).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['×', () => fireEvent.press(screen.getByRole('button', { name: SHEET_COPY.close }))],
+    ['the backdrop', () => fireEvent.press(screen.getByTestId('episodes-backdrop', { includeHiddenElements: true }))],
+    ['Escape / Android back', () => fireEvent(screen.getByTestId('episodes-modal'), 'requestClose')],
+  ])('%s closes it and focus returns to the rail’s Episodes button', async (_, close) => {
+    await renderPlayer({ id: BRIDE, ep: '12' });
+    await heading(12);
+    await openSheet();
+    await close();
+    expect(screen.queryByTestId('episodes-sheet')).toBeNull();
+    await waitFor(() => expect(focusTargets().at(-1)).toMatchObject({ testID: 'episodes-button' }));
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+  });
+
+  it('default range: the chip that holds the current episode', async () => {
+    useWatchProgressStore.getState().save({ seriesId: BRIDE, episodeNumber: 35, positionSeconds: 0, durationSeconds: 60 });
+    await renderPlayer({ id: BRIDE, ep: '35' });
+    await heading(35);
+    const sheet = await openSheet();
+    expect(within(sheet).getByRole('radio', { name: '31–60' })).toBeChecked();
+    expect(sheetKey('Episode 35, now playing')).toBeSelected();
+    await fireEvent.press(within(sheet).getByRole('radio', { name: '1–30' }));
+    expect(sheetKey('Episode 1')).toBeTruthy();
+  });
+
+  it('Reduce Motion: no slide', async () => {
+    jest.mocked(useReducedMotion).mockReturnValue(true);
+    await renderPlayer({ id: BRIDE, ep: '12' });
+    await heading(12);
+    await openSheet();
+    expect(screen.getByTestId('episodes-modal')).toHaveProp('animationType', 'none');
+  });
+
+  it('3.2 unchanged: an episode ending before a locked one opens the Unlock sheet, not this one', async () => {
+    await renderPlayer({ id: BRIDE, ep: '12' });
+    await heading(12);
+    await endEpisode(activePlayer());
+    expect(screen.getByTestId('unlock-sheet')).toBeTruthy();
+    expect(screen.queryByTestId('episodes-sheet')).toBeNull();
   });
 });

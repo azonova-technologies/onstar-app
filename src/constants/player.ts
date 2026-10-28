@@ -26,7 +26,6 @@ export const PHONE_PLAYER_COPY = {
   lockedTileBody: 'Unlock this episode to keep watching.',
   unlockButton: 'Unlock',
   unlockButtonLabel: (episode: number) => `Unlock episode ${episode}`,
-  episodesSoon: 'Episodes list is coming soon',
 } as const;
 
 export const PLAYER_MENU_COPY = {
@@ -43,7 +42,20 @@ export const UNLOCK_COPY = {
   close: 'Close',
   /** The dialog is named by its heading (3.2 §1.3). */
   dialogLabel: (episode: number) => `EP ${episode} is locked`,
-  sheetHandle: 'Swipe down to close',
+} as const;
+
+/** The shared `BottomSheet` shell (3.3): Unlock and Episodes sheets. */
+export const SHEET_COPY = {
+  close: 'Close',
+  handle: 'Swipe down to close',
+} as const;
+
+/** Episodes sheet (wireframe 3.3). */
+export const EPISODES_SHEET_COPY = {
+  heading: 'Episodes',
+  /** "[Series title] · 60 episodes · Completed" / "Monsoon Hearts · 20 of 50 released · Ongoing" (3.3-D). */
+  released: (released: number, total: number) => `${released} of ${total} released`,
+  autoUnlock: 'Auto-unlock next episodes with coins',
 } as const;
 
 export const PLAYER_TIMING = {
@@ -60,5 +72,10 @@ export const PLAYER_LAYOUT = {
   sheetHandleWidth: 40,
   sheetHandleHeight: 4,
   dialogMaxWidth: 440,
+  /** Episodes sheet: tallest share of the screen; the keys scroll inside it beyond that (3.3). */
+  episodesSheetMaxHeight: '85%',
+  /** Episodes sheet side padding: 375 − 2 × 16 = 343 px → 6 keys of 50 px with 8 px gaps. */
+  episodesSheetPadding: 16,
+  checkboxSize: 24,
   menuWidth: 240,
 } as const;

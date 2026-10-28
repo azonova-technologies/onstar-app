@@ -37,3 +37,11 @@ export function nextLine(series: Pick<Series, 'episodeCount' | 'status'>, episod
     label: `${spokenPosition}. ${spokenTail}`,
   };
 }
+
+/**
+ * Web shortcuts (Space, ← / →, ↑ / ↓) on the phone Player: only while the screen is visible and no
+ * sheet (Unlock, Episodes) is open over it (3.2, 3.3).
+ */
+export function playerShortcutsOn({ isWeb, isVisible, modalOpen }: { isWeb: boolean; isVisible: boolean; modalOpen: boolean }): boolean {
+  return isWeb && isVisible && !modalOpen;
+}

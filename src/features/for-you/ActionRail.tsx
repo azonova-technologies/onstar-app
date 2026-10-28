@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BookmarkIcon } from '@/components/icons/BookmarkIcon';
@@ -20,6 +20,8 @@ type ActionRailProps = {
   tone: 'overlay' | 'page';
   onEpisodes: () => void;
   onShare: () => void;
+  /** The Episodes button, so a sheet it opens can give focus back to it (3.3). */
+  episodesRef?: RefObject<View | null>;
 };
 
 type RailButtonProps = {
@@ -32,11 +34,24 @@ type RailButtonProps = {
   pressed?: boolean;
   comingSoon?: boolean;
   testID?: string;
+  buttonRef?: RefObject<View | null>;
 };
 
-function RailButton({ icon, caption, accessibilityLabel, color, tone, onPress, pressed, comingSoon, testID }: RailButtonProps) {
+function RailButton({
+  icon,
+  caption,
+  accessibilityLabel,
+  color,
+  tone,
+  onPress,
+  pressed,
+  comingSoon,
+  testID,
+  buttonRef,
+}: RailButtonProps) {
   return (
     <Pressable
+      ref={buttonRef}
       role="button"
       aria-label={accessibilityLabel}
       aria-pressed={pressed}
@@ -57,7 +72,7 @@ function RailButton({ icon, caption, accessibilityLabel, color, tone, onPress, p
 }
 
 /** Wireframe 2.2 right-hand rail: heart + count, Save, Episodes, Share. */
-export function ActionRail({ series, tone, onEpisodes, onShare }: ActionRailProps) {
+export function ActionRail({ series, tone, onEpisodes, onShare, episodesRef }: ActionRailProps) {
   const theme = useTheme();
   const like = useSeriesLike(series);
   // Shared with the Series page bookmark / My List (3.1-N).
@@ -96,6 +111,8 @@ export function ActionRail({ series, tone, onEpisodes, onShare }: ActionRailProp
         caption={FOR_YOU_COPY.episodes}
         accessibilityLabel={FOR_YOU_COPY.episodesLabel(series.title)}
         onPress={onEpisodes}
+        testID="episodes-button"
+        buttonRef={episodesRef}
       />
       <RailButton
         tone={tone}
