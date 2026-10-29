@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 
 import { SPLASH_TIMING } from '@/constants/splash';
 import { useOpenSearchShortcut } from '@/features/search/use-search-shortcuts';
+import { useSettingsSync } from '@/features/settings/use-settings-sync';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { createQueryClient } from '@/lib/query-client';
@@ -33,9 +34,16 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <SettingsSync />
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
         <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? 'none' : 'fade' }} />
       </ThemeProvider>
     </QueryClientProvider>
   );
+}
+
+/** Copies the profile's settings into the device store whenever they're read (6.2-A). Draws nothing. */
+function SettingsSync() {
+  useSettingsSync();
+  return null;
 }

@@ -7,6 +7,11 @@ import { SPLASH_COPY, SPLASH_TIMING } from '@/constants/splash';
 import { STORAGE_FLAG_TRUE, STORAGE_KEYS } from '@/constants/storage-keys';
 import { SplashScreen } from '@/features/splash/SplashScreen';
 
+// The launch route reads the stored session (6.2-M); here a guest session is stored.
+jest.mock('@/lib/supabase', () => ({
+  supabase: { auth: { getSession: jest.fn(async () => ({ data: { session: { user: { id: 'u1' } } }, error: null })) } },
+}));
+
 const mockReplace = jest.fn();
 
 jest.mock('expo-router', () => ({

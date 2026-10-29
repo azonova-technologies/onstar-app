@@ -7,17 +7,23 @@ import { SIGN_IN_COPY } from '@/constants/sign-in';
 import { continueAsGuest, signInWithGoogle } from '@/features/sign-in/auth-actions';
 import type { SignInActions, SignInOrigin } from '@/types/auth';
 
+/** Where Sign in opened from Profile or Settings returns to when there's nothing to go back to. */
+export function signInReturnRoute(origin: SignInOrigin) {
+  return origin === 'settings' ? ROUTES.settings : ROUTES.profile;
+}
+
 export function useSignInActions(origin: SignInOrigin = 'launch'): SignInActions {
   const router = useRouter();
   // Mutation state only updates on the next render; this blocks a double-tap inside one frame.
   const isStartingRef = useRef(false);
 
   // Replace, not push: once signed in, back must not return to Sign in.
-  // From Profile (6.1-J) the viewer already picked (or skipped) their tastes: straight back to Profile.
+  // From Profile (6.1-J) or Settings (6.2-J) the viewer already picked (or skipped) their tastes:
+  // straight back to where they came from.
   const finishSignIn = () => {
     if (origin === 'launch') router.replace(ROUTES.tastePicker);
     else if (router.canGoBack()) router.back();
-    else router.replace(ROUTES.profile);
+    else router.replace(signInReturnRoute(origin));
   };
   const release = () => {
     isStartingRef.current = false;

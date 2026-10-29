@@ -14,13 +14,23 @@ type PlayerTopBarProps = {
   topInset: number;
   onBack: () => void;
   onGoToSeries: () => void;
+  /** "Autoplay settings" opens Settings (6.2-C). */
+  onOpenSettings: () => void;
   onComingSoon: (message: string) => void;
   /** The ⋯ menu opened or closed (holds the Up next countdown, 3.5-F). */
   onMenuOpenChange?: (open: boolean) => void;
 };
 
 /** Wireframe 3.2 top bar: ‹ Back, `[Series title] · EP 12` (level 1), ⋯ menu. */
-export function PlayerTopBar({ title, topInset, onBack, onGoToSeries, onComingSoon, onMenuOpenChange }: PlayerTopBarProps) {
+export function PlayerTopBar({
+  title,
+  topInset,
+  onBack,
+  onGoToSeries,
+  onOpenSettings,
+  onComingSoon,
+  onMenuOpenChange,
+}: PlayerTopBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const onMenuChange = useRef(onMenuOpenChange);
   useEffect(() => {
@@ -67,10 +77,7 @@ export function PlayerTopBar({ title, topInset, onBack, onGoToSeries, onComingSo
           aria-label={PLAYER_MENU_COPY.label}
           style={[styles.menu, { top: topInset + Spacing.one + SERIES_LAYOUT.minTouchTarget }]}>
           <MenuItem label={PLAYER_MENU_COPY.goToSeries} onPress={pick(onGoToSeries)} />
-          <MenuItem
-            label={PLAYER_MENU_COPY.autoplaySettings}
-            onPress={pick(() => onComingSoon(PLAYER_MENU_COPY.autoplaySoon))}
-          />
+          <MenuItem label={PLAYER_MENU_COPY.autoplaySettings} onPress={pick(onOpenSettings)} />
           <MenuItem label={PLAYER_MENU_COPY.report} onPress={pick(() => onComingSoon(PLAYER_MENU_COPY.reportSoon))} />
           <MenuItem label={PLAYER_MENU_COPY.close} onPress={close} />
         </View>

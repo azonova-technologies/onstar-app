@@ -20,6 +20,7 @@ import { useTapGesture } from '@/features/for-you/use-tap-gesture';
 import { clampSeek, formatTime, fractionAt, nextSpeed } from '@/features/player/player-controls';
 import { usePlayerKeyboard } from '@/features/player/use-player-keyboard';
 import { resumePosition } from '@/features/progress/watch-progress-rules';
+import { useEffectiveQuality } from '@/features/settings/use-effective-quality';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import { videoBaseUrl } from '@/lib/video-source';
 import type { PlaybackSpeed, PlayerKeyAction } from '@/types/series';
@@ -211,6 +212,8 @@ function PlayerSurface({
   setSpeed,
   onRetry,
 }: PlayerSurfaceProps) {
+  // The chip shows Settings' quality after Data saver's cap (6.2-D); choosing in the Player is later.
+  const quality = useEffectiveQuality();
   const isBackground = variant === 'background';
   const isStage = variant === 'stage';
   const viewRef = useRef<VideoViewHandle | null>(null);
@@ -484,10 +487,11 @@ function PlayerSurface({
                   <Text style={styles.controlText}>{PLAYER_COPY.captions}</Text>
                 </ControlButton>
                 <ControlButton
-                  label={PLAYER_COPY.qualityLabel}
+                  testID="player-quality"
+                  label={quality.quality === 'auto' ? PLAYER_COPY.qualityLabel : PLAYER_COPY.qualityValueLabel(quality.label)}
                   outlined
                   onPress={() => onComingSoon?.(SERIES_COPY.qualitySoon)}>
-                  <Text style={styles.controlText}>{PLAYER_COPY.quality}</Text>
+                  <Text style={styles.controlText}>{quality.label}</Text>
                 </ControlButton>
                 {isStage ? null : (
                   <ControlButton

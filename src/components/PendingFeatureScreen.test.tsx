@@ -5,7 +5,7 @@ import { PENDING_FEATURE_COPY_BACK } from '@/constants/pending-features';
 import { ROUTES } from '@/constants/routes';
 import EditProfileRoute from '../app/edit-profile';
 import FeedbackRoute from '../app/feedback';
-import SettingsRoute from '../app/settings';
+import DeleteAccountRoute from '../app/delete-account';
 
 const mockRouter = { canGoBack: jest.fn(), back: jest.fn(), replace: jest.fn() };
 
@@ -51,7 +51,6 @@ describe('PendingFeatureScreen', () => {
   });
 
   it.each([
-    ['Settings', SettingsRoute],
     ['Edit profile', EditProfileRoute],
     ['Feedback', FeedbackRoute],
   ])('the %s stub opened from Profile has a heading and goes back to Profile', async (title, Route) => {
@@ -61,5 +60,15 @@ describe('PendingFeatureScreen', () => {
     expect(screen.getByRole('heading', { name: title })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: PENDING_FEATURE_COPY_BACK }));
     expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.profile);
+  });
+
+  // Settings itself is built (6.2); its Delete account row opens this stub until 6.5.
+  it('the Delete account stub opened from Settings has a heading and goes back to Settings (6.2-K)', async () => {
+    mockRouter.canGoBack.mockReturnValue(false);
+    await render(<DeleteAccountRoute />);
+
+    expect(screen.getByRole('heading', { name: 'Delete account' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: PENDING_FEATURE_COPY_BACK }));
+    expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.settings);
   });
 });

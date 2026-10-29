@@ -8,6 +8,7 @@ import { ROUTES } from '@/constants/routes';
 import { SIGN_IN_COPY } from '@/constants/sign-in';
 import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useAuthStore } from '@/store/auth';
 import type { LegalPageContent } from '@/types/legal';
 
 type LegalScreenProps = {
@@ -19,8 +20,12 @@ export function LegalScreen({ page }: LegalScreenProps) {
   const theme = useTheme();
   const router = useRouter();
 
-  // Opened directly by URL on web → nothing to go back to; Sign in is where these are linked from.
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace(ROUTES.signIn));
+  const hasSession = useAuthStore((state) => state.session !== null);
+
+  // Opened directly by URL on web → nothing to go back to: Settings' legal links when signed in
+  // (6.2-I), else Sign in, where these are linked from (1.3).
+  const goBack = () =>
+    router.canGoBack() ? router.back() : router.replace(hasSession ? ROUTES.legal : ROUTES.signIn);
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>

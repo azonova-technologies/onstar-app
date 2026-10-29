@@ -237,6 +237,7 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
         topInset={insets.top}
         onBack={() => nav.backToSeries(series.id)}
         onGoToSeries={() => nav.openSeries(series.id)}
+        onOpenSettings={nav.openSettings}
         onComingSoon={toast.show}
         onMenuOpenChange={setMenuOpen}
       />

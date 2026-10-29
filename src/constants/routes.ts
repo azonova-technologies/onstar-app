@@ -19,8 +19,13 @@ export const ROUTES = {
   contact: '/contact',
   /** Notifications (5.3), opened from the bell on Profile. */
   notifications: '/notifications',
-  /** Stubs opened from Profile (6.1-D) until 6.2 Settings, 6.3 Edit profile and 6.4 Feedback fill them in. */
+  /** Settings (6.2), opened from Profile's Settings icon and the Player's ⋯ menu. */
   settings: '/settings',
+  /** Settings' ABOUT row: Terms, Privacy Policy and Refund policy (6.2-I). */
+  legal: '/legal',
+  /** Stub until 6.5 Delete account (6.2-K). */
+  deleteAccount: '/delete-account',
+  /** Stubs opened from Profile (6.1-D) until 6.3 Edit profile and 6.4 Feedback fill them in. */
   editProfile: '/edit-profile',
   feedback: '/feedback',
 } as const;
@@ -28,9 +33,18 @@ export const ROUTES = {
 /** Sign in opened from Profile's guest card: returns to Profile and hides Skip (6.1-J). */
 export const SIGN_IN_FROM_PROFILE = 'profile';
 export const signInFromProfileHref = { pathname: '/sign-in', params: { from: SIGN_IN_FROM_PROFILE } } as const;
+/** Sign in opened from Settings' guest Sign in row: returns to Settings and hides Skip (6.2-J). */
+export const SIGN_IN_FROM_SETTINGS = 'settings';
+export const signInFromSettingsHref = { pathname: '/sign-in', params: { from: SIGN_IN_FROM_SETTINGS } } as const;
 /** Taste picker in edit mode, from Profile's Language row (6.1-C). */
 export const TASTE_PICKER_EDIT = 'edit';
 export const tastePickerEditHref = { pathname: '/taste-picker', params: { mode: TASTE_PICKER_EDIT } } as const;
+/** Languages only, from Settings' Content languages row (6.2-H). */
+export const TASTE_PICKER_LANGUAGES = 'languages';
+export const languagesEditHref = {
+  pathname: '/taste-picker',
+  params: { mode: TASTE_PICKER_EDIT, section: TASTE_PICKER_LANGUAGES },
+} as const;
 
 /** Dynamic routes, as typed-route objects: `router.push(seriesHref(id))`. */
 export const seriesHref = (id: string) => ({ pathname: '/series/[id]', params: { id } }) as const;

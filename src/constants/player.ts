@@ -1,10 +1,5 @@
 /** Phone Player (3.2), Unlock sheet and the overflow menu. Shared player copy stays in `series.ts` (`PLAYER_COPY`). */
 
-export const PLAYER_DEFAULTS = {
-  /** "Autoplay next episode" until Settings 6.2 exists (3.2-H). */
-  autoplayNext: true,
-} as const;
-
 export const PHONE_PLAYER_COPY = {
   /** "EP 12 / 60 · Next: EP 13 (locked)" — wireframe 3.2. */
   position: (episode: number, total: number) => `EP ${episode} / ${total}`,
@@ -32,7 +27,6 @@ export const PLAYER_MENU_COPY = {
   label: 'Player options',
   goToSeries: 'Go to series page',
   autoplaySettings: 'Autoplay settings',
-  autoplaySoon: 'Autoplay settings are coming soon',
   report: 'Report a problem',
   reportSoon: 'Reporting a problem is coming soon',
   close: 'Close menu',

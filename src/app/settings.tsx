@@ -1,8 +1,6 @@
-import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
-import { PENDING_FEATURE_COPY } from '@/constants/pending-features';
-import { ROUTES } from '@/constants/routes';
+import { SettingsScreen } from '@/features/settings/SettingsScreen';
 
-/** Stub opened from Profile (6.1-D); its feature fills it in later. */
+/** Settings (6.2), opened from Profile's Settings icon and the Player's ⋯ menu. */
 export default function SettingsRoute() {
-  return <PendingFeatureScreen {...PENDING_FEATURE_COPY.settings} showBack backFallback={ROUTES.profile} />;
+  return <SettingsScreen />;
 }

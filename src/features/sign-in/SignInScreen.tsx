@@ -9,7 +9,7 @@ import { SIGN_IN_COPY, SIGN_IN_LAYOUT } from '@/constants/sign-in';
 import { Fonts, Spacing } from '@/constants/theme';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { LegalFooter } from '@/features/sign-in/LegalFooter';
-import { useSignInActions } from '@/features/sign-in/use-sign-in-actions';
+import { signInReturnRoute, useSignInActions } from '@/features/sign-in/use-sign-in-actions';
 import { useTheme } from '@/hooks/use-theme';
 import type { SignInOrigin } from '@/types/auth';
 
@@ -17,7 +17,7 @@ type SignInScreenProps = {
   /**
    * `launch` (1.3): Google or guest (Skip), both continue to the Taste picker.
    * `profile` (6.1-J): opened by a guest from Profile, so Skip is hidden (they already are a guest)
-   * and success or Back returns to Profile.
+   * and success or Back returns to Profile. `settings` (6.2-J): the same, back to Settings.
    */
   origin?: SignInOrigin;
 };
@@ -27,7 +27,8 @@ export function SignInScreen({ origin = 'launch' }: SignInScreenProps) {
   const theme = useTheme();
   const router = useRouter();
   const actions = useSignInActions(origin);
-  const fromProfile = origin === 'profile';
+  // Opened by a guest from Profile or Settings: no Skip, and Back returns there.
+  const fromAccount = origin !== 'launch';
   const { errorMessage } = actions;
 
   // iOS has no live regions, so VoiceOver needs an explicit announcement.
@@ -35,9 +36,9 @@ export function SignInScreen({ origin = 'launch' }: SignInScreenProps) {
     if (errorMessage && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(errorMessage);
   }, [errorMessage]);
 
-  // Deep-linked straight to /sign-in (e.g. web refresh) has no history; fall back to the slides (or Profile).
+  // Deep-linked straight to /sign-in (e.g. web refresh) has no history; fall back to the slides (or Profile / Settings).
   const goBack = () =>
-    router.canGoBack() ? router.back() : router.replace(fromProfile ? ROUTES.profile : ROUTES.onboarding);
+    router.canGoBack() ? router.back() : router.replace(fromAccount ? signInReturnRoute(origin) : ROUTES.onboarding);
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
@@ -45,7 +46,7 @@ export function SignInScreen({ origin = 'launch' }: SignInScreenProps) {
         <View style={styles.header}>
           <BackButton label={SIGN_IN_COPY.back} onPress={goBack} />
           {/* A guest already has an account; Skip would make a second one. */}
-          {fromProfile ? null : (
+          {fromAccount ? null : (
             <OnboardingButton
               label={actions.isGuestPending ? SIGN_IN_COPY.continuingAsGuest : SIGN_IN_COPY.skip}
               variant="text"

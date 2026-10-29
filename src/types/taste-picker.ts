@@ -31,8 +31,13 @@ export type SavedTastePreferences = {
 /** `onboarding` (1.5) ends on Home; `edit` (6.1-C, from Profile's Language row) starts from the saved picks and returns. */
 export type TastePickerMode = 'onboarding' | 'edit';
 
+/** `all` (1.5, 6.1-C): genres and languages. `languages` (6.2-H): Settings' Content languages row, languages only. */
+export type TastePickerSection = 'all' | 'languages';
+
 export type TastePickerOptions = {
   mode?: TastePickerMode;
+  /** Edit mode only. */
+  section?: TastePickerSection;
   /** Edit mode's starting picks (the saved ones). */
   initial?: TastePreferences;
 };
@@ -53,6 +58,8 @@ export type TastePickerState = {
   /** Onboarding: Skip → Home. Edit: Back → Profile without saving. */
   skip: () => void;
   isEdit: boolean;
+  /** Languages only (6.2-H): no genres, no minimum. */
+  languagesOnly: boolean;
 };
 
 /** react-native-web passes `onKeyDown` through to the DOM, but React Native's types don't declare it. */

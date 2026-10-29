@@ -140,7 +140,7 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Desktop / tablet web: the same page under the top bar, with `Home › Profile › Notifications` and a list up to 720 px wide.
 - Still to do: push notifications (phase 2), the Settings toggles (6.2), a `notifications` table in Supabase, device and screen-reader checks.
 
-## ✅ 6.1 Profile — built (2026-10-29) · not committed yet
+## ✅ 6.1 Profile — built (2026-10-29) · merged as #14
 - The Profile tab: "Profile" with the notifications bell (red dot while anything is unread) and a Settings icon.
 - Signed in: your Google photo (or your initials), your name and the **email you signed in with** (no phone number), and **Edit**.
 - Guest: a card saying you're watching as a guest, with **Sign in**. Sign in opened from here has no Skip and brings you back to Profile.
@@ -151,6 +151,20 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Desktop / tablet web: the same page under the top bar, with `Home › Profile` and a column up to 720 px wide.
 - Still to do: Log out (6.2), saving your name and photo (6.3), keeping a guest's account when they sign in with Google (`linkIdentity`), device and screen-reader checks.
 
+## ✅ 6.2 Settings — built (2026-10-29) · needs two database migrations run once · not committed yet
+- Settings opens from Profile's Settings icon (and the Player's ⋯ → Autoplay settings): Playback, Notifications, Language, About and Account, with the app version at the bottom.
+- Tick boxes save straight away; there's no Save button. If a change can't be saved, it goes back and a message says so. With no account at all, changes stay on this device.
+- **Autoplay next episode** off: at the end of an episode, Up next waits for you (Play now / Dismiss) instead of counting down.
+- **Video quality** (Auto, 1080p, 720p, 480p) and **Data saver** (keeps videos at 480p on mobile data). The Player's quality button shows the result. Videos don't have different qualities yet, so nothing plays differently until real video hosting.
+- **New episodes** and **Rewards reminders** are saved for push notifications later; the Notifications list doesn't change.
+- **App language** says more languages are coming soon. **Content languages** opens a languages-only picker and shows the same languages as Profile.
+- **Terms · Privacy · Refund policy** opens a page with the three documents.
+- Signed in with Google: **Log out** (asks first, then opens Sign in) and **Delete account** (a placeholder until 6.5). Guests see **Sign in** instead.
+- After logging out, the next app start opens Sign in.
+- Desktop / tablet web: the same page under the top bar, with `Home › Profile › Settings`, a column up to 720 px wide, and pop-up windows in the middle of the screen.
+- Still to do by hand: run `supabase/migrations/20261021000000_profile_taste_preferences.sql`, then `supabase/migrations/20261029000000_profile_settings.sql`, in the Supabase SQL Editor. Until then every change goes back with "Couldn't save…".
+- Still to do: look at one older Series page (Up next) test that sometimes fails when all tests run together; 6.5 Delete account; device and screen-reader checks.
+
 ## ⬜ Next
-- Commit and open the `feat/profile` pull request (waiting for your go-ahead).
-- 6.2 Settings (Log out, languages, notification toggles).
+- Run the two migrations, then commit and open the `feat/settings` pull request (waiting for your go-ahead).
+- 6.3 Edit profile, 6.4 Feedback, 6.5 Delete account.

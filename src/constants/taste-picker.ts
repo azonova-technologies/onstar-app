@@ -45,6 +45,9 @@ export const TASTE_PICKER_COPY = {
   save: 'Save',
   editSaveError: 'We couldn’t save your changes. Please try again.',
   loadingSaved: 'Loading your picks',
+  // Languages only (6.2-H), from Settings' Content languages row.
+  languagesTitle: 'Content languages',
+  languagesSubtitle: 'Pick the languages you watch in. Pick none to see every language.',
 } as const;
 
 export const TASTE_PICKER_LAYOUT = {
