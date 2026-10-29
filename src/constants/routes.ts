@@ -17,6 +17,8 @@ export const ROUTES = {
   help: '/help',
   refundPolicy: '/refund-policy',
   contact: '/contact',
+  /** Notifications (5.3), opened from the bell on Profile. */
+  notifications: '/notifications',
 } as const;
 
 /** Dynamic routes, as typed-route objects: `router.push(seriesHref(id))`. */
