@@ -8,6 +8,8 @@ export const STORAGE_KEYS = {
   recentSearches: 'onstar.recentSearches',
   /** Player (3.2) watch progress, one record per series, on this device until a `watch_progress` table exists. */
   watchProgress: 'onstar.watchProgress',
+  /** Notifications (5.3) and their read state, on this device until a `notifications` table exists. */
+  notifications: 'onstar.notifications',
 } as const;
 
 export const STORAGE_FLAG_TRUE = 'true';

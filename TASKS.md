@@ -119,7 +119,7 @@ Plain-English progress tracker. One entry per feature, newest last.
 - First run shows a sample list so every status can be seen; it's replaced as soon as you save or unsave something.
 - Still to do: saving the list to your account (Supabase), device and screen-reader checks.
 
-## ✅ 5.2 History — built (2026-10-28) · sample data; not committed yet
+## ✅ 5.2 History — built (2026-10-28) · sample data; merged as #12
 - My List's **History** segment lists every series you've watched, newest first, one row each: thumbnail, title, "EP 12 · 2 h ago" (or "Yesterday", "3 days ago", a date, or "Finished") and a bar showing how far through the series you are.
 - Tap a row or its ▶ to carry on where you stopped (like Continue watching). A finished series opens its Series page.
 - **Swipe a row left** to show **Remove**; a long swipe removes it straight away. Screen readers get a "Remove from history" action; on the web a × appears on hover / focus and Delete or Backspace removes the focused row.
@@ -130,5 +130,16 @@ Plain-English progress tracker. One entry per feature, newest last.
 - The sample watch times now count back from when the app opens, so the rows always read "2 h ago", "Yesterday", "3 days ago"…
 - Still to do: `watch_progress` with `hidden_at` in Supabase, device and screen-reader checks, real touch swipes.
 
+## ✅ 5.3 Notifications — built (2026-10-28) · sample data; not committed yet
+- A Notifications page (`/notifications`) with ‹ Back, "Notifications" and **Mark all read**. Each row has a dot while unread, a bold lead ("New episodes", "Series complete", "VIP renews tomorrow"), the details and when it happened ("2 h ago").
+- When a series in My List gets new episodes, a "New episodes — *Title* EP 16–20 are out" row appears. When it's finished after you saved it, a "Series complete" row appears. They stay in the list after you've opened them.
+- First run shows a sample of the three rows from the wireframe so every type can be seen.
+- Tap a row to open it (and mark it read): new episodes open the first new one (a locked one shows the Unlock sheet), Series complete opens the Series page, VIP only says "Subscription feature is coming soon". Opening a series row also clears My List's "New EPs". Back returns to the list.
+- **Mark all read** clears every dot at once. With nothing at all: "No notifications yet" and **Go to Home**.
+- A bell with a dot for unread notifications sits in the Profile placeholder's header for now; the real Profile (6.1) will place the same bell.
+- Desktop / tablet web: the same page under the top bar, with `Home › Profile › Notifications` and a list up to 720 px wide.
+- Still to do: push notifications (phase 2), the Settings toggles (6.2), a `notifications` table in Supabase, device and screen-reader checks.
+
 ## ⬜ Next
-- Commit and open the `feat/history` pull request (waiting for your go-ahead).
+- Commit and open the `feat/notifications` pull request (waiting for your go-ahead).
+- 6.1 Profile (places the notifications bell).
