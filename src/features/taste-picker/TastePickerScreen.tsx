@@ -10,20 +10,22 @@ import { TasteChipGroup } from '@/features/taste-picker/TasteChipGroup';
 import { useTastePicker } from '@/features/taste-picker/use-taste-picker';
 import { useProfilePreferences } from '@/hooks/use-profile-preferences';
 import { useTheme } from '@/hooks/use-theme';
-import type { TastePickerMode, TastePreferences } from '@/types/taste-picker';
+import type { TastePickerMode, TastePickerSection, TastePreferences } from '@/types/taste-picker';
 
 type TastePickerScreenProps = {
   /** `edit` (6.1-C): from Profile's Language row; starts from the saved picks, Back + Save, returns to Profile. */
   mode?: TastePickerMode;
+  /** Edit mode only: `languages` (6.2-H) hides the genres and returns to Settings. */
+  section?: TastePickerSection;
 };
 
 /** Wireframe 1.5 — pick 3+ genres (and languages); saved to the profile, then Home. */
-export function TastePickerScreen({ mode = 'onboarding' }: TastePickerScreenProps) {
-  return mode === 'edit' ? <EditTastePicker /> : <TastePicker />;
+export function TastePickerScreen({ mode = 'onboarding', section = 'all' }: TastePickerScreenProps) {
+  return mode === 'edit' ? <EditTastePicker section={section} /> : <TastePicker />;
 }
 
 /** Waits for the saved picks so the chips start from them (an error starts from the defaults). */
-function EditTastePicker() {
+function EditTastePicker({ section }: { section: TastePickerSection }) {
   const theme = useTheme();
   const saved = useProfilePreferences();
   if (saved.isLoading) {
@@ -33,13 +35,15 @@ function EditTastePicker() {
       </SafeAreaView>
     );
   }
-  return <TastePicker mode="edit" initial={saved.data} />;
+  return <TastePicker mode="edit" section={section} initial={saved.data} />;
 }
 
-function TastePicker({ mode, initial }: { mode?: TastePickerMode; initial?: TastePreferences }) {
+type TastePickerProps = { mode?: TastePickerMode; section?: TastePickerSection; initial?: TastePreferences };
+
+function TastePicker({ mode, section, initial }: TastePickerProps) {
   const theme = useTheme();
-  const picker = useTastePicker({ mode, initial });
-  const { errorMessage, isEdit } = picker;
+  const picker = useTastePicker({ mode, section, initial });
+  const { errorMessage, isEdit, languagesOnly } = picker;
 
   // iOS has no live regions, so VoiceOver needs an explicit announcement.
   useEffect(() => {
@@ -66,23 +70,29 @@ function TastePicker({ mode, initial }: { mode?: TastePickerMode; initial?: Tast
         <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
           <View style={styles.intro}>
             <Text role="heading" aria-level={1} style={[styles.title, { color: theme.text }]}>
-              {TASTE_PICKER_COPY.title}
+              {languagesOnly ? TASTE_PICKER_COPY.languagesTitle : TASTE_PICKER_COPY.title}
             </Text>
-            <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{TASTE_PICKER_COPY.subtitle}</Text>
+            <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+              {languagesOnly ? TASTE_PICKER_COPY.languagesSubtitle : TASTE_PICKER_COPY.subtitle}
+            </Text>
           </View>
 
-          <TasteChipGroup
-            label={TASTE_PICKER_COPY.genresGroupLabel}
-            options={GENRES}
-            selected={picker.selectedGenres}
-            onToggle={picker.toggleGenre}
-            disabled={picker.isLocked}
-          />
+          {languagesOnly ? null : (
+            <TasteChipGroup
+              label={TASTE_PICKER_COPY.genresGroupLabel}
+              options={GENRES}
+              selected={picker.selectedGenres}
+              onToggle={picker.toggleGenre}
+              disabled={picker.isLocked}
+            />
+          )}
 
           <View style={styles.section}>
-            <Text role="heading" aria-level={2} style={[styles.sectionLabel, { color: theme.text }]}>
-              {TASTE_PICKER_COPY.languagesLabel}
-            </Text>
+            {languagesOnly ? null : (
+              <Text role="heading" aria-level={2} style={[styles.sectionLabel, { color: theme.text }]}>
+                {TASTE_PICKER_COPY.languagesLabel}
+              </Text>
+            )}
             <TasteChipGroup
               label={TASTE_PICKER_COPY.languagesLabel}
               options={LANGUAGES}

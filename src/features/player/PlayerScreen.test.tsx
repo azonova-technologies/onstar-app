@@ -17,6 +17,9 @@ import { useLikesStore } from '@/features/for-you/use-series-likes';
 import { PlayerScreen } from '@/features/player/PlayerScreen';
 import { useAutoplayNextSetting } from '@/features/player/use-autoplay-next-setting';
 import { useWatchProgressStore } from '@/features/progress/watch-progress-store';
+import { SETTINGS_DEFAULTS } from '@/constants/settings';
+import { useSettingsStore } from '@/features/settings/settings-store';
+import { mockNetwork, NetworkStateType } from '@/test-support/expo-network-mock';
 import { fetchSeriesDetail, seriesDetailFrom } from '@/features/series/series-detail';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
@@ -143,6 +146,8 @@ beforeEach(() => {
   mockRouter.canGoBack.mockReturnValue(true);
   useLikesStore.setState({ likedIds: {} });
   useWatchProgressStore.setState({ records: {} });
+  useSettingsStore.setState({ values: { ...SETTINGS_DEFAULTS }, saving: {} });
+  mockNetwork.state = { type: NetworkStateType.WIFI };
   resetMockPlayers();
   client = createQueryClient();
   client.setDefaultOptions({ queries: { retry: false, gcTime: Infinity } });
@@ -202,6 +207,29 @@ describe('PlayerScreen — layout (wireframe 3.2)', () => {
     await fireEvent.press(screen.getByRole('button', { name: PHONE_PLAYER_COPY.more }));
     await fireEvent.press(screen.getByRole('menuitem', { name: PLAYER_MENU_COPY.goToSeries }));
     expect(mockRouter.push).toHaveBeenCalledWith(seriesHref(BRIDE));
+  });
+
+  it('⋯ Autoplay settings opens Settings (6.2-C)', async () => {
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    await fireEvent.press(screen.getByRole('button', { name: PHONE_PLAYER_COPY.more }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: PLAYER_MENU_COPY.autoplaySettings }));
+
+    expect(mockRouter.push).toHaveBeenCalledWith(ROUTES.settings);
+  });
+
+  it('the quality chip shows the Settings choice, capped by Data saver on mobile data (6.2-D, E)', async () => {
+    useSettingsStore.setState({ values: { ...SETTINGS_DEFAULTS, videoQuality: '720p' } });
+    await renderPlayer({ id: BRIDE, ep: '3' });
+    await heading(3);
+    expect(screen.getAllByRole('button', { name: PLAYER_COPY.qualityValueLabel('720p') }).length).toBeGreaterThan(0);
+
+    mockNetwork.state = { type: NetworkStateType.CELLULAR };
+    await act(async () => useSettingsStore.setState({ values: { ...SETTINGS_DEFAULTS, dataSaver: true } }));
+    expect(screen.getAllByRole('button', { name: PLAYER_COPY.qualityValueLabel('480p') }).length).toBeGreaterThan(0);
+
+    await act(async () => useSettingsStore.setState({ values: { ...SETTINGS_DEFAULTS } }));
+    expect(screen.getAllByRole('button', { name: PLAYER_COPY.qualityLabel }).length).toBeGreaterThan(0);
   });
 
   it('speed cycles and carries to the next episode', async () => {

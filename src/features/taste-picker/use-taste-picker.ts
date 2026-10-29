@@ -10,7 +10,7 @@ import {
   SAVE_ERROR_REDIRECT_DELAY_MS,
   TASTE_PICKER_COPY,
 } from '@/constants/taste-picker';
-import { useSavePreferences } from '@/features/taste-picker/use-save-preferences';
+import { useSaveLanguages, useSavePreferences } from '@/features/taste-picker/use-save-preferences';
 import type { GenreId, LanguageId, TasteOption, TastePickerOptions, TastePickerState } from '@/types/taste-picker';
 
 export function toggleSelection<Id extends string>(selected: readonly Id[], id: Id): Id[] {
@@ -26,10 +26,13 @@ export function inCatalogueOrder<Id extends string>(options: readonly TasteOptio
   return options.filter((option) => selected.includes(option.id)).map((option) => option.id);
 }
 
-export function useTastePicker({ mode = 'onboarding', initial }: TastePickerOptions = {}): TastePickerState {
+export function useTastePicker({ mode = 'onboarding', section = 'all', initial }: TastePickerOptions = {}): TastePickerState {
   const router = useRouter();
-  const save = useSavePreferences();
   const isEdit = mode === 'edit';
+  const languagesOnly = isEdit && section === 'languages';
+  const savePicks = useSavePreferences();
+  const saveLanguages = useSaveLanguages();
+  const save = languagesOnly ? saveLanguages : savePicks;
   const [selectedGenres, setSelectedGenres] = useState<readonly GenreId[]>(initial?.genres ?? []);
   const [selectedLanguages, setSelectedLanguages] = useState<readonly LanguageId[]>(
     initial?.languages ?? DEFAULT_LANGUAGE_IDS,
@@ -39,10 +42,10 @@ export function useTastePicker({ mode = 'onboarding', initial }: TastePickerOpti
 
   // Replace, not push: Back from Home must not reopen the picker.
   const goHome = useCallback(() => router.replace(ROUTES.home), [router]);
-  // Edit mode: back to Profile (or Profile when opened by URL with nothing behind).
+  // Edit mode: back to Profile, or Settings for languages only (6.2-H), when opened by URL with nothing behind.
   const goBack = useCallback(
-    () => (router.canGoBack() ? router.back() : router.replace(ROUTES.profile)),
-    [router],
+    () => (router.canGoBack() ? router.back() : router.replace(languagesOnly ? ROUTES.settings : ROUTES.profile)),
+    [router, languagesOnly],
   );
   const leave = isEdit ? goBack : goHome;
 
@@ -56,23 +59,29 @@ export function useTastePicker({ mode = 'onboarding', initial }: TastePickerOpti
   }, [save.isError, isEdit, goHome]);
 
   const isLocked = save.isPending || save.isSuccess || (save.isError && !isEdit);
-  const canContinue = hasMinimumGenres(selectedGenres) && !isLocked;
+  // Languages only: any number, none = "All languages" (6.2-H).
+  const canContinue = (languagesOnly || hasMinimumGenres(selectedGenres)) && !isLocked;
 
   const submit = () => {
     if (!canContinue || hasSubmittedRef.current) return;
     hasSubmittedRef.current = true;
-    save.mutate(
+    const callbacks = {
+      onSuccess: leave,
+      onError: () => {
+        // Edit mode can retry after a failure; onboarding moves on to Home.
+        if (isEdit) hasSubmittedRef.current = false;
+      },
+    };
+    if (languagesOnly) {
+      saveLanguages.mutate(inCatalogueOrder(LANGUAGES, selectedLanguages), callbacks);
+      return;
+    }
+    savePicks.mutate(
       {
         genres: inCatalogueOrder(GENRES, selectedGenres),
         languages: inCatalogueOrder(LANGUAGES, selectedLanguages),
       },
-      {
-        onSuccess: leave,
-        onError: () => {
-          // Edit mode can retry after a failure; onboarding moves on to Home.
-          if (isEdit) hasSubmittedRef.current = false;
-        },
-      },
+      callbacks,
     );
   };
 
@@ -88,5 +97,6 @@ export function useTastePicker({ mode = 'onboarding', initial }: TastePickerOpti
     submit,
     skip: leave,
     isEdit,
+    languagesOnly,
   };
 }

@@ -85,6 +85,8 @@ export const PLAYER_COPY = {
   captionsLabel: 'Captions, coming soon',
   quality: 'Auto',
   qualityLabel: 'Quality, coming soon',
+  /** Settings picked a quality, or Data saver capped it (6.2-D, E): "Quality, 480p, coming soon". */
+  qualityValueLabel: (label: string) => `Quality, ${label}, coming soon`,
   fullscreen: 'Full screen',
   previousEpisode: (episode: number) => `‹ EP ${episode}`,
   previousEpisodeLabel: (episode: number) => `Previous episode, EP ${episode}`,

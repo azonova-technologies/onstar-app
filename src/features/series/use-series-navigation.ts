@@ -17,6 +17,8 @@ export function useSeriesNavigation() {
     // A related poster is a new screen on top, so Back returns to this series.
     openSeries: (seriesId: string) => router.push(seriesHref(seriesId)),
     openPlayer: (seriesId: string, episode: number) => router.push(playerHref(seriesId, episode)),
+    // The Player's ⋯ "Autoplay settings" (6.2-C); Back returns to the episode.
+    openSettings: () => router.push(ROUTES.settings),
     // Desktop now-playing episode: in the URL, no new Back step.
     setEpisode: (episode: number) => router.setParams({ [SERIES_PARAMS.episode]: String(episode) }),
   };

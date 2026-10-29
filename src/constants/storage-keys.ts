@@ -10,6 +10,8 @@ export const STORAGE_KEYS = {
   watchProgress: 'onstar.watchProgress',
   /** Notifications (5.3) and their read state, on this device until a `notifications` table exists. */
   notifications: 'onstar.notifications',
+  /** Settings (6.2): the last saved values, so they apply at once and offline; the profile is the source when signed in. */
+  settings: 'onstar.settings',
 } as const;
 
 export const STORAGE_FLAG_TRUE = 'true';

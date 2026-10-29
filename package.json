@@ -15,6 +15,7 @@
     "expo-glass-effect": "~57.0.4",
     "expo-image": "~57.0.5",
     "expo-linking": "~57.0.13",
+    "expo-network": "~57.0.3",
     "expo-router": "~57.0.28",
     "expo-splash-screen": "~57.0.10",
     "expo-status-bar": "~57.0.1",
@@ -60,7 +61,8 @@
     "preset": "jest-expo",
     "moduleNameMapper": {
       "^@react-native-async-storage/async-storage$": "@react-native-async-storage/async-storage/jest/async-storage-mock",
-      "^expo-video$": "<rootDir>/src/test-support/expo-video-mock.tsx"
+      "^expo-video$": "<rootDir>/src/test-support/expo-video-mock.tsx",
+      "^expo-network$": "<rootDir>/src/test-support/expo-network-mock.ts"
     },
     "testTimeout": 20000
   }
