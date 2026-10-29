@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import type { Ref } from 'react';
+import { Pressable, StyleSheet, Text, type View } from 'react-native';
 
 import { ONBOARDING_INTERACTION, ONBOARDING_LAYOUT } from '@/constants/onboarding';
 import { Fonts, Spacing } from '@/constants/theme';
@@ -12,9 +13,11 @@ type OnboardingButtonProps = {
   disabled?: boolean;
   /** Announces an in-flight action to assistive tech (aria-busy). */
   busy?: boolean;
+  /** Focus target, e.g. Profile's Sign in after Back (6.1-M). */
+  buttonRef?: Ref<View>;
 };
 
-export function OnboardingButton({ label, variant, onPress, disabled = false, busy = false }: OnboardingButtonProps) {
+export function OnboardingButton({ label, variant, onPress, disabled = false, busy = false, buttonRef }: OnboardingButtonProps) {
   const theme = useTheme();
 
   // Primary inverts the theme (dark fill in light mode, light fill in dark mode).
@@ -34,6 +37,7 @@ export function OnboardingButton({ label, variant, onPress, disabled = false, bu
 
   return (
     <Pressable
+      ref={buttonRef}
       role="button"
       onPress={onPress}
       disabled={disabled}

@@ -65,7 +65,8 @@ export type FeedFooterState = 'loading-more' | 'load-more-failed' | 'end';
 
 export type FeedKeyAction = 'next' | 'previous' | 'toggle-play' | 'toggle-mute' | 'like';
 
-export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'failed';
+/** Shared with Profile's Share OnStar (6.1); defined in `types/share`. */
+export type { ShareResult } from '@/types/share';
 
 /** Same props on iOS / Android (expo-video) and web (`<video>` + hls.js). */
 export type FeedVideoProps = {

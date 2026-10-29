@@ -9,6 +9,9 @@ export type AuthState = {
   setSession: (session: Session | null) => void;
 };
 
+/** Where Sign in was opened from: first launch (1.3) or Profile's guest card (6.1-J). */
+export type SignInOrigin = 'launch' | 'profile';
+
 /** A closed or dismissed Google window is not an error — the user just stays on Sign in. */
 export type GoogleSignInOutcome = 'signed-in' | 'cancelled';
 

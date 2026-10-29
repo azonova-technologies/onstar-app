@@ -1,19 +1,45 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackButton } from '@/components/BackButton';
 import { GENRES, LANGUAGES, TASTE_PICKER_COPY, TASTE_PICKER_LAYOUT } from '@/constants/taste-picker';
 import { Fonts, Spacing } from '@/constants/theme';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { TasteChipGroup } from '@/features/taste-picker/TasteChipGroup';
 import { useTastePicker } from '@/features/taste-picker/use-taste-picker';
+import { useProfilePreferences } from '@/hooks/use-profile-preferences';
 import { useTheme } from '@/hooks/use-theme';
+import type { TastePickerMode, TastePreferences } from '@/types/taste-picker';
+
+type TastePickerScreenProps = {
+  /** `edit` (6.1-C): from Profile's Language row; starts from the saved picks, Back + Save, returns to Profile. */
+  mode?: TastePickerMode;
+};
 
 /** Wireframe 1.5 — pick 3+ genres (and languages); saved to the profile, then Home. */
-export function TastePickerScreen() {
+export function TastePickerScreen({ mode = 'onboarding' }: TastePickerScreenProps) {
+  return mode === 'edit' ? <EditTastePicker /> : <TastePicker />;
+}
+
+/** Waits for the saved picks so the chips start from them (an error starts from the defaults). */
+function EditTastePicker() {
   const theme = useTheme();
-  const picker = useTastePicker();
-  const { errorMessage } = picker;
+  const saved = useProfilePreferences();
+  if (saved.isLoading) {
+    return (
+      <SafeAreaView style={[styles.safeArea, styles.centered, { backgroundColor: theme.background }]}>
+        <ActivityIndicator aria-label={TASTE_PICKER_COPY.loadingSaved} color={theme.text} />
+      </SafeAreaView>
+    );
+  }
+  return <TastePicker mode="edit" initial={saved.data} />;
+}
+
+function TastePicker({ mode, initial }: { mode?: TastePickerMode; initial?: TastePreferences }) {
+  const theme = useTheme();
+  const picker = useTastePicker({ mode, initial });
+  const { errorMessage, isEdit } = picker;
 
   // iOS has no live regions, so VoiceOver needs an explicit announcement.
   useEffect(() => {
@@ -23,13 +49,17 @@ export function TastePickerScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <View style={styles.column}>
-        <View style={styles.header}>
-          <OnboardingButton
-            label={TASTE_PICKER_COPY.skip}
-            variant="text"
-            onPress={picker.skip}
-            disabled={picker.isSaving}
-          />
+        <View style={[styles.header, isEdit ? styles.editHeader : null]}>
+          {isEdit ? (
+            <BackButton label={TASTE_PICKER_COPY.back} onPress={picker.skip} />
+          ) : (
+            <OnboardingButton
+              label={TASTE_PICKER_COPY.skip}
+              variant="text"
+              onPress={picker.skip}
+              disabled={picker.isSaving}
+            />
+          )}
         </View>
 
         {/* Scrolls on short phones / large text; Continue stays pinned below. */}
@@ -65,7 +95,9 @@ export function TastePickerScreen() {
 
         <View style={styles.footer}>
           <OnboardingButton
-            label={picker.isSaving ? TASTE_PICKER_COPY.saving : TASTE_PICKER_COPY.continue}
+            label={
+              picker.isSaving ? TASTE_PICKER_COPY.saving : isEdit ? TASTE_PICKER_COPY.save : TASTE_PICKER_COPY.continue
+            }
             variant="primary"
             onPress={picker.submit}
             disabled={!picker.canContinue}
@@ -91,10 +123,16 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: TASTE_PICKER_LAYOUT.maxContentWidth,
   },
+  centered: {
+    justifyContent: 'center',
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     paddingHorizontal: Spacing.two,
+  },
+  editHeader: {
+    justifyContent: 'flex-start',
   },
   scroll: {
     flex: 1,
