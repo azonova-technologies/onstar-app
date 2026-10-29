@@ -1,4 +1,10 @@
+import { useLocalSearchParams } from 'expo-router';
+
+import { TASTE_PICKER_EDIT } from '@/constants/routes';
 import { TastePickerScreen } from '@/features/taste-picker/TastePickerScreen';
 
-// Expo Router requires a default export per route file; screens themselves stay named exports.
-export default TastePickerScreen;
+/** `/taste-picker?mode=edit` is Profile's Language row (6.1-C); anything else is first launch (1.5). */
+export default function TastePickerRoute() {
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  return <TastePickerScreen mode={mode === TASTE_PICKER_EDIT ? 'edit' : 'onboarding'} />;
+}

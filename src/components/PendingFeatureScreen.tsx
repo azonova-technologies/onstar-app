@@ -1,5 +1,4 @@
-import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useRouter, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,24 +13,23 @@ type PendingFeatureScreenProps = {
   body: string;
   /** Pushed screens (Series, Search…) get a back button; tab screens don't need one. */
   showBack?: boolean;
-  /** Drawn at the right of the header, e.g. Profile's notifications bell until 6.1 (5.3-L). */
-  headerAction?: ReactNode;
+  /** Where Back goes with nothing behind (opened by URL). Defaults to Home; Profile's stubs pass Profile (6.1-D). */
+  backFallback?: Href;
 };
 
 /** Minimal destination so navigation is testable before the target feature exists. */
-export function PendingFeatureScreen({ title, body, showBack = false, headerAction }: PendingFeatureScreenProps) {
+export function PendingFeatureScreen({ title, body, showBack = false, backFallback = ROUTES.home }: PendingFeatureScreenProps) {
   const theme = useTheme();
   const router = useRouter();
 
-  // Opened directly by URL on web → nothing to go back to, so fall back to Home.
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace(ROUTES.home));
+  // Opened directly by URL on web → nothing to go back to, so fall back to Home (or `backFallback`).
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace(backFallback));
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      {showBack || headerAction ? (
-        <View style={[styles.header, styles.headerRow]}>
-          {showBack ? <BackButton label={PENDING_FEATURE_COPY_BACK} onPress={goBack} /> : <View />}
-          {headerAction}
+      {showBack ? (
+        <View style={styles.header}>
+          <BackButton label={PENDING_FEATURE_COPY_BACK} onPress={goBack} />
         </View>
       ) : null}
       <View style={styles.container}>
@@ -50,11 +48,6 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: Spacing.two,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
   container: {
     flex: 1,

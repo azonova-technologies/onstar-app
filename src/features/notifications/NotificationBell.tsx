@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import type { Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BellIcon } from '@/components/icons/BellIcon';
@@ -13,19 +14,30 @@ import type { PressableInteractionState } from '@/types/onboarding';
 /**
  * The bell in the Profile header (wireframe 6.1, 5.3-K): opens Notifications. A dot shows while
  * anything is unread; the name carries the count ("Notifications, 2 unread"), so colour isn't the
- * only cue. 6.1 only has to place it.
+ * only cue. Profile (6.1) places it in its header.
  */
-export function NotificationBell() {
+type NotificationBellProps = {
+  /** Profile's focus-return target (6.1-M). */
+  buttonRef?: Ref<View>;
+  /** Called just before Notifications opens, e.g. so Profile can remember what was used. */
+  onOpen?: () => void;
+};
+
+export function NotificationBell({ buttonRef, onOpen }: NotificationBellProps = {}) {
   const theme = useTheme();
   const router = useRouter();
   const { unread } = useNotificationFeed();
 
   return (
     <Pressable
+      ref={buttonRef}
       role="button"
       testID="notification-bell"
       aria-label={bellName(unread)}
-      onPress={() => router.push(ROUTES.notifications)}
+      onPress={() => {
+        onOpen?.();
+        router.push(ROUTES.notifications);
+      }}
       style={(state: PressableInteractionState) => [styles.target, { opacity: pressableOpacity(state) }]}>
       <BellIcon color={theme.text} size={NOTIFICATIONS_LAYOUT.bellIconSize} />
       {unread > 0 ? (

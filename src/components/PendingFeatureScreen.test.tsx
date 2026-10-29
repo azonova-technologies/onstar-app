@@ -3,6 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
 import { PENDING_FEATURE_COPY_BACK } from '@/constants/pending-features';
 import { ROUTES } from '@/constants/routes';
+import EditProfileRoute from '../app/edit-profile';
+import FeedbackRoute from '../app/feedback';
+import SettingsRoute from '../app/settings';
 
 const mockRouter = { canGoBack: jest.fn(), back: jest.fn(), replace: jest.fn() };
 
@@ -36,5 +39,27 @@ describe('PendingFeatureScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: PENDING_FEATURE_COPY_BACK }));
 
     expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.home);
+  });
+
+  it('falls back to the given screen, e.g. Profile for its stubs (6.1-D)', async () => {
+    mockRouter.canGoBack.mockReturnValue(false);
+    await render(<PendingFeatureScreen title="Settings" body="Later." showBack backFallback={ROUTES.profile} />);
+
+    await fireEvent.press(screen.getByRole('button', { name: PENDING_FEATURE_COPY_BACK }));
+
+    expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.profile);
+  });
+
+  it.each([
+    ['Settings', SettingsRoute],
+    ['Edit profile', EditProfileRoute],
+    ['Feedback', FeedbackRoute],
+  ])('the %s stub opened from Profile has a heading and goes back to Profile', async (title, Route) => {
+    mockRouter.canGoBack.mockReturnValue(false);
+    await render(<Route />);
+
+    expect(screen.getByRole('heading', { name: title })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: PENDING_FEATURE_COPY_BACK }));
+    expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.profile);
   });
 });

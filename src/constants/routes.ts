@@ -19,7 +19,18 @@ export const ROUTES = {
   contact: '/contact',
   /** Notifications (5.3), opened from the bell on Profile. */
   notifications: '/notifications',
+  /** Stubs opened from Profile (6.1-D) until 6.2 Settings, 6.3 Edit profile and 6.4 Feedback fill them in. */
+  settings: '/settings',
+  editProfile: '/edit-profile',
+  feedback: '/feedback',
 } as const;
+
+/** Sign in opened from Profile's guest card: returns to Profile and hides Skip (6.1-J). */
+export const SIGN_IN_FROM_PROFILE = 'profile';
+export const signInFromProfileHref = { pathname: '/sign-in', params: { from: SIGN_IN_FROM_PROFILE } } as const;
+/** Taste picker in edit mode, from Profile's Language row (6.1-C). */
+export const TASTE_PICKER_EDIT = 'edit';
+export const tastePickerEditHref = { pathname: '/taste-picker', params: { mode: TASTE_PICKER_EDIT } } as const;
 
 /** Dynamic routes, as typed-route objects: `router.push(seriesHref(id))`. */
 export const seriesHref = (id: string) => ({ pathname: '/series/[id]', params: { id } }) as const;

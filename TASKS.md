@@ -130,7 +130,7 @@ Plain-English progress tracker. One entry per feature, newest last.
 - The sample watch times now count back from when the app opens, so the rows always read "2 h ago", "Yesterday", "3 days ago"…
 - Still to do: `watch_progress` with `hidden_at` in Supabase, device and screen-reader checks, real touch swipes.
 
-## ✅ 5.3 Notifications — built (2026-10-28) · sample data; not committed yet
+## ✅ 5.3 Notifications — built (2026-10-28) · sample data; merged as #13
 - A Notifications page (`/notifications`) with ‹ Back, "Notifications" and **Mark all read**. Each row has a dot while unread, a bold lead ("New episodes", "Series complete", "VIP renews tomorrow"), the details and when it happened ("2 h ago").
 - When a series in My List gets new episodes, a "New episodes — *Title* EP 16–20 are out" row appears. When it's finished after you saved it, a "Series complete" row appears. They stay in the list after you've opened them.
 - First run shows a sample of the three rows from the wireframe so every type can be seen.
@@ -140,6 +140,17 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Desktop / tablet web: the same page under the top bar, with `Home › Profile › Notifications` and a list up to 720 px wide.
 - Still to do: push notifications (phase 2), the Settings toggles (6.2), a `notifications` table in Supabase, device and screen-reader checks.
 
+## ✅ 6.1 Profile — built (2026-10-29) · not committed yet
+- The Profile tab: "Profile" with the notifications bell (red dot while anything is unread) and a Settings icon.
+- Signed in: your Google photo (or your initials), your name and the **email you signed in with** (no phone number), and **Edit**.
+- Guest: a card saying you're watching as a guest, with **Sign in**. Sign in opened from here has no Skip and brings you back to Profile.
+- **My wallet, Purchase history, Rewards** say "… feature is coming soon" (production only).
+- **Language** shows your content languages ("Hindi, English") and opens your picks to change them; **Save** brings you back.
+- **Share OnStar** opens the share sheet (on the web it copies the link if there's no share sheet).
+- Settings, Edit profile and Feedback open simple placeholder pages for now (6.2, 6.3, 6.4).
+- Desktop / tablet web: the same page under the top bar, with `Home › Profile` and a column up to 720 px wide.
+- Still to do: Log out (6.2), saving your name and photo (6.3), keeping a guest's account when they sign in with Google (`linkIdentity`), device and screen-reader checks.
+
 ## ⬜ Next
-- Commit and open the `feat/notifications` pull request (waiting for your go-ahead).
-- 6.1 Profile (places the notifications bell).
+- Commit and open the `feat/profile` pull request (waiting for your go-ahead).
+- 6.2 Settings (Log out, languages, notification toggles).

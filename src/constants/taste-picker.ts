@@ -40,6 +40,11 @@ export const TASTE_PICKER_COPY = {
   continue: 'Continue',
   saving: 'Saving…',
   saveError: 'We couldn’t save your preferences. You can update them later in Settings.',
+  // Edit mode (6.1-C), opened from Profile's Language row.
+  back: 'Go back',
+  save: 'Save',
+  editSaveError: 'We couldn’t save your changes. Please try again.',
+  loadingSaved: 'Loading your picks',
 } as const;
 
 export const TASTE_PICKER_LAYOUT = {

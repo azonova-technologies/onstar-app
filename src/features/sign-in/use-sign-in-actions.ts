@@ -5,15 +5,20 @@ import { useRef } from 'react';
 import { ROUTES } from '@/constants/routes';
 import { SIGN_IN_COPY } from '@/constants/sign-in';
 import { continueAsGuest, signInWithGoogle } from '@/features/sign-in/auth-actions';
-import type { SignInActions } from '@/types/auth';
+import type { SignInActions, SignInOrigin } from '@/types/auth';
 
-export function useSignInActions(): SignInActions {
+export function useSignInActions(origin: SignInOrigin = 'launch'): SignInActions {
   const router = useRouter();
   // Mutation state only updates on the next render; this blocks a double-tap inside one frame.
   const isStartingRef = useRef(false);
 
   // Replace, not push: once signed in, back must not return to Sign in.
-  const goToTastePicker = () => router.replace(ROUTES.tastePicker);
+  // From Profile (6.1-J) the viewer already picked (or skipped) their tastes: straight back to Profile.
+  const finishSignIn = () => {
+    if (origin === 'launch') router.replace(ROUTES.tastePicker);
+    else if (router.canGoBack()) router.back();
+    else router.replace(ROUTES.profile);
+  };
   const release = () => {
     isStartingRef.current = false;
   };
@@ -21,14 +26,14 @@ export function useSignInActions(): SignInActions {
   const google = useMutation({
     mutationFn: signInWithGoogle,
     onSuccess: (outcome) => {
-      if (outcome === 'signed-in') goToTastePicker();
+      if (outcome === 'signed-in') finishSignIn();
     },
     onSettled: release,
   });
 
   const guest = useMutation({
     mutationFn: continueAsGuest,
-    onSuccess: goToTastePicker,
+    onSuccess: finishSignIn,
     onSettled: release,
   });
 
