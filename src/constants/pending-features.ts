@@ -2,8 +2,7 @@
 export const PENDING_FEATURE_COPY = {
   myList: { title: 'My List', body: 'Built in a later feature.' },
   rewards: { title: 'Rewards', body: 'Built in a later feature.' },
-  // Opened from Profile (6.1-D); 6.3 and 6.4 fill these in.
-  editProfile: { title: 'Edit profile', body: 'Built in a later feature.' },
+  // Opened from Profile (6.1-D); 6.4 fills it in.
   feedback: { title: 'Feedback', body: 'Built in a later feature.' },
   // Opened from Settings (6.2-K); 6.5 fills it in.
   deleteAccount: { title: 'Delete account', body: 'Built in a later feature.' },

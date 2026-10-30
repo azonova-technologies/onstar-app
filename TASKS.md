@@ -151,7 +151,7 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Desktop / tablet web: the same page under the top bar, with `Home › Profile` and a column up to 720 px wide.
 - Still to do: Log out (6.2), saving your name and photo (6.3), keeping a guest's account when they sign in with Google (`linkIdentity`), device and screen-reader checks.
 
-## ✅ 6.2 Settings — built (2026-10-29) · needs two database migrations run once · not committed yet
+## ✅ 6.2 Settings — built (2026-10-29) · merged as #15 · needs two database migrations run once
 - Settings opens from Profile's Settings icon (and the Player's ⋯ → Autoplay settings): Playback, Notifications, Language, About and Account, with the app version at the bottom.
 - Tick boxes save straight away; there's no Save button. If a change can't be saved, it goes back and a message says so. With no account at all, changes stay on this device.
 - **Autoplay next episode** off: at the end of an episode, Up next waits for you (Play now / Dismiss) instead of counting down.
@@ -163,8 +163,23 @@ Plain-English progress tracker. One entry per feature, newest last.
 - After logging out, the next app start opens Sign in.
 - Desktop / tablet web: the same page under the top bar, with `Home › Profile › Settings`, a column up to 720 px wide, and pop-up windows in the middle of the screen.
 - Still to do by hand: run `supabase/migrations/20261021000000_profile_taste_preferences.sql`, then `supabase/migrations/20261029000000_profile_settings.sql`, in the Supabase SQL Editor. Until then every change goes back with "Couldn't save…".
-- Still to do: look at one older Series page (Up next) test that sometimes fails when all tests run together; 6.5 Delete account; device and screen-reader checks.
+- Still to do: 6.5 Delete account; device and screen-reader checks. (The older Series page Up next test that sometimes failed now waits up to 5 s, in 6.3.)
+
+## ✅ 6.3 Edit profile — built (2026-10-30) · needs three database scripts run once · not committed yet
+- Profile's **Edit** opens Edit profile: your photo with **Change photo**, **Name**, **Email** (for receipts only) and a greyed **Mobile number** box.
+- **Save** stays off until you change something and everything is valid. It saves only what changed, then goes back to Profile and says "Profile saved". If saving fails, you stay on the page with your changes and a message.
+- **Name** is required (up to 50 characters). **Email** may be left empty; if filled in, it must look like an email. It is your receipts email, not the email you sign in with.
+- The first time, the name, email and photo come from your Google account.
+- **Change photo:** on phones, take a photo or choose one (square crop); on the web, a file window opens. The new photo shows at once and is uploaded only when you press Save; the old one is then deleted. You can also **Remove photo** (your initials show instead).
+- If photo access is refused, a message says so, with **Open settings** on phones.
+- **Mobile number** says "Mobile number verification is coming soon" (mobile sign-in with a code comes later).
+- Leaving with unsaved changes asks "Discard changes?" (Discard / Keep editing).
+- Guests see a Sign in card instead of the form.
+- Profile and the desktop top-bar picture show the new name and photo straight away.
+- Desktop / tablet web: under the top bar, with `Home › Profile › Edit profile`, a form up to 480 px wide and Save at its end.
+- Still to do by hand: run, in the Supabase SQL Editor, the 1.5 and 6.2 scripts above, then `supabase/migrations/20261030000000_profile_edit.sql` and `supabase/migrations/20261030000001_avatars_storage.sql` (6.3 report §8).
+- Still to do: mobile number + OTP; device and screen-reader checks; a real photo upload once the bucket exists.
 
 ## ⬜ Next
-- Run the two migrations, then commit and open the `feat/settings` pull request (waiting for your go-ahead).
-- 6.3 Edit profile, 6.4 Feedback, 6.5 Delete account.
+- Run the migrations, then commit and open the `feat/edit-profile` pull request (waiting for your go-ahead).
+- 6.4 Feedback, 6.5 Delete account.

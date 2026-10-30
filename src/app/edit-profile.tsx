@@ -1,8 +1,6 @@
-import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
-import { PENDING_FEATURE_COPY } from '@/constants/pending-features';
-import { ROUTES } from '@/constants/routes';
+import { EditProfileScreen } from '@/features/edit-profile/EditProfileScreen';
 
-/** Stub opened from Profile (6.1-D); its feature fills it in later. */
+/** Edit profile (6.3), opened from Profile's Edit button or `/edit-profile`. */
 export default function EditProfileRoute() {
-  return <PendingFeatureScreen {...PENDING_FEATURE_COPY.editProfile} showBack backFallback={ROUTES.profile} />;
+  return <EditProfileScreen />;
 }

@@ -44,6 +44,8 @@ jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }))
 // change through `setTick` (a getter would be read once, when Babel's object spread builds the mock).
 const SLOW_TICK = 60_000;
 const FAST_TICK = 10;
+/** How long a test waits for the real FAST countdown to reach 0 and the next episode to load. */
+const UP_NEXT_WAIT_MS = 5_000;
 jest.mock('@/constants/player', () => {
   const actual = jest.requireActual<typeof import('@/constants/player')>('@/constants/player');
   return { ...actual, UP_NEXT_TIMING: { ...actual.UP_NEXT_TIMING, tickMs: 60_000 } };
@@ -459,10 +461,12 @@ describe('SeriesScreen — desktop (page 8)', () => {
     // Opened paused (3.1-AA) and ended without a press: any play call is the request after Up next.
     expect(player.play).not.toHaveBeenCalled();
     await endDesktopEpisode();
-    await waitFor(() => expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '6' }));
+    // 5 s, not the 1 s default: in a full parallel run the 10 ms ticks, the route change and the new
+    // player can take longer than 1 s under load (6.2 §10 item 1, 6.3-Q).
+    await waitFor(() => expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '6' }), { timeout: UP_NEXT_WAIT_MS });
     expect(mockRouter.setParams).toHaveBeenCalledTimes(1);
     // The next episode is asked to play (the page itself opens paused, 3.1-AA).
-    await waitFor(() => expect(mockPlayers[mockPlayers.length - 1].play).toHaveBeenCalled());
+    await waitFor(() => expect(mockPlayers[mockPlayers.length - 1].play).toHaveBeenCalled(), { timeout: UP_NEXT_WAIT_MS });
   });
 
   it('Cancel in the panel: stays; EP 6 › still moves on and plays', async () => {

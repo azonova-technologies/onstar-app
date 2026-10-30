@@ -14,6 +14,8 @@
     "expo-font": "~57.0.4",
     "expo-glass-effect": "~57.0.4",
     "expo-image": "~57.0.5",
+    "expo-image-manipulator": "~57.0.21",
+    "expo-image-picker": "~57.0.20",
     "expo-linking": "~57.0.13",
     "expo-network": "~57.0.3",
     "expo-router": "~57.0.28",
@@ -62,7 +64,9 @@
     "moduleNameMapper": {
       "^@react-native-async-storage/async-storage$": "@react-native-async-storage/async-storage/jest/async-storage-mock",
       "^expo-video$": "<rootDir>/src/test-support/expo-video-mock.tsx",
-      "^expo-network$": "<rootDir>/src/test-support/expo-network-mock.ts"
+      "^expo-network$": "<rootDir>/src/test-support/expo-network-mock.ts",
+      "^expo-image-picker$": "<rootDir>/src/test-support/expo-image-picker-mock.ts",
+      "^expo-image-manipulator$": "<rootDir>/src/test-support/expo-image-manipulator-mock.ts"
     },
     "testTimeout": 20000
   }

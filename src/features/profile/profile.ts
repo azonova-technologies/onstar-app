@@ -4,6 +4,7 @@ import { APP_NAV_COPY } from '@/constants/app-nav';
 import { PROFILE_COPY } from '@/constants/profile-screen';
 import { LANGUAGES } from '@/constants/taste-picker';
 import type { AuthStatus } from '@/types/auth';
+import type { ProfileDetails } from '@/types/edit-profile';
 import type { ProfileIdentity, ProfileRow } from '@/types/profile';
 import type { LanguageId } from '@/types/taste-picker';
 
@@ -25,26 +26,54 @@ export function initialsFor(text: string): string {
   return (first + last).toUpperCase();
 }
 
+/** Name, photo and sign-in email from Google's sign-in data (6.1-A); nulls when missing. */
+export function googleProfile(session: Session | null): {
+  name: string | null;
+  photoUrl: string | null;
+  email: string | null;
+} {
+  const user = session?.user;
+  const metadata = user?.user_metadata as Record<string, unknown> | undefined;
+  return {
+    name: metadataText(metadata, 'full_name') ?? metadataText(metadata, 'name'),
+    photoUrl: metadataText(metadata, 'avatar_url') ?? metadataText(metadata, 'picture'),
+    email: user?.email?.trim() || null,
+  };
+}
+
 /**
- * Profile header from the Supabase session (6.1-A). Google sign-in is the only provider (1.3), so
- * the name and photo come from Google's metadata until 6.3 stores them on `profiles`.
+ * The photo to show (6.3-D, K): the stored `avatar_url`; Google's photo when nothing is stored
+ * (null); none when the user removed it ('').
  */
-export function identityFor(session: Session | null, status: AuthStatus): ProfileIdentity {
+export function effectivePhotoUrl(storedAvatarUrl: string | null | undefined, googlePhotoUrl: string | null): string | null {
+  if (storedAvatarUrl === undefined || storedAvatarUrl === null) return googlePhotoUrl;
+  return storedAvatarUrl.trim() ? storedAvatarUrl : null;
+}
+
+/**
+ * Profile header (6.1-A). The name and photo saved in Edit profile (6.3) come first; Google's
+ * sign-in data fills in anything never saved, or everything while the profile row is loading or
+ * can't be read.
+ */
+export function identityFor(
+  session: Session | null,
+  status: AuthStatus,
+  details?: ProfileDetails | null,
+): ProfileIdentity {
   if (status === 'restoring') return { kind: 'restoring' };
   const user = session?.user;
   if (!user || user.is_anonymous) return { kind: 'guest' };
 
-  const metadata = user.user_metadata as Record<string, unknown> | undefined;
-  const email = user.email?.trim() || null;
-  const googleName = metadataText(metadata, 'full_name') ?? metadataText(metadata, 'name');
-  const photoUrl = metadataText(metadata, 'avatar_url') ?? metadataText(metadata, 'picture');
-  // No Google name: the email takes the name line and the second line goes (6.1-L).
-  const name = googleName ?? email ?? PROFILE_COPY.title;
+  const google = googleProfile(session);
+  const savedName = details?.displayName?.trim() || null;
+  const ownName = savedName ?? google.name;
+  // No name at all: the email takes the name line and the second line goes (6.1-L).
+  const name = ownName ?? google.email ?? PROFILE_COPY.title;
   return {
     kind: 'signedIn',
     name,
-    email: googleName ? email : null,
-    photoUrl,
+    email: ownName ? google.email : null,
+    photoUrl: effectivePhotoUrl(details?.avatarUrl, google.photoUrl),
     initials: initialsFor(name),
   };
 }
