@@ -253,7 +253,7 @@ describe('Profile (6.1)', () => {
       expect(screen.queryByTestId('profile-row-value-language', { includeHiddenElements: true })).toBeNull();
     });
 
-    it('Feedback opens its stub', async () => {
+    it('Feedback opens the Feedback screen (6.4-N)', async () => {
       await renderScreen();
       await fireEvent.press(row('feedback'));
       expect(mockRouter.push).toHaveBeenCalledWith(ROUTES.feedback);

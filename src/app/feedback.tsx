@@ -1,8 +1,6 @@
-import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
-import { PENDING_FEATURE_COPY } from '@/constants/pending-features';
-import { ROUTES } from '@/constants/routes';
+import { FeedbackScreen } from '@/features/feedback/FeedbackScreen';
 
-/** Stub opened from Profile (6.1-D); its feature fills it in later. */
+/** Feedback (6.4), opened from Profile's Feedback row or `/feedback`. */
 export default function FeedbackRoute() {
-  return <PendingFeatureScreen {...PENDING_FEATURE_COPY.feedback} showBack backFallback={ROUTES.profile} />;
+  return <FeedbackScreen />;
 }

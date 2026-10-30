@@ -165,7 +165,7 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Still to do by hand: run `supabase/migrations/20261021000000_profile_taste_preferences.sql`, then `supabase/migrations/20261029000000_profile_settings.sql`, in the Supabase SQL Editor. Until then every change goes back with "Couldn't save…".
 - Still to do: 6.5 Delete account; device and screen-reader checks. (The older Series page Up next test that sometimes failed now waits up to 5 s, in 6.3.)
 
-## ✅ 6.3 Edit profile — built (2026-10-30) · needs three database scripts run once · not committed yet
+## ✅ 6.3 Edit profile — built (2026-10-30) · merged as #16 · needs its database scripts run once
 - Profile's **Edit** opens Edit profile: your photo with **Change photo**, **Name**, **Email** (for receipts only) and a greyed **Mobile number** box.
 - **Save** stays off until you change something and everything is valid. It saves only what changed, then goes back to Profile and says "Profile saved". If saving fails, you stay on the page with your changes and a message.
 - **Name** is required (up to 50 characters). **Email** may be left empty; if filled in, it must look like an email. It is your receipts email, not the email you sign in with.
@@ -180,6 +180,19 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Still to do by hand: run, in the Supabase SQL Editor, the 1.5 and 6.2 scripts above, then `supabase/migrations/20261030000000_profile_edit.sql` and `supabase/migrations/20261030000001_avatars_storage.sql` (6.3 report §8).
 - Still to do: mobile number + OTP; device and screen-reader checks; a real photo upload once the bucket exists.
 
+## ✅ 6.4 Feedback — built (2026-10-30) · needs a database script, the Slack function and a webhook set up once · not committed yet
+- Profile's **Feedback** row opens Feedback: pick a **Topic** (Bug, Playback, Content, Suggestion or Other), write a **Message**, and press **Give Feedback** (pinned at the bottom on phones).
+- The message must be 10 to 1000 characters; a counter shows how many you've used. Pressing Give Feedback early shows what's missing.
+- **"You can email me about this"** (on by default) shows the address we'd reply to: your receipts email from Edit profile, or your Google email.
+- The app version and device type are attached automatically (it says so under the form).
+- Sent: back to Profile with "Thanks for your feedback". Not sent: you stay, nothing is lost, and a message says why (offline, a problem, or too much feedback today — 10 a day at most).
+- Leaving after picking a topic or typing asks "Discard feedback?".
+- Guests see a Sign in card instead of the form.
+- Each new feedback is posted to the team's **Slack** channel (topic, message, app / device, and the reply email only when allowed).
+- Desktop / tablet web: under the top bar, with `Home › Profile › Feedback`, a form up to 480 px wide and the button at its end.
+- Still to do by hand (report §8): run `supabase/migrations/20261031000000_feedback.sql`; create a Slack incoming webhook; deploy the `feedback-notify` Edge Function with its two secrets; add the Database Webhook. Until the script is run, sending says "Couldn't send your feedback."
+- Still to do: screenshots with feedback; the admin Support tickets screen; device and screen-reader checks.
+
 ## ⬜ Next
-- Run the migrations, then commit and open the `feat/edit-profile` pull request (waiting for your go-ahead).
-- 6.4 Feedback, 6.5 Delete account.
+- Run the migrations and set up the Slack notification, then commit and open the `feat/feedback` pull request (waiting for your go-ahead).
+- 6.5 Delete account.

@@ -7,10 +7,11 @@ import { SIGN_IN_COPY } from '@/constants/sign-in';
 import { continueAsGuest, signInWithGoogle } from '@/features/sign-in/auth-actions';
 import type { SignInActions, SignInOrigin } from '@/types/auth';
 
-/** Where Sign in opened from Profile, Settings or Edit profile returns to when there's nothing to go back to. */
+/** Where Sign in opened from Profile, Settings, Edit profile or Feedback returns to when there's nothing to go back to. */
 export function signInReturnRoute(origin: SignInOrigin) {
   if (origin === 'settings') return ROUTES.settings;
   if (origin === 'editProfile') return ROUTES.editProfile;
+  if (origin === 'feedback') return ROUTES.feedback;
   return ROUTES.profile;
 }
 

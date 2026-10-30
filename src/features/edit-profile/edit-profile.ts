@@ -18,8 +18,11 @@ import type {
   ProfileDetailsPatch,
 } from '@/types/edit-profile';
 
-/** Characters as people count them (a Hindi letter or an emoji is one), as Postgres `char_length`. */
-function characterCount(text: string): number {
+/**
+ * Characters counted as Postgres `char_length` does (code points): 👍 is one, but "कि" is two and
+ * 👨‍👩‍👧 is five. Shared with Feedback (6.4 Q2), so the app and the database checks always agree.
+ */
+export function characterCount(text: string): number {
   return Array.from(text).length;
 }
 
