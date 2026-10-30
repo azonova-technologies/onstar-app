@@ -1,4 +1,5 @@
-import { Platform, Pressable, StyleSheet, Text } from 'react-native';
+import type { Ref } from 'react';
+import { Platform, Pressable, StyleSheet, Text, type View } from 'react-native';
 
 import { ONBOARDING_INTERACTION } from '@/constants/onboarding';
 import { TASTE_PICKER_LAYOUT } from '@/constants/taste-picker';
@@ -12,10 +13,22 @@ type TasteChipProps = {
   selected: boolean;
   onToggle: () => void;
   disabled?: boolean;
+  /** `radio` for single-choice groups such as Feedback's Topic (6.4-C); `checkbox` by default. */
+  role?: 'checkbox' | 'radio';
+  chipRef?: Ref<View>;
+  testID?: string;
 };
 
 /** Pill toggle for a genre or language: outlined when off, filled when on. */
-export function TasteChip({ label, selected, onToggle, disabled = false }: TasteChipProps) {
+export function TasteChip({
+  label,
+  selected,
+  onToggle,
+  disabled = false,
+  role = 'checkbox',
+  chipRef,
+  testID,
+}: TasteChipProps) {
   const theme = useTheme();
 
   // react-native-web presses on Enter for every role but on Space only for buttons,
@@ -41,7 +54,9 @@ export function TasteChip({ label, selected, onToggle, disabled = false }: Taste
   return (
     <Pressable
       {...webKeyboardProps}
-      role="checkbox"
+      ref={chipRef}
+      testID={testID}
+      role={role}
       aria-checked={selected}
       aria-disabled={disabled}
       disabled={disabled}

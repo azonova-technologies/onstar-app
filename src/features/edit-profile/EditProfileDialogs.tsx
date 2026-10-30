@@ -47,18 +47,28 @@ export function PhotoSheet({ canRemove, onTakePhoto, onChooseFromLibrary, onRemo
 
 type DiscardDialogProps = SharedProps & {
   onDiscard: () => void;
+  /** Feedback's own wording (6.4-M); Edit profile's by default. */
+  title?: string;
+  body?: string;
+  testID?: string;
 };
 
-/** "Discard changes?" when leaving with unsaved edits (6.3 brief): Discard / Keep editing. */
-export function DiscardDialog({ onDiscard, ...shared }: DiscardDialogProps) {
+/** "Discard changes?" when leaving with unsaved edits (6.3 brief): Discard / Keep editing. Feedback reuses it (6.4-M). */
+export function DiscardDialog({
+  onDiscard,
+  title = EDIT_PROFILE_COPY.discardTitle,
+  body = EDIT_PROFILE_COPY.discardBody,
+  testID = 'edit-profile-discard',
+  ...shared
+}: DiscardDialogProps) {
   const theme = useTheme();
   const headingRef = useRef<Text>(null);
   return (
-    <BottomSheet {...shared} label={EDIT_PROFILE_COPY.discardTitle} testID="edit-profile-discard" headingRef={headingRef}>
+    <BottomSheet {...shared} label={title} testID={testID} headingRef={headingRef}>
       <Text ref={headingRef} role="heading" aria-level={2} tabIndex={-1} style={[styles.title, { color: theme.text }]}>
-        {EDIT_PROFILE_COPY.discardTitle}
+        {title}
       </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>{EDIT_PROFILE_COPY.discardBody}</Text>
+      <Text style={[styles.body, { color: theme.textSecondary }]}>{body}</Text>
       <View style={styles.actions}>
         <OnboardingButton label={EDIT_PROFILE_COPY.discard} variant="primary" onPress={onDiscard} />
         <OnboardingButton label={EDIT_PROFILE_COPY.keepEditing} variant="secondary" onPress={shared.onClose} />

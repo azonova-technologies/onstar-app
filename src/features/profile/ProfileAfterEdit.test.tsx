@@ -5,6 +5,7 @@ import { AccessibilityInfo } from 'react-native';
 
 import { AppTopNav } from '@/components/AppTopNav';
 import { EDIT_PROFILE_COPY } from '@/constants/edit-profile';
+import { FEEDBACK_COPY } from '@/constants/feedback';
 import { ROUTES } from '@/constants/routes';
 import { profileDetailsQueryKey } from '@/features/edit-profile/profile-details-actions';
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
@@ -114,6 +115,27 @@ describe('Profile and the top bar after Edit profile (6.3)', () => {
     await screen.unmount();
 
     // Used once: the next visit has no message.
+    await render(wrap(<ProfileScreen />));
+    expect(screen.getByTestId('toast-live-region')).toHaveTextContent('');
+    focus.mockRestore();
+  });
+
+  it('back from Feedback (6.4-K): "Thanks for your feedback" shown once and focus on the Feedback row', async () => {
+    setDetails({ displayName: 'Pri', contactEmail: null, avatarUrl: null });
+    const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => {});
+    await render(wrap(<ProfileScreen />));
+    await fireEvent.press(screen.getByTestId('profile-row-feedback'));
+    expect(mockRouter.push).toHaveBeenCalledWith(ROUTES.feedback);
+    await screen.unmount();
+
+    returnToProfile('feedback', FEEDBACK_COPY.thanks);
+    await render(wrap(<ProfileScreen />));
+    expect(screen.getByTestId('toast-live-region')).toHaveTextContent('Thanks for your feedback');
+    await waitFor(() => expect(focus).toHaveBeenCalledTimes(1));
+    // The one focus move on a return goes to the Feedback row (compared by testID, never printed).
+    expect((focus.mock.calls[0][0] as unknown as { props?: { testID?: string } }).props?.testID === 'profile-row-feedback').toBe(true);
+    await screen.unmount();
+
     await render(wrap(<ProfileScreen />));
     expect(screen.getByTestId('toast-live-region')).toHaveTextContent('');
     focus.mockRestore();
