@@ -25,8 +25,9 @@ export const ROUTES = {
   legal: '/legal',
   /** Stub until 6.5 Delete account (6.2-K). */
   deleteAccount: '/delete-account',
-  /** Stubs opened from Profile (6.1-D) until 6.3 Edit profile and 6.4 Feedback fill them in. */
+  /** Edit profile (6.3), opened from Profile's Edit button. */
   editProfile: '/edit-profile',
+  /** Stub opened from Profile (6.1-D) until 6.4 Feedback fills it in. */
   feedback: '/feedback',
 } as const;
 
@@ -36,6 +37,9 @@ export const signInFromProfileHref = { pathname: '/sign-in', params: { from: SIG
 /** Sign in opened from Settings' guest Sign in row: returns to Settings and hides Skip (6.2-J). */
 export const SIGN_IN_FROM_SETTINGS = 'settings';
 export const signInFromSettingsHref = { pathname: '/sign-in', params: { from: SIGN_IN_FROM_SETTINGS } } as const;
+/** Sign in opened from Edit profile's guest card: returns to Edit profile and hides Skip (6.3-G). */
+export const SIGN_IN_FROM_EDIT_PROFILE = 'edit-profile';
+export const signInFromEditProfileHref = { pathname: '/sign-in', params: { from: SIGN_IN_FROM_EDIT_PROFILE } } as const;
 /** Taste picker in edit mode, from Profile's Language row (6.1-C). */
 export const TASTE_PICKER_EDIT = 'edit';
 export const tastePickerEditHref = { pathname: '/taste-picker', params: { mode: TASTE_PICKER_EDIT } } as const;

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CoinPill } from '@/components/CoinPill';
 import { ComingSoonButton } from '@/components/ComingSoonButton';
-import { PersonIcon } from '@/components/icons/PersonIcon';
+import { TopNavAvatar } from '@/components/TopNavAvatar';
 import { SearchIcon } from '@/components/icons/SearchIcon';
 import { APP_NAV_COPY, APP_NAV_LAYOUT, ICON_SIZE, TOP_NAV_LINKS } from '@/constants/app-nav';
 import { ROUTES } from '@/constants/routes';
@@ -91,7 +91,7 @@ export function AppTopNav({ active, topInset, onSearch }: AppTopNavProps) {
                 opacity: pressableOpacity(state),
               },
             ]}>
-            <PersonIcon color={theme.textSecondary} size={ICON_SIZE * 0.8} />
+            <TopNavAvatar />
           </Pressable>
         </View>
       </View>

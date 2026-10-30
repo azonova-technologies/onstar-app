@@ -6,6 +6,7 @@ import * as NativeSplash from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 
 import { SPLASH_TIMING } from '@/constants/splash';
+import { ProfileAvatarProvider } from '@/features/profile/ProfileAvatarProvider';
 import { useOpenSearchShortcut } from '@/features/search/use-search-shortcuts';
 import { useSettingsSync } from '@/features/settings/use-settings-sync';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -35,9 +36,11 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <SettingsSync />
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? 'none' : 'fade' }} />
-      </ThemeProvider>
+      <ProfileAvatarProvider>
+        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+          <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? 'none' : 'fade' }} />
+        </ThemeProvider>
+      </ProfileAvatarProvider>
     </QueryClientProvider>
   );
 }

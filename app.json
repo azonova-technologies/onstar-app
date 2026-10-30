@@ -38,7 +38,15 @@
       "expo-image",
       "expo-status-bar",
       "expo-web-browser",
-      "expo-video"
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "OnStar uses your photos so you can choose a profile photo.",
+          "cameraPermission": "OnStar uses your camera so you can take a profile photo.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

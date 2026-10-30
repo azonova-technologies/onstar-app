@@ -3,7 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
 import { PENDING_FEATURE_COPY_BACK } from '@/constants/pending-features';
 import { ROUTES } from '@/constants/routes';
-import EditProfileRoute from '../app/edit-profile';
 import FeedbackRoute from '../app/feedback';
 import DeleteAccountRoute from '../app/delete-account';
 
@@ -50,10 +49,8 @@ describe('PendingFeatureScreen', () => {
     expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.profile);
   });
 
-  it.each([
-    ['Edit profile', EditProfileRoute],
-    ['Feedback', FeedbackRoute],
-  ])('the %s stub opened from Profile has a heading and goes back to Profile', async (title, Route) => {
+  // Edit profile itself is built (6.3); Feedback stays a stub until 6.4.
+  it.each([['Feedback', FeedbackRoute]])('the %s stub opened from Profile has a heading and goes back to Profile', async (title, Route) => {
     mockRouter.canGoBack.mockReturnValue(false);
     await render(<Route />);
 
