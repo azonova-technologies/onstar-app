@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { AccessibilityInfo, BackHandler, StyleSheet } from 'react-native';
 
@@ -377,6 +377,25 @@ describe('Feedback (6.4)', () => {
       await press(sendButton());
       expect(await screen.findByText(FEEDBACK_COPY.offline)).toBeTruthy();
       expect(mockDb.inserts).toEqual([]);
+    });
+
+    it('offline as TanStack Query sees it: the message at once, and nothing is sent later when back online', async () => {
+      // Loaded online (the profile read is a query, which TanStack would pause too), then offline.
+      await renderFeedback();
+      await fillIn();
+      mockNetwork.state = { type: NetworkStateType.NONE, isConnected: false, isInternetReachable: false };
+      await act(async () => onlineManager.setOnline(false));
+      try {
+        await press(sendButton());
+        expect(await screen.findByText(FEEDBACK_COPY.offline)).toBeTruthy();
+        expect(screen.queryByTestId('feedback-sending')).toBeNull();
+      } finally {
+        mockNetwork.state = { type: NetworkStateType.WIFI, isConnected: true, isInternetReachable: true };
+        await act(async () => onlineManager.setOnline(true));
+      }
+      await flush();
+      expect(mockDb.inserts).toEqual([]);
+      expect(returnToProfile).not.toHaveBeenCalled();
     });
 
     it('the daily limit (6.4-J)', async () => {

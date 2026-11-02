@@ -1,16 +1,19 @@
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/BackButton';
+import { ComingSoonToast } from '@/components/ComingSoonToast';
 import { ROUTES } from '@/constants/routes';
 import { SIGN_IN_COPY, SIGN_IN_LAYOUT } from '@/constants/sign-in';
 import { Fonts, Spacing } from '@/constants/theme';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { LegalFooter } from '@/features/sign-in/LegalFooter';
+import { peekSignInNotice, takeSignInNotice } from '@/features/sign-in/sign-in-notice';
 import { signInReturnRoute, useSignInActions } from '@/features/sign-in/use-sign-in-actions';
 import { useTheme } from '@/hooks/use-theme';
+import { useToast } from '@/hooks/use-toast';
 import type { SignInOrigin } from '@/types/auth';
 
 type SignInScreenProps = {
@@ -30,11 +33,31 @@ export function SignInScreen({ origin = 'launch' }: SignInScreenProps) {
   // Opened by a guest from Profile or Settings: no Skip, and Back returns there.
   const fromAccount = origin !== 'launch';
   const { errorMessage } = actions;
+  // A one-time message from the screen before, e.g. "Your account has been deleted." (6.5-L). Shown
+  // until Google or Skip is pressed, and announced once through the toast's live region (which also
+  // tells VoiceOver), as Profile does with its messages.
+  const toast = useToast();
+  const announce = toast.announce;
+  const [notice, setNotice] = useState<string | null>(peekSignInNotice);
+
+  useEffect(() => {
+    const message = takeSignInNotice();
+    if (message) announce(message);
+  }, [announce]);
 
   // iOS has no live regions, so VoiceOver needs an explicit announcement.
   useEffect(() => {
     if (errorMessage && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(errorMessage);
   }, [errorMessage]);
+
+  const signInWithGoogle = () => {
+    setNotice(null);
+    actions.signInWithGoogle();
+  };
+  const skip = () => {
+    setNotice(null);
+    actions.skip();
+  };
 
   // Deep-linked straight to /sign-in (e.g. web refresh) has no history; fall back to the slides (or Profile / Settings).
   const goBack = () =>
@@ -50,7 +73,7 @@ export function SignInScreen({ origin = 'launch' }: SignInScreenProps) {
             <OnboardingButton
               label={actions.isGuestPending ? SIGN_IN_COPY.continuingAsGuest : SIGN_IN_COPY.skip}
               variant="text"
-              onPress={actions.skip}
+              onPress={skip}
               disabled={actions.isBusy}
               busy={actions.isGuestPending}
             />
@@ -62,10 +85,18 @@ export function SignInScreen({ origin = 'launch' }: SignInScreenProps) {
             {SIGN_IN_COPY.title}
           </Text>
 
+          {notice ? (
+            <Text
+              testID="sign-in-notice"
+              style={[styles.notice, { color: theme.text, borderColor: theme.backgroundSelected }]}>
+              {notice}
+            </Text>
+          ) : null}
+
           <OnboardingButton
             label={actions.isGooglePending ? SIGN_IN_COPY.openingGoogle : SIGN_IN_COPY.continueWithGoogle}
             variant="secondary"
-            onPress={actions.signInWithGoogle}
+            onPress={signInWithGoogle}
             disabled={actions.isBusy}
             busy={actions.isGooglePending}
           />
@@ -80,6 +111,8 @@ export function SignInScreen({ origin = 'launch' }: SignInScreenProps) {
           <LegalFooter />
         </View>
       </View>
+      {/* Screen readers only: the notice above (silent toast, no bubble). */}
+      <ComingSoonToast toast={toast} />
     </SafeAreaView>
   );
 }
@@ -114,6 +147,15 @@ const styles = StyleSheet.create({
   error: {
     fontFamily: Fonts.sans,
     fontSize: SIGN_IN_LAYOUT.errorFontSize,
+  },
+  notice: {
+    fontFamily: Fonts.sans,
+    fontSize: SIGN_IN_LAYOUT.errorFontSize,
+    lineHeight: 21,
+    borderWidth: 1.5,
+    borderRadius: 10,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: 12,
   },
   footer: {
     paddingHorizontal: Spacing.four,
