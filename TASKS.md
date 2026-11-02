@@ -194,7 +194,7 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Offline now says "You're offline" at once and never sends later by itself (fixed in 6.5).
 - Still to do: screenshots with feedback; the admin Support tickets screen; device and screen-reader checks.
 
-## ✅ 6.5 Delete account — built (2026-11-02) · needs a database script and the delete function set up once · not committed yet
+## ✅ 6.5 Delete account — built (2026-11-02) · needs a database script and the delete function set up once · pull request open
 - Settings' **Delete account** (signed in with Google) opens Delete account: a red warning, what is removed (coins and bonus coins; unlocked episodes and VIP access; watch history and My List; your profile, photo and preferences) and a note to cancel an active VIP plan in the app store first.
 - Type **DELETE** (in capitals) to confirm. **Delete my account** stays dimmed until then; pressing it early says "Type DELETE to confirm." Enter in the box presses it too.
 - While deleting, the button shows "Deleting…" and nothing else can be pressed. Afterwards the app signs out, clears what it kept on this device (except "seen the intro"), and opens Sign in with "Your account has been deleted." **Skip** still works as a guest.
@@ -208,4 +208,4 @@ Plain-English progress tracker. One entry per feature, newest last.
 
 ## ⬜ Next
 - Run the migrations, set up the Slack notification (6.4) and deploy `delete-account` (6.5).
-- Commit and open the `feat/delete-account` pull request (waiting for your go-ahead).
+- Review and squash-merge the `feat/delete-account` pull request.

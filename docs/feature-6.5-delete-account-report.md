@@ -5,7 +5,7 @@
 **Author:** preetham.techconsultant@okvevo.com, with Claude Code (Opus 5.5)
 **Project folder:** `D:\Azonova\code\onboarding_1.3`
 **Repository:** https://github.com/azonova-technologies/onstar-app
-**Branch:** `feat/delete-account`, cut from `main` at `0c74720` (6.4 is squash-merged as #17). **Nothing committed or pushed yet**, as asked (§9)
+**Branch:** `feat/delete-account`, cut from `main` at `0c74720` (6.4 is squash-merged as #17). committed as `517a7f2` and pushed for review at your go-ahead (§9)
 **Status:** Built and verified on web: tests (121 suites, 1,334 tests; 3 full runs green before the last one-line Feedback fix, and a 4th full run green on the final code), lint, typecheck, static export, and a browser check at 375 px in light and dark, 768 px, and 1440 px in light and dark, with no session and with a sample signed-in session (§5). **The new migration has not been run** (nor the 1.5, 6.2, 6.3 and 6.4 scripts), and **the `delete-account` Edge Function is not deployed**. So on the live project, deleting fails with "Couldn't delete your account. Please try again." The whole flow was checked in the browser against an **in-memory stand-in for `functions/v1/delete-account`** in that tab, and by tests. **The real function was never called, no real user was deleted, and the Supabase session key was never touched** (there was none). The browser check found one real bug, fixed and covered by a test (§6): offline, TanStack Query paused the deletion and **ran it by itself once the connection came back**. Feedback (6.4) had the same bug; at your request it is fixed here too (§6). Not run on iOS / Android devices or with VoiceOver / TalkBack (§5).
 
 Decision letters restart at **A for 6.5**. A–Q are your brief; your answers to my questions are written "Q1"–"Q12"; R–W are mine. Earlier decisions are written "6.4-S", "6.2-O" and so on.
@@ -238,7 +238,7 @@ The pane closed once midway (it was also being clicked in from your side). Its s
 - **The icon is left-aligned on desktop** (centred on phones), to line up with the desktop title.
 - **`networkMode: 'always'`** (6.5-W) wasn't in the brief; it's needed for 6.5-K to work and to never delete without a fresh press. The same one-line fix went into Feedback (6.4) at your request.
 - **Not separate questions:** 6.5-R to W.
-- **Not committed**, as asked.
+- **Committed and pushed only at your go-ahead**, as asked.
 
 ## 8. Supabase steps (manual)
 
@@ -303,8 +303,8 @@ Run in **Dashboard → SQL Editor**, in this order. All SQL scripts are safe to 
 | Step | Command / action |
 | --- | --- |
 | Starting point | `git switch main` → `git pull --ff-only` (to `0c74720`, 6.4 as #17) → `git switch -c feat/delete-account` |
-| This branch | **Not committed** (as asked). Working tree: 15 modified (incl. `TASKS.md`, `supabase/config.toml`, two Feedback files), 20 new files (11 in `src/features/delete-account/`, 2 in `supabase/functions/delete-account/`, the migration, the icon, the hook, the Sign in notice and its test, constants and types) plus this report. Nothing from `dist/` |
-| When you say so | `git add -A` → `git commit -m "feat(delete-account): Delete account (6.5) with DELETE confirmation, Edge Function, cascading user data and device clean-up"` → `git push -u origin feat/delete-account` |
+| This branch | Committed at your go-ahead as `517a7f2` (36 files), then this report's Git notes; pushed and opened as a pull request. Contents: 15 modified (incl. `TASKS.md`, `supabase/config.toml`, two Feedback files), 20 new files (11 in `src/features/delete-account/`, 2 in `supabase/functions/delete-account/`, the migration, the icon, the hook, the Sign in notice and its test, constants and types) plus this report. Nothing from `dist/` |
+| Done | `git add -A` → `git commit -m "feat(delete-account): Delete account (6.5) with DELETE confirmation, Edge Function, cascading user data and device clean-up"` → `git push -u origin feat/delete-account` |
 | Pull request | `gh pr create --base main --head feat/delete-account --title "feat(delete-account): Delete account (6.5)" --body-file docs/feature-6.5-delete-account-report.md`, or https://github.com/azonova-technologies/onstar-app/compare/main...feat/delete-account → **Create pull request** → **Squash and merge** |
 | After the squash merge | `git switch main` → `git pull` → `git branch -D feat/delete-account` |
 | Clean-up | `feat/feedback` (in `main` as #17): `git branch -D feat/feedback` and `git push origin --delete feat/feedback`. Still listed in 6.4: `feat/edit-profile`, local `feat/settings`, `feat/notifications`, `feat/history`, `feat/episodes-sheet`, the 1.5 docs branch, merged remote branches |
@@ -359,6 +359,6 @@ Run in **Dashboard → SQL Editor**, in this order. All SQL scripts are safe to 
 - Everything was checked against an in-memory stand-in and tests, not the real Supabase project; the function isn't deployed.
 
 🔲 **Follow-up tasks**
-- Run the SQL scripts and deploy the function (§8), test with a throwaway Google account, then your go-ahead to commit, push and open the `feat/delete-account` PR.
+- Run the SQL scripts and deploy the function (§8), test with a throwaway Google account, then review and squash-merge the `feat/delete-account` PR.
 - Check the other screens' saves offline the same way.
 - Grace period, subscription links, re-authentication, revoking Google's access; device and screen-reader checks.
