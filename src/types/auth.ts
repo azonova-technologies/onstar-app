@@ -9,8 +9,11 @@ export type AuthState = {
   setSession: (session: Session | null) => void;
 };
 
-/** Where Sign in was opened from: first launch (1.3), Profile's guest card (6.1-J), Settings (6.2-J) or Edit profile (6.3-G) or Feedback (6.4-H). */
-export type SignInOrigin = 'launch' | 'profile' | 'settings' | 'editProfile' | 'feedback';
+/**
+ * Where Sign in was opened from: first launch (1.3), Profile's guest card (6.1-J), Settings (6.2-J),
+ * Edit profile (6.3-G), Feedback (6.4-H) or Delete account (6.5-G).
+ */
+export type SignInOrigin = 'launch' | 'profile' | 'settings' | 'editProfile' | 'feedback' | 'deleteAccount';
 
 /** A closed or dismissed Google window is not an error — the user just stays on Sign in. */
 export type GoogleSignInOutcome = 'signed-in' | 'cancelled';

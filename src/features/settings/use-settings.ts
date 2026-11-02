@@ -24,6 +24,14 @@ import type { SettingKey, SettingsFocusTarget, ToggleSettingKey, VideoQuality } 
  */
 const lastUsed: { target: SettingsFocusTarget | null } = { target: null };
 
+/**
+ * Sets the row Settings focuses when it shows next (6.5-R), also when it is drawn afresh because
+ * nothing was behind. `null` forgets it (after the account is deleted).
+ */
+export function returnToSettings(target: SettingsFocusTarget | null): void {
+  lastUsed.target = target;
+}
+
 type SettingsDialog = 'quality' | 'logOut' | null;
 
 function settingLabel(key: SettingKey): string {

@@ -3,7 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
 import { PENDING_FEATURE_COPY_BACK } from '@/constants/pending-features';
 import { ROUTES } from '@/constants/routes';
-import DeleteAccountRoute from '../app/delete-account';
 
 const mockRouter = { canGoBack: jest.fn(), back: jest.fn(), replace: jest.fn() };
 
@@ -50,13 +49,5 @@ describe('PendingFeatureScreen', () => {
 
   // Edit profile (6.3) and Feedback (6.4) are built: Profile opens no stubs any more.
 
-  // Settings itself is built (6.2); its Delete account row opens this stub until 6.5.
-  it('the Delete account stub opened from Settings has a heading and goes back to Settings (6.2-K)', async () => {
-    mockRouter.canGoBack.mockReturnValue(false);
-    await render(<DeleteAccountRoute />);
-
-    expect(screen.getByRole('heading', { name: 'Delete account' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: PENDING_FEATURE_COPY_BACK }));
-    expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.settings);
-  });
+  // Settings (6.2) and Delete account (6.5) are built: Settings opens no stubs any more.
 });

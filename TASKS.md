@@ -159,7 +159,7 @@ Plain-English progress tracker. One entry per feature, newest last.
 - **New episodes** and **Rewards reminders** are saved for push notifications later; the Notifications list doesn't change.
 - **App language** says more languages are coming soon. **Content languages** opens a languages-only picker and shows the same languages as Profile.
 - **Terms · Privacy · Refund policy** opens a page with the three documents.
-- Signed in with Google: **Log out** (asks first, then opens Sign in) and **Delete account** (a placeholder until 6.5). Guests see **Sign in** instead.
+- Signed in with Google: **Log out** (asks first, then opens Sign in) and **Delete account** (6.5). Guests see **Sign in** instead.
 - After logging out, the next app start opens Sign in.
 - Desktop / tablet web: the same page under the top bar, with `Home › Profile › Settings`, a column up to 720 px wide, and pop-up windows in the middle of the screen.
 - Still to do by hand: run `supabase/migrations/20261021000000_profile_taste_preferences.sql`, then `supabase/migrations/20261029000000_profile_settings.sql`, in the Supabase SQL Editor. Until then every change goes back with "Couldn't save…".
@@ -180,7 +180,7 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Still to do by hand: run, in the Supabase SQL Editor, the 1.5 and 6.2 scripts above, then `supabase/migrations/20261030000000_profile_edit.sql` and `supabase/migrations/20261030000001_avatars_storage.sql` (6.3 report §8).
 - Still to do: mobile number + OTP; device and screen-reader checks; a real photo upload once the bucket exists.
 
-## ✅ 6.4 Feedback — built (2026-10-30) · needs a database script, the Slack function and a webhook set up once · not committed yet
+## ✅ 6.4 Feedback — built (2026-10-30) · merged as #17 · needs a database script, the Slack function and a webhook set up once
 - Profile's **Feedback** row opens Feedback: pick a **Topic** (Bug, Playback, Content, Suggestion or Other), write a **Message**, and press **Give Feedback** (pinned at the bottom on phones).
 - The message must be 10 to 1000 characters; a counter shows how many you've used. Pressing Give Feedback early shows what's missing.
 - **"You can email me about this"** (on by default) shows the address we'd reply to: your receipts email from Edit profile, or your Google email.
@@ -191,8 +191,21 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Each new feedback is posted to the team's **Slack** channel (topic, message, app / device, and the reply email only when allowed).
 - Desktop / tablet web: under the top bar, with `Home › Profile › Feedback`, a form up to 480 px wide and the button at its end.
 - Still to do by hand (report §8): run `supabase/migrations/20261031000000_feedback.sql`; create a Slack incoming webhook; deploy the `feedback-notify` Edge Function with its two secrets; add the Database Webhook. Until the script is run, sending says "Couldn't send your feedback."
+- Offline now says "You're offline" at once and never sends later by itself (fixed in 6.5).
 - Still to do: screenshots with feedback; the admin Support tickets screen; device and screen-reader checks.
 
+## ✅ 6.5 Delete account — built (2026-11-02) · needs a database script and the delete function set up once · not committed yet
+- Settings' **Delete account** (signed in with Google) opens Delete account: a red warning, what is removed (coins and bonus coins; unlocked episodes and VIP access; watch history and My List; your profile, photo and preferences) and a note to cancel an active VIP plan in the app store first.
+- Type **DELETE** (in capitals) to confirm. **Delete my account** stays dimmed until then; pressing it early says "Type DELETE to confirm." Enter in the box presses it too.
+- While deleting, the button shows "Deleting…" and nothing else can be pressed. Afterwards the app signs out, clears what it kept on this device (except "seen the intro"), and opens Sign in with "Your account has been deleted." **Skip** still works as a guest.
+- If it can't delete: a message says why (offline; session expired, with a **Sign in** button; or "Couldn't delete your account. Please try again."). Nothing is lost and you can try again.
+- **Cancel**, ‹, Android Back and Escape go back to Settings straight away, with no question.
+- Guests and no account see a Sign in card instead.
+- The server side is a Supabase Edge Function, `delete-account`: it removes your photos, then the account; every table row goes with it.
+- Desktop / tablet web: under the top bar, with `Home › Profile › Settings › Delete account`, a column up to 480 px wide and the buttons at its end. The web page `/delete-account` is also the "account deletion URL" for Google Play.
+- Still to do by hand (report §8): run the pending 1.5 / 6.2 / 6.3 / 6.4 scripts, then `supabase/migrations/20261101000000_account_deletion.sql`; deploy the `delete-account` Edge Function; test once with a throwaway Google account. Until the function is deployed, deleting says "Couldn't delete your account."
+- Still to do: a 30-day grace period / undo; "Manage subscription" links to the App Store / Play; asking old sessions to sign in again first; revoking Google's access; device and screen-reader checks; checking the other screens' saves offline.
+
 ## ⬜ Next
-- Run the migrations and set up the Slack notification, then commit and open the `feat/feedback` pull request (waiting for your go-ahead).
-- 6.5 Delete account.
+- Run the migrations, set up the Slack notification (6.4) and deploy `delete-account` (6.5).
+- Commit and open the `feat/delete-account` pull request (waiting for your go-ahead).

@@ -77,6 +77,10 @@ export function useFeedback() {
   const errors = feedbackErrors(draft);
 
   const send = useMutation({
+    // Never wait for the connection: TanStack Query would otherwise pause the send while the browser
+    // is offline ("Sending…" for ever) and send it by itself later. Our own check shows "You're
+    // offline" instead (found in 6.5 §6).
+    networkMode: 'always',
     mutationFn: async () => {
       if (access !== 'signedIn') throw new FeedbackSendError('failed');
       rowId.current ??= newFeedbackId();

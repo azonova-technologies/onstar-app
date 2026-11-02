@@ -9,6 +9,7 @@ import { SETTINGS_COLORS, SETTINGS_COPY, SETTINGS_DEFAULTS, SETTINGS_LAYOUT } fr
 import { Colors } from '@/constants/theme';
 import { logOut, profileSettingsQueryKey, saveProfileSetting } from '@/features/settings/settings-actions';
 import { useSettingsStore } from '@/features/settings/settings-store';
+import { returnToSettings } from '@/features/settings/use-settings';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { profilePreferencesQueryKey } from '@/lib/profile-preferences';
@@ -326,7 +327,7 @@ describe('Settings (6.2)', () => {
       expect(mockRouter.replace).not.toHaveBeenCalled();
     });
 
-    it('Delete account opens its stub (6.2-K)', async () => {
+    it('Delete account opens the Delete account screen (6.2-K, 6.5-A)', async () => {
       await renderSettings();
       await fireEvent.press(screen.getByRole('link', { name: SETTINGS_COPY.deleteAccount }));
       expect(mockRouter.push).toHaveBeenCalledWith(ROUTES.deleteAccount);
@@ -370,6 +371,28 @@ describe('Settings (6.2)', () => {
       // Compared by identity only: printing a host node runs out of memory.
       const returned = focus.mock.calls[0][0];
       expect(returned !== headingNode && returned !== null).toBe(true);
+      focus.mockRestore();
+    });
+
+    it('drawn afresh after Delete account’s Cancel (nothing behind), focus goes to the Delete account row (6.5-F, R)', async () => {
+      const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => {});
+      await renderSettings();
+      await waitFor(() => expect(focus).toHaveBeenCalledTimes(1));
+      const headingNode = focus.mock.calls[0][0];
+      await screen.unmount();
+
+      returnToSettings('deleteAccount');
+      focus.mockClear();
+      await renderSettings();
+      await waitFor(() => expect(focus).toHaveBeenCalledTimes(1));
+      const returned = focus.mock.calls[0][0];
+      expect(returned !== headingNode && returned !== null).toBe(true);
+
+      // Used once: the next open focuses the heading again.
+      await screen.unmount();
+      focus.mockClear();
+      await renderSettings();
+      await waitFor(() => expect(focus).toHaveBeenCalledTimes(1));
       focus.mockRestore();
     });
   });

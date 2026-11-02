@@ -1,4 +1,4 @@
-import { useEffect, type Ref, type RefObject } from 'react';
+import type { Ref, RefObject } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { FEEDBACK_CATEGORIES, FEEDBACK_COPY, FEEDBACK_LAYOUT, FEEDBACK_MESSAGE_INPUT_MAX, FEEDBACK_MESSAGE_MAX } from '@/constants/feedback';
@@ -8,6 +8,7 @@ import { Fonts, Spacing } from '@/constants/theme';
 import { useErrorColor } from '@/features/edit-profile/EditProfileFields';
 import { TasteChip } from '@/features/taste-picker/TasteChip';
 import { useTheme } from '@/hooks/use-theme';
+import { useWebAriaDisabled } from '@/hooks/use-web-aria-disabled';
 import type { FeedbackCategory } from '@/types/feedback';
 import type { PressableInteractionState } from '@/types/onboarding';
 import type { WebKeyboardProps } from '@/types/taste-picker';
@@ -216,14 +217,8 @@ type SendButtonProps = {
 export function SendButton({ ready, sending, onPress, buttonRef }: SendButtonProps) {
   const theme = useTheme();
   const dimmed = !ready || sending;
-  // Web: react-native-web's Pressable drops `aria-disabled` (it writes its own `disabled` there), and
-  // its other route also sets the <button>'s `disabled`, which blocks clicks. So the attribute is set
-  // on the element itself; React never writes it while `disabled` is unset, so it stays.
-  useEffect(() => {
-    const element = buttonRef.current as unknown as { setAttribute?: (name: string, value: string) => void } | null;
-    if (!IS_WEB || !element?.setAttribute) return;
-    element.setAttribute('aria-disabled', String(dimmed));
-  }, [buttonRef, dimmed]);
+  // Web: the attribute is set on the element itself (6.4-S).
+  useWebAriaDisabled(buttonRef, dimmed);
   const opacityFor = ({ pressed, hovered }: PressableInteractionState) => {
     if (sending) return 1;
     if (!ready) return DIMMED_OPACITY;

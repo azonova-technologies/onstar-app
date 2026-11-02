@@ -1,8 +1,6 @@
-import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
-import { PENDING_FEATURE_COPY } from '@/constants/pending-features';
-import { ROUTES } from '@/constants/routes';
+import { DeleteAccountScreen } from '@/features/delete-account/DeleteAccountScreen';
 
-/** Stub opened from Settings (6.2-K); 6.5 Delete account fills it in. */
+/** Delete account (6.5), opened from Settings' Delete account row; also Google Play's deletion URL (6.5-O). */
 export default function DeleteAccountRoute() {
-  return <PendingFeatureScreen {...PENDING_FEATURE_COPY.deleteAccount} showBack backFallback={ROUTES.settings} />;
+  return <DeleteAccountScreen />;
 }

@@ -23,7 +23,10 @@ export const ROUTES = {
   settings: '/settings',
   /** Settings' ABOUT row: Terms, Privacy Policy and Refund policy (6.2-I). */
   legal: '/legal',
-  /** Stub until 6.5 Delete account (6.2-K). */
+  /**
+   * Delete account (6.5), opened from Settings' Delete account row. Also the web page for Google
+   * Play's "account deletion URL" (6.5-O).
+   */
   deleteAccount: '/delete-account',
   /** Edit profile (6.3), opened from Profile's Edit button. */
   editProfile: '/edit-profile',
@@ -43,6 +46,12 @@ export const signInFromEditProfileHref = { pathname: '/sign-in', params: { from:
 /** Sign in opened from Feedback's guest card: returns to Feedback and hides Skip (6.4-H). */
 export const SIGN_IN_FROM_FEEDBACK = 'feedback';
 export const signInFromFeedbackHref = { pathname: '/sign-in', params: { from: SIGN_IN_FROM_FEEDBACK } } as const;
+/** Sign in opened from Delete account's guest card or its "session expired" message: returns there, no Skip (6.5-G). */
+export const SIGN_IN_FROM_DELETE_ACCOUNT = 'delete-account';
+export const signInFromDeleteAccountHref = {
+  pathname: '/sign-in',
+  params: { from: SIGN_IN_FROM_DELETE_ACCOUNT },
+} as const;
 /** Taste picker in edit mode, from Profile's Language row (6.1-C). */
 export const TASTE_PICKER_EDIT = 'edit';
 export const tastePickerEditHref = { pathname: '/taste-picker', params: { mode: TASTE_PICKER_EDIT } } as const;
