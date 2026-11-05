@@ -68,6 +68,10 @@
       "^expo-image-picker$": "<rootDir>/src/test-support/expo-image-picker-mock.ts",
       "^expo-image-manipulator$": "<rootDir>/src/test-support/expo-image-manipulator-mock.ts"
     },
-    "testTimeout": 20000
+    "testTimeout": 20000,
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/admin/"
+    ]
   }
 }
