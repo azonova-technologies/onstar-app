@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  accessReadout,
+  appShowsLine,
   episodeWarnings,
   episodesMainLine,
+  formatBytes,
+  formatClock,
+  formatDuration,
   formatUpdated,
   freeLabel,
   heroLabel,
   initials,
+  needsAttentionLine,
   seriesSubLine,
+  videoPillLabel,
+  videosReadyLine,
   type EpisodeCounts,
 } from './format';
 
@@ -130,5 +138,32 @@ describe('formatUpdated (Asia/Kolkata)', () => {
       expect(formatUpdated('2026-10-31T10:00:00Z', firstOfMonth)).toBe('Yesterday');
       expect(formatUpdated('2026-10-30T10:00:00Z', firstOfMonth)).toBe('30 Oct');
     });
+  });
+});
+
+describe('series editor strings', () => {
+  it('formats sizes, clock, durations', () => {
+    expect(formatBytes(52 * 1024 * 1024)).toBe('52 MB');
+    expect(formatBytes(10)).toBe('1 KB');
+    expect(formatClock('2026-11-05T13:13:00Z')).toBe('18:43');
+    expect(formatDuration(372)).toBe('6:12');
+  });
+  it('labels the video pill', () => {
+    expect(videoPillLabel('ready', null)).toBe('Ready');
+    expect(videoPillLabel('processing', null)).toBe('Processing');
+    expect(videoPillLabel('failed', null)).toBe('Failed');
+    expect(videoPillLabel('uploading', 63.6)).toBe('Uploading 64%');
+    expect(videoPillLabel('uploading', null)).toBe('Uploading');
+  });
+  it('writes the stat cards and caption', () => {
+    expect(videosReadyLine(6, 9)).toBe('6 of 9');
+    expect(needsAttentionLine({ processing: 1, failed: 1, uploading: 1 })).toBe('1 processing · 1 failed · 1 uploading');
+    expect(needsAttentionLine({ processing: 0, failed: 0, uploading: 0 })).toBe('None');
+    expect(appShowsLine(5)).toBe('App shows EP 1–5');
+    expect(appShowsLine(1)).toBe('App shows EP 1');
+    expect(appShowsLine(0)).toBe('App shows no episodes yet');
+    expect(accessReadout('locked', 4)).toBe('Locked — this series makes EP 1–4 free.');
+    expect(accessReadout('free', 4)).toBe('Free — this series makes EP 1–4 free.');
+    expect(accessReadout('locked', 0)).toBe('Locked — this series has no free episodes.');
   });
 });

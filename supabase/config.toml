@@ -417,3 +417,11 @@ enabled = true
 [functions.delete-account]
 # 6.5: the platform checks the caller's token before the function runs (the function reads it again).
 verify_jwt = true
+
+[functions.admin-uploads]
+# Feature 2: the platform checks the token; the function then also requires public.is_admin().
+verify_jwt = true
+
+[functions.stream-webhook]
+# Feature 2: Cloudflare Stream sends no Supabase token; the HMAC Webhook-Signature is the check.
+verify_jwt = false

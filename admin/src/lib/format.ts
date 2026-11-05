@@ -100,3 +100,71 @@ export function initials(name: string): string {
   const letters = parts.slice(0, 2).map((part) => part.charAt(0).toUpperCase());
   return letters.join('') || '?';
 }
+
+// --- Series editor display strings -------------------------------------------------------------
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${Math.round(bytes / (1024 * 1024))} MB`;
+}
+
+/** "HH:mm" in IST, for "Processing · started 18:43". */
+export function formatClock(value: string | Date): string {
+  return format(new TZDate(new Date(value), ADMIN_TIME_ZONE), 'HH:mm');
+}
+
+export function formatDuration(totalSeconds: number): string {
+  const rounded = Math.round(totalSeconds);
+  return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, '0')}`;
+}
+
+export type VideoPillStatus = 'uploading' | 'processing' | 'ready' | 'failed';
+
+/** Text of the Video pill. `progress` is 0–100 for an upload running in this browser, otherwise null. */
+export function videoPillLabel(status: VideoPillStatus, progress: number | null): string {
+  switch (status) {
+    case 'ready':
+      return 'Ready';
+    case 'processing':
+      return 'Processing';
+    case 'failed':
+      return 'Failed';
+    case 'uploading':
+      return progress === null ? 'Uploading' : `Uploading ${Math.round(progress)}%`;
+  }
+}
+
+/** Plural-aware "EP 3, EP 4" style label for a position. */
+export function epLabel(position: number): string {
+  return `EP ${position}`;
+}
+
+/** Stat card "Videos ready": "6 of 9". */
+export function videosReadyLine(ready: number, total: number): string {
+  return `${ready} of ${total}`;
+}
+
+/** Stat card "Needs attention": "1 processing · 1 failed · 1 uploading", or "None". */
+export function needsAttentionLine(c: { processing: number; failed: number; uploading: number }): string {
+  const parts = [
+    c.processing > 0 ? `${c.processing} processing` : null,
+    c.failed > 0 ? `${c.failed} failed` : null,
+    c.uploading > 0 ? `${c.uploading} uploading` : null,
+  ].filter((part): part is string => part !== null);
+  return parts.length > 0 ? parts.join(' · ') : 'None';
+}
+
+/** Caption above the table: "App shows EP 1–5" / "App shows EP 1" / "App shows no episodes yet". */
+export function appShowsLine(count: number): string {
+  if (count <= 0) return 'App shows no episodes yet';
+  return count === 1 ? 'App shows EP 1' : `App shows EP 1–${count}`;
+}
+
+/** Access readout in the episode panel. */
+export function accessReadout(access: 'free' | 'locked', freeEpisodeCount: number): string {
+  return access === 'free'
+    ? `Free — this series makes EP 1–${freeEpisodeCount} free.`
+    : freeEpisodeCount <= 0
+      ? 'Locked — this series has no free episodes.'
+      : `Locked — this series makes EP 1–${freeEpisodeCount} free.`;
+}

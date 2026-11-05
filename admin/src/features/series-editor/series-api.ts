@@ -1,0 +1,142 @@
+import { supabase } from '../../lib/supabase';
+import type { Tables, TablesUpdate } from '../../types/database';
+import { toEditorEpisode, type EditorEpisode, type SeriesFormValues } from './editor-rules';
+
+/** Plain Supabase calls for the editor. RLS (`is_admin()`) is the only gate; no mock data anywhere. */
+
+function fail(error: { message: string } | null): void {
+  if (error) throw new Error(error.message);
+}
+
+export async function fetchSeries(id: string): Promise<Tables<'series'> | null> {
+  const { data, error } = await supabase.from('series').select('*').eq('id', id).maybeSingle();
+  fail(error);
+  return data;
+}
+
+export async function fetchEpisodes(seriesId: string): Promise<EditorEpisode[]> {
+  const { data, error } = await supabase.from('episodes').select('*').eq('series_id', seriesId).order('position');
+  fail(error);
+  return (data ?? []).map(toEditorEpisode).filter((episode): episode is EditorEpisode => episode !== null);
+}
+
+export async function fetchSeriesIds(): Promise<string[]> {
+  const { data, error } = await supabase.from('series').select('id');
+  fail(error);
+  return (data ?? []).map((row) => row.id);
+}
+
+function blankToNull(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+function toSeriesFields(values: SeriesFormValues): TablesUpdate<'series'> {
+  return {
+    title: values.title.trim(),
+    hook: blankToNull(values.hook),
+    synopsis: blankToNull(values.synopsis),
+    genre: blankToNull(values.genre),
+    language: blankToNull(values.language),
+    run_status: values.run_status,
+    planned_episodes: values.planned_episodes,
+    tags: values.tags,
+    cast_members: values.cast_members,
+    free_episode_count: values.free_episode_count,
+    hero_position: values.hero_position,
+    trending_rank: values.trending_rank,
+    poster_url: values.poster_url,
+    poster_r2_key: values.poster_r2_key,
+  };
+}
+
+export async function createSeries(id: string, values: SeriesFormValues): Promise<void> {
+  const { error } = await supabase.from('series').insert({ id, ...toSeriesFields(values), title: values.title.trim(), status: 'draft' });
+  fail(error);
+}
+
+export async function updateSeries(id: string, values: SeriesFormValues): Promise<void> {
+  const { error } = await supabase.from('series').update(toSeriesFields(values)).eq('id', id);
+  fail(error);
+}
+
+/** Publishes the series; `episodeIds` (the ready run from EP 1) are published first so the app has something to show. */
+export async function publishSeries(id: string, episodeIds: readonly string[]): Promise<void> {
+  const now = new Date().toISOString();
+  if (episodeIds.length > 0) {
+    const { error } = await supabase.from('episodes').update({ is_published: true, published_at: now }).in('id', [...episodeIds]);
+    fail(error);
+  }
+  const { error } = await supabase.from('series').update({ status: 'live', published_at: now }).eq('id', id);
+  fail(error);
+}
+
+export async function unpublishSeries(id: string): Promise<void> {
+  const { error } = await supabase.from('series').update({ status: 'unpublished' }).eq('id', id);
+  fail(error);
+}
+
+export async function deleteSeries(id: string): Promise<void> {
+  const { data, error } = await supabase.from('series').delete().eq('id', id).select('id');
+  fail(error);
+  if (!data || data.length !== 1) throw new Error('The series was not deleted. Live series must be unpublished first.');
+}
+
+export async function insertEpisode(seriesId: string, position: number, title: string): Promise<string> {
+  const { data, error } = await supabase
+    .from('episodes')
+    .insert({ series_id: seriesId, position, title, video_status: 'uploading', upload_started_at: new Date().toISOString() })
+    .select('id')
+    .single();
+  fail(error);
+  if (!data) throw new Error('The episode was not created');
+  return data.id;
+}
+
+export async function updateEpisodeFields(id: string, patch: { title?: string; cliffhanger?: string | null }): Promise<void> {
+  const { error } = await supabase.from('episodes').update(patch).eq('id', id);
+  fail(error);
+}
+
+export async function setEpisodePublished(id: string, published: boolean): Promise<void> {
+  const { error } = await supabase
+    .from('episodes')
+    .update(published ? { is_published: true, published_at: new Date().toISOString() } : { is_published: false, published_at: null })
+    .eq('id', id);
+  fail(error);
+}
+
+export async function reorderEpisodes(seriesId: string, orderedIds: readonly string[]): Promise<void> {
+  const { error } = await supabase.rpc('reorder_episodes', { p_series_id: seriesId, p_episode_ids: [...orderedIds] });
+  fail(error);
+}
+
+/** Deletes a draft episode, then closes the gap in positions so EP numbers stay 1..n. */
+export async function deleteEpisode(seriesId: string, id: string, remainingIdsInOrder: readonly string[]): Promise<void> {
+  const { data, error } = await supabase.from('episodes').delete().eq('id', id).select('id');
+  fail(error);
+  if (!data || data.length !== 1) throw new Error('The episode was not deleted. Unpublish it first.');
+  if (remainingIdsInOrder.length > 0) await reorderEpisodes(seriesId, remainingIdsInOrder);
+}
+
+/** After the browser finished sending the file: uploading -> processing (the webhook may already have finished it). */
+export async function markProcessing(episodeId: string, uid: string): Promise<void> {
+  const { error } = await supabase
+    .from('episodes')
+    .update({ video_status: 'processing' })
+    .eq('id', episodeId)
+    .eq('stream_uid', uid)
+    .eq('video_status', 'uploading');
+  fail(error);
+}
+
+export async function markFailed(episodeId: string, reason: string, uid?: string): Promise<void> {
+  let query = supabase
+    .from('episodes')
+    .update({ video_status: 'failed', error_reason: reason })
+    .eq('id', episodeId)
+    .in('video_status', ['uploading', 'processing']);
+  if (uid) query = query.eq('stream_uid', uid);
+  const { error } = await query;
+  fail(error);
+}

@@ -224,7 +224,9 @@ export type Database = {
       };
     };
     Functions: {
+      fail_stuck_uploads: { Args: never; Returns: number };
       is_admin: { Args: never; Returns: boolean };
+      reorder_episodes: { Args: { p_episode_ids: string[]; p_series_id: string }; Returns: undefined };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

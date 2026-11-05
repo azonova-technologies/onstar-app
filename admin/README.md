@@ -84,3 +84,21 @@ the cleanup removes all of it. Posters point at fake `https://demo.invalid/...` 
 
 `public/_redirects` sends every path to `index.html` so deep links such as `/series/ceo-secret-bride` work.
 Then add the Pages URL to Supabase **Redirect URLs**.
+
+## Cloudflare setup for uploads (Feature 2)
+
+The admin never holds a Cloudflare credential. Two Edge Functions do (`supabase/functions/admin-uploads`, `stream-webhook`; both deployed to OnStar-Staging).
+
+1. **Stream:** Cloudflare dashboard (Onstar.tv.app account) → Stream → enable. Note the account id and the customer code (`customer-<code>.cloudflarestream.com`). Create an API token with **Stream: Edit**.
+2. **R2:** R2 → enable (needs a payment method) → create bucket `onstar-posters` → Settings → **Public access** (r2.dev) → **CORS policy**:
+   `[{"AllowedOrigins":["http://localhost:5173"],"AllowedMethods":["PUT","GET"],"AllowedHeaders":["Content-Type"],"MaxAgeSeconds":3600}]`
+   (add the Pages URL later). R2 → Manage API tokens → create an **Object Read & Write** token for that bucket → note the access key id and secret.
+3. **Secrets** (Supabase → Edge Functions → Secrets, or `npx supabase secrets set --project-ref nhaorkhjgwvophvqebsn KEY=value`):
+   `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_STREAM_TOKEN`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL` (the r2.dev URL, no trailing slash), `ADMIN_ALLOWED_ORIGINS` (comma separated, default `http://localhost:5173`), `STREAM_WEBHOOK_SECRET` (step 4).
+4. **Register the webhook** (returns the signing secret; store it as `STREAM_WEBHOOK_SECRET`):
+   ```bash
+   curl -X PUT "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/stream/webhook" \
+     -H "Authorization: Bearer $CLOUDFLARE_STREAM_TOKEN" -H "Content-Type: application/json" \
+     --data '{"notificationUrl":"https://nhaorkhjgwvophvqebsn.supabase.co/functions/v1/stream-webhook"}'
+   ```
+5. Optional public env for the admin (`.env.local`): `VITE_STREAM_CUSTOMER_CODE` (enables Preview episode), `VITE_APP_URL` (enables Preview in app).
