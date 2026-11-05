@@ -4,14 +4,33 @@
     {
       "name": "web",
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
-      "runtimeArgs": ["scripts/start-with-videos.mjs", "start", "--web", "--port", "8081"],
+      "runtimeArgs": [
+        "scripts/start-with-videos.mjs",
+        "start",
+        "--web",
+        "--port",
+        "8081"
+      ],
       "port": 8081
     },
     {
       "name": "videos",
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
-      "runtimeArgs": ["scripts/serve-videos.mjs"],
+      "runtimeArgs": [
+        "scripts/serve-videos.mjs"
+      ],
       "port": 8090
+    },
+    {
+      "name": "admin",
+      "runtimeExecutable": "C:/Program Files/nodejs/node.exe",
+      "runtimeArgs": [
+        "admin/node_modules/vite/bin/vite.js",
+        "admin",
+        "--port",
+        "5173"
+      ],
+      "port": 5173
     }
   ]
 }

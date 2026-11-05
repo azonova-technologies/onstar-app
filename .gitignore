@@ -53,3 +53,9 @@ coverage/
 # OS / logs
 Thumbs.db
 *.log
+
+# Admin web app
+admin/node_modules/
+admin/dist/
+admin/.env.local
+admin/.env*.local
