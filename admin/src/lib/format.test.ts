@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  episodeWarnings,
+  episodesMainLine,
+  formatUpdated,
+  freeLabel,
+  heroLabel,
+  initials,
+  seriesSubLine,
+  type EpisodeCounts,
+} from './format';
+
+const base: EpisodeCounts = {
+  status: 'live',
+  run_status: 'ongoing',
+  planned_episodes: 60,
+  live: 12,
+  ready: 12,
+  processing: 0,
+  uploading: 0,
+  failed: 0,
+  added: 12,
+  held_back: 0,
+  poster_missing: false,
+};
+
+describe('episodesMainLine', () => {
+  it('live + ongoing shows live of planned', () => {
+    expect(episodesMainLine(base)).toBe('12 live of 60 planned');
+  });
+  it('live + completed shows live of added', () => {
+    expect(episodesMainLine({ ...base, run_status: 'completed', planned_episodes: 12 })).toBe('12 live of 12');
+  });
+  it('draft shows ready of added', () => {
+    expect(episodesMainLine({ ...base, status: 'draft', ready: 5, added: 7 })).toBe('5 ready of 7 added');
+  });
+  it('draft with no episodes', () => {
+    expect(episodesMainLine({ ...base, status: 'draft', ready: 0, added: 0, live: 0 })).toBe('0 ready · no episodes yet');
+  });
+  it('unpublished shows ready of added', () => {
+    expect(episodesMainLine({ ...base, status: 'unpublished', ready: 10, added: 10 })).toBe('10 ready of 10');
+  });
+});
+
+describe('episodeWarnings', () => {
+  it('has none when everything is fine', () => {
+    expect(episodeWarnings(base)).toEqual([]);
+  });
+  it('pluralises failed uploads', () => {
+    expect(episodeWarnings({ ...base, failed: 1 })).toEqual([{ text: '1 failed upload', tone: 'red' }]);
+    expect(episodeWarnings({ ...base, failed: 2 })[0]?.text).toBe('2 failed uploads');
+  });
+  it('joins processing and uploading and omits zero parts', () => {
+    expect(episodeWarnings({ ...base, processing: 1, uploading: 1 })[0]?.text).toBe('1 processing · 1 uploading');
+    expect(episodeWarnings({ ...base, processing: 2 })[0]?.text).toBe('2 processing');
+    expect(episodeWarnings({ ...base, uploading: 3 })[0]?.text).toBe('3 uploading');
+  });
+  it('lists poster missing and held back after the upload lines', () => {
+    const texts = episodeWarnings({ ...base, failed: 1, processing: 1, poster_missing: true, held_back: 2 }).map(
+      (w) => w.text,
+    );
+    expect(texts).toEqual(['1 failed upload', '1 processing', 'Poster missing', '2 held back']);
+  });
+});
+
+describe('labels', () => {
+  it('builds the sub-line', () => {
+    expect(seriesSubLine('romance', 'hindi', 'ongoing')).toBe('Romance · Hindi · Ongoing');
+    expect(seriesSubLine('comedy', 'english', 'completed')).toBe('Comedy · English · Completed');
+  });
+  it('builds the free range', () => {
+    expect(freeLabel(4)).toBe('EP 1–4');
+    expect(freeLabel(3)).toBe('EP 1–3');
+  });
+  it('builds the hero label', () => {
+    expect(heroLabel(2)).toEqual({ filled: true, text: '★ #2' });
+    expect(heroLabel(null)).toEqual({ filled: false, text: '☆' });
+  });
+  it('builds initials', () => {
+    expect(initials('Preetham Kumar')).toBe('PK');
+    expect(initials('preetham.techconsultant@okvevo.com')).toBe('PT');
+    expect(initials('')).toBe('?');
+  });
+});
+
+// Asia/Kolkata is UTC+05:30 all year (no daylight saving). "Midnight IST" = 18:30 UTC the day before.
+describe('formatUpdated (Asia/Kolkata)', () => {
+  const now = new Date('2026-11-05T10:00:00Z'); // 15:30 IST, Thursday 5 Nov
+
+  it('under 60 minutes reads N min ago', () => {
+    expect(formatUpdated('2026-11-05T09:56:00Z', now)).toBe('4 min ago');
+    expect(formatUpdated('2026-11-05T09:01:00Z', now)).toBe('59 min ago');
+  });
+  it('under a minute, or in the future, reads 1 min ago', () => {
+    expect(formatUpdated('2026-11-05T09:59:40Z', now)).toBe('1 min ago');
+    expect(formatUpdated('2026-11-05T10:05:00Z', now)).toBe('1 min ago');
+  });
+  it('60 minutes or more on the same IST day reads Today, HH:mm in IST', () => {
+    expect(formatUpdated('2026-11-05T09:00:00Z', now)).toBe('Today, 14:30');
+    expect(formatUpdated('2026-11-05T00:00:00Z', now)).toBe('Today, 05:30');
+  });
+  it('the day before reads Yesterday', () => {
+    expect(formatUpdated('2026-11-04T10:00:00Z', now)).toBe('Yesterday');
+  });
+  it('older reads d MMM', () => {
+    expect(formatUpdated('2026-10-28T10:00:00Z', now)).toBe('28 Oct');
+    expect(formatUpdated('2026-11-02T10:00:00Z', now)).toBe('2 Nov');
+  });
+
+  describe('around midnight IST', () => {
+    it('00:10 IST: a change at 23:50 IST the night before is 20 min ago', () => {
+      const justAfterMidnight = new Date('2026-11-04T18:40:00Z'); // 00:10 IST on 5 Nov
+      expect(formatUpdated('2026-11-04T18:20:00Z', justAfterMidnight)).toBe('20 min ago');
+    });
+    it('00:10 IST: 22:00 IST the night before is Yesterday, not Today', () => {
+      const justAfterMidnight = new Date('2026-11-04T18:40:00Z');
+      expect(formatUpdated('2026-11-04T16:30:00Z', justAfterMidnight)).toBe('Yesterday');
+    });
+    it('23:59 IST: 00:01 IST the same day is Today, 00:01', () => {
+      const lateNight = new Date('2026-11-05T18:29:00Z'); // 23:59 IST on 5 Nov
+      expect(formatUpdated('2026-11-04T18:31:00Z', lateNight)).toBe('Today, 00:01');
+    });
+    it('UTC and IST days differ: 20:00 UTC on 4 Nov is already 5 Nov in IST', () => {
+      const morningIst = new Date('2026-11-05T05:00:00Z'); // 10:30 IST on 5 Nov
+      expect(formatUpdated('2026-11-04T20:00:00Z', morningIst)).toBe('Today, 01:30');
+    });
+    it('crosses a month boundary', () => {
+      const firstOfMonth = new Date('2026-11-01T10:00:00Z');
+      expect(formatUpdated('2026-10-31T10:00:00Z', firstOfMonth)).toBe('Yesterday');
+      expect(formatUpdated('2026-10-30T10:00:00Z', firstOfMonth)).toBe('30 Oct');
+    });
+  });
+});
