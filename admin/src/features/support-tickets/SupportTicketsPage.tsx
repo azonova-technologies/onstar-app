@@ -185,7 +185,6 @@ export function SupportTicketsPage() {
                     <span role="cell">{subjectFor(ticket.message)}</span>
                     <span role="cell">
                       <StatusPill status={ticket.status} />
-                      <span className="sr-only"> {ticketStatusLabel(ticket.status)}</span>
                     </span>
                     <span role="cell" className="text-neutral-600">
                       {formatRelative(ticket.updatedAt, now)}

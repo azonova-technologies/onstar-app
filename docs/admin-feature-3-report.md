@@ -6,7 +6,7 @@
 **Repository:** https://github.com/azonova-technologies/onstar-app · **Folder:** `D:\Azonova\code\demo_app\onstar-app`
 **Branch:** `feat/admin-support-tickets`, cut from `origin/main` at `03ff009` (Feature 2 is merged as #20). **Local commits, not pushed** (§9)
 **Supabase project:** `OnStar-Staging` (`nhaorkhjgwvophvqebsn`). The migration is **applied** and the demo tickets are **loaded** there.
-**Status:** **Code complete and statically verified.** Admin `lint`, `typecheck`, `build` and `vitest` (121 tests) pass. **Not done:** the browser walkthrough (it needs you to complete the Google sign-in; the sign-in page does load in the built-in browser, §5).
+**Status:** **Code complete and statically verified.** Admin `lint`, `typecheck`, `build` and `vitest` (121 tests) pass. The browser walkthrough was done with your Google sign-in in the built-in browser (§5).
 
 > **Known pending blocker from Feature 2, untouched here:** Cloudflare Stream, R2 and Pages hosting are still not set up (payment details needed). Nothing in this feature touches them; no workaround was attempted and the account status was not re-checked. See `docs/admin-feature-2-report.md` §7.
 
@@ -20,7 +20,7 @@ Decision letters restart at **A for this feature**. A–J are the plan questions
 | --- | --- | --- |
 | Database | Migration applied: `internal_note`, `updated_at` (+ trigger), `contact_phone`, indexes, `update (internal_note)` grant | – |
 | Demo data | 8 tickets (1 new, 2 open, 5 resolved), matching wireframe p.4 | – |
-| Support tickets screen | List, search, pills, detail panel, status, note, Mark resolved / Reopen, Reply by email, empty / error / not-found states | Not walked in a browser with real data (needs Google sign-in) |
+| Support tickets screen | List, search, pills, detail panel, status, note, Mark resolved / Reopen, Reply by email, empty / error / not-found states | Error and not-found states not exercised in a browser |
 | Nav badge | Live count of new + open, 60 s refresh + focus + invalidation on save | – |
 | Rules and tests | Pure rules in `ticket-rules.ts`, 34 new tests, 7 new format tests; 121 pass | – |
 | Coming soon page (#14) | **Already existed** from Feature 1; only the Support tickets entry was removed | – |
@@ -80,9 +80,21 @@ Desktop only, black-and-white wireframe styling. Status pills: New red, Open amb
 | Staging data | After the seed: new 1, open 2, resolved 5 (badge = 3) |
 | Supabase security advisors (after the migration) | **No new findings.** Remaining are the earlier ones: `is_admin` executable by `authenticated` (by design), the "anonymous access policies" WARN that every admin-policy table shows (including `feedback`, which is admin-only), `coins` without policies, leaked-password protection, `cron.*` |
 
+**Browser walkthrough (built-in browser, Google sign-in by you, against staging):**
+
+| Check | Result |
+| --- | --- |
+| List | 8 tickets, header "8 total · 3 open", masked phones, masked email, "No contact given", badge 3 |
+| Panel | Opens from a row (`/support-tickets/:id`): full number, Copy number, "See 1 other ticket from this number", Gmail compose link with the right address and subject, opened line, subject, topic, message, status options, note |
+| Search | `9810000` → "Type the full number or email" (no rows); `98100 00210` → the 2 tickets with that number |
+| Mark resolved | Ticket became Resolved, button became **Reopen**, header 3 → 2 open, badge 3 → 2 |
+| Save note | "Note saved."; confirmed in the database (note stored, `updated_at` moved past `created_at`) |
+| #15 | With every ticket resolved, **Open** shows "All caught up / No open support tickets right now." and the badge disappears |
+| Data restored | Demo tickets reset to 1 new, 2 open, 5 resolved afterwards |
+
 | **Not run** | **Reason** |
 | --- | --- |
-| Browser walkthrough: list, search, pills, panel save, status change, Mark resolved / Reopen, badge change, #15, error state | The built-in browser reaches Google's sign-in page, but I cannot enter credentials. Sign in once in the pane and the rest can be driven |
+| Load error and "ticket doesn't exist" states, Copy number result, Reopen, Status dropdown change | Not exercised in the browser |
 | Screen reader, other widths | Out of scope |
 
 ## 6. Decisions
@@ -107,9 +119,8 @@ Desktop only, black-and-white wireframe styling. Status pills: New red, Open amb
 
 | # | Step | Who |
 | --- | --- | --- |
-| 1 | Sign in with Google in the built-in browser pane (it is waiting on Google's sign-in page); your account must be on the `admins` list (staging has `preetham.techconsultant@okvevo.com`) | You |
-| 2 | Walk the screen: Support tickets in the nav → search the full number `98100 00210` (2 tickets), a partial number (nothing), the full email → open a ticket → change status, save a note, **Mark resolved** → badge drops by 1 → resolve everything and choose **Open** to see #15. These writes go to **staging** | Claude, once signed in |
-| 3 | Cloudflare Stream, R2, hosting (Feature 2 blocker, **untouched**) | You |
+| 1 | Optionally walk the states not exercised (§5) | You / Claude |
+| 2 | Cloudflare Stream, R2, hosting (Feature 2 blocker, **untouched**) | You |
 
 ## 8. Issues found and fixed during the build
 
@@ -118,6 +129,7 @@ Desktop only, black-and-white wireframe styling. Status pills: New red, Open amb
 | Plan said the PDF page render tool was available; `pdftoppm` is not installed | Rendered pages with PyMuPDF (`pymupdf`) and viewed the PNGs |
 | Wireframe's masked search placeholder cannot match under "exact match only" | Placeholder reworded and an "exact match" hint added (decision D) |
 | The seed's `contact_ok` constraint forbids phone-only rows with no email | Every seeded row with a phone also has an email |
+| Status pill text was read twice by screen readers (hidden duplicate span) | Removed the duplicate |
 | Existing seed used `on conflict do nothing` and "Demo:" messages that make poor subjects | Replaced the three old rows with eight new ones |
 
 ## 9. Git and GitHub notes
@@ -132,7 +144,7 @@ Desktop only, black-and-white wireframe styling. Status pills: New red, Open amb
 
 ## 10. Follow-up tasks
 
-1. **Browser walkthrough** (§7).
+1. Walk the remaining states (§5).
 2. **Phone capture in the consumer app:** add an optional phone field to Profile → Feedback (or wait for mobile + OTP), then fill `contact_phone` from it. Until then phone is seed-only.
 3. **Gmail API sending** (Google Cloud project, consent screen, `gmail.send` scope, an Edge Function): only if replies should be sent from inside the admin.
 4. **User link:** match by `user_id` once the Users section exists.
@@ -160,4 +172,4 @@ Desktop only, black-and-white wireframe styling. Status pills: New red, Open amb
 
 ⚠️ **Assumptions:** phone exists only as admin-side data (the consumer app collects none); subject is derived from the message; Gmail is a compose link only.
 
-🔲 **Pending:** the browser walkthrough (needs your Google sign-in), the advisors re-run, push / PR, and the untouched Cloudflare Stream / R2 / hosting blocker from Feature 2.
+🔲 **Pending:** push / PR, and the untouched Cloudflare Stream / R2 / hosting blocker from Feature 2.
