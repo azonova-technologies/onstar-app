@@ -73,12 +73,15 @@ export type Database = {
           category: string;
           contact_email: string;
           contact_ok: boolean;
+          contact_phone: string | null;
           created_at: string;
           id: string;
+          internal_note: string;
           message: string;
           os_version: string;
           platform: string;
           status: string;
+          updated_at: string;
           user_id: string;
         };
         Insert: {
@@ -87,12 +90,15 @@ export type Database = {
           category: string;
           contact_email?: string;
           contact_ok?: boolean;
+          contact_phone?: string | null;
           created_at?: string;
           id?: string;
+          internal_note?: string;
           message: string;
           os_version?: string;
           platform?: string;
           status?: string;
+          updated_at?: string;
           user_id?: string;
         };
         Update: {
@@ -101,12 +107,15 @@ export type Database = {
           category?: string;
           contact_email?: string;
           contact_ok?: boolean;
+          contact_phone?: string | null;
           created_at?: string;
           id?: string;
+          internal_note?: string;
           message?: string;
           os_version?: string;
           platform?: string;
           status?: string;
+          updated_at?: string;
           user_id?: string;
         };
         Relationships: [];

@@ -168,3 +168,76 @@ export function accessReadout(access: 'free' | 'locked', freeEpisodeCount: numbe
       ? 'Locked — this series has no free episodes.'
       : `Locked — this series makes EP 1–${freeEpisodeCount} free.`;
 }
+
+// ---- Support tickets -------------------------------------------------------------------------------
+
+/**
+ * "+91 98XXX XX210" for an Indian number (`+919810000210`). Other numbers keep the first 4 and last 3
+ * digits with X between. Anything that is not `+` and digits is returned unchanged.
+ */
+export function maskPhone(phone: string): string {
+  const match = /^\+(\d{7,15})$/.exec(phone);
+  if (!match) return phone;
+  const digits = match[1] ?? '';
+  if (digits.length === 12 && digits.startsWith('91')) {
+    const national = digits.slice(2);
+    return `+91 ${national.slice(0, 2)}XXX XX${national.slice(7)}`;
+  }
+  return `+${digits.slice(0, 4)}${'X'.repeat(digits.length - 7)}${digits.slice(-3)}`;
+}
+
+/** "vi***@example.com": the first two characters of the name (one when it is short) and the domain. */
+export function maskEmail(email: string): string {
+  const at = email.lastIndexOf('@');
+  if (at < 1) return email;
+  const name = email.slice(0, at);
+  return `${name.slice(0, name.length <= 2 ? 1 : 2)}***${email.slice(at)}`;
+}
+
+/**
+ * Tickets UPDATED column: "6 min ago", "2 h ago" (under a day), then by IST calendar day: "Yesterday",
+ * "2 days ago" … "6 days ago", and "d MMM" from a week on. A time in the future reads as "1 min ago".
+ */
+export function formatRelative(value: string | Date, now: Date = new Date()): string {
+  const then = new Date(value);
+  const minutes = Math.floor((now.getTime() - then.getTime()) / MS_PER_MINUTE);
+  if (minutes < 60) return `${Math.max(1, minutes)} min ago`;
+  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} h ago`;
+  const thenIst = new TZDate(then, ADMIN_TIME_ZONE);
+  const days = differenceInCalendarDays(new TZDate(now, ADMIN_TIME_ZONE), thenIst);
+  if (days <= 1) return 'Yesterday';
+  if (days < 7) return `${days} days ago`;
+  return format(thenIst, 'd MMM');
+}
+
+/** "Opened Nov 4, 21:03 · via in-app Feedback" (IST). */
+export function openedLine(createdAt: string | Date): string {
+  return `Opened ${format(new TZDate(new Date(createdAt), ADMIN_TIME_ZONE), 'MMM d, HH:mm')} · via in-app Feedback`;
+}
+
+export function ticketsHeaderLine(total: number, open: number): string {
+  return `${total} total · ${open} open`;
+}
+
+export function ticketStatusLabel(status: 'new' | 'open' | 'resolved'): string {
+  return capitalise(status);
+}
+
+/** "See 1 other ticket from this number" / "See 3 other tickets from this email"; '' when there are none. */
+export function otherTicketsLine(count: number, via: 'phone' | 'email'): string {
+  if (count <= 0) return '';
+  return `See ${count} other ticket${count === 1 ? '' : 's'} from this ${via === 'phone' ? 'number' : 'email'}`;
+}
+
+/** The sidebar badge: nothing at 0, and 99+ above 99. */
+export function badgeLabel(count: number): string {
+  if (count <= 0) return '';
+  return count > 99 ? '99+' : String(count);
+}
+
+/** "+91 98100 00210" for an Indian number; other numbers are shown as stored. */
+export function formatPhone(phone: string): string {
+  const match = /^\+91([6-9]\d{9})$/.exec(phone);
+  const national = match?.[1];
+  return national ? `+91 ${national.slice(0, 5)} ${national.slice(5)}` : phone;
+}

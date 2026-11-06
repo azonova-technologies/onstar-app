@@ -8,10 +8,18 @@ import {
   formatBytes,
   formatClock,
   formatDuration,
+  formatPhone,
+  formatRelative,
   formatUpdated,
   freeLabel,
   heroLabel,
   initials,
+  maskEmail,
+  maskPhone,
+  openedLine,
+  otherTicketsLine,
+  badgeLabel,
+  ticketsHeaderLine,
   needsAttentionLine,
   seriesSubLine,
   videoPillLabel,
@@ -165,5 +173,53 @@ describe('series editor strings', () => {
     expect(accessReadout('locked', 4)).toBe('Locked — this series makes EP 1–4 free.');
     expect(accessReadout('free', 4)).toBe('Free — this series makes EP 1–4 free.');
     expect(accessReadout('locked', 0)).toBe('Locked — this series has no free episodes.');
+  });
+});
+
+describe('support ticket strings', () => {
+  const now = new Date('2026-11-06T10:00:00Z'); // 15:30 IST
+  const ago = (ms: number) => new Date(now.getTime() - ms);
+  const MIN = 60_000;
+  const HOUR = 60 * MIN;
+
+  it('masks an Indian number like the wireframe', () => {
+    expect(maskPhone('+919810000210')).toBe('+91 98XXX XX210');
+    expect(maskPhone('+919700000884')).toBe('+91 97XXX XX884');
+  });
+  it('masks other numbers and leaves odd input alone', () => {
+    expect(maskPhone('+442071234567')).toBe('+4420XXXXX567');
+    expect(maskPhone('98100')).toBe('98100');
+  });
+  it('formats a full number for reading', () => {
+    expect(formatPhone('+919810000210')).toBe('+91 98100 00210');
+    expect(formatPhone('+442071234567')).toBe('+442071234567');
+  });
+  it('masks an email', () => {
+    expect(maskEmail('viewer.one@example.com')).toBe('vi***@example.com');
+    expect(maskEmail('a@x.com')).toBe('a***@x.com');
+    expect(maskEmail('no-at-sign')).toBe('no-at-sign');
+  });
+  it('writes relative times', () => {
+    expect(formatRelative(ago(6 * MIN), now)).toBe('6 min ago');
+    expect(formatRelative(ago(10_000), now)).toBe('1 min ago');
+    expect(formatRelative(new Date(now.getTime() + 5 * MIN), now)).toBe('1 min ago');
+    expect(formatRelative(ago(2 * HOUR), now)).toBe('2 h ago');
+    expect(formatRelative(ago(23 * HOUR + 50 * MIN), now)).toBe('23 h ago');
+    expect(formatRelative(ago(30 * HOUR), now)).toBe('Yesterday');
+    expect(formatRelative(ago(50 * HOUR), now)).toBe('2 days ago');
+    expect(formatRelative(ago(3 * 24 * HOUR), now)).toBe('3 days ago');
+    expect(formatRelative(ago(8 * 24 * HOUR), now)).toBe('29 Oct');
+  });
+  it('writes the opened line in IST', () => {
+    expect(openedLine('2026-11-04T15:33:00Z')).toBe('Opened Nov 4, 21:03 · via in-app Feedback');
+  });
+  it('writes the header, the "other tickets" link and the badge', () => {
+    expect(ticketsHeaderLine(8, 3)).toBe('8 total · 3 open');
+    expect(otherTicketsLine(0, 'phone')).toBe('');
+    expect(otherTicketsLine(1, 'phone')).toBe('See 1 other ticket from this number');
+    expect(otherTicketsLine(3, 'email')).toBe('See 3 other tickets from this email');
+    expect(badgeLabel(0)).toBe('');
+    expect(badgeLabel(3)).toBe('3');
+    expect(badgeLabel(100)).toBe('99+');
   });
 });

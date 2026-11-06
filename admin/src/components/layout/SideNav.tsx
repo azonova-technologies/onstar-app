@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 
-import { initials } from '../../lib/format';
+import { badgeLabel, initials } from '../../lib/format';
 import { signOut, useAuthStore } from '../../features/auth/auth-store';
 import { useOpenFeedbackCount } from './use-open-feedback-count';
 
@@ -38,7 +38,7 @@ function SupportBadge() {
       aria-label={`${data} open`}
       className="min-w-5 rounded-full bg-red-700 px-1.5 text-center text-[11px] font-bold text-white"
     >
-      {data}
+      {badgeLabel(data)}
     </span>
   );
 }
@@ -79,7 +79,7 @@ export function SideNav() {
         <NavItem to="/soon/users" trailing={<Soon />}>
           Users
         </NavItem>
-        <NavItem to="/soon/support-tickets" trailing={<SupportBadge />}>
+        <NavItem to="/support-tickets" trailing={<SupportBadge />}>
           Support tickets
         </NavItem>
         <NavItem to="/soon/admins-roles" trailing={<Soon />}>
