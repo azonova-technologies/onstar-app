@@ -46,12 +46,6 @@ export const SOON_SECTIONS: readonly SoonSection[] = [
     blurb: 'Users isn’t part of this demo build. It’ll list viewers with their coin balance, VIP status and activity.',
   },
   {
-    slug: 'support-tickets',
-    label: 'Support tickets',
-    eyebrow: 'PEOPLE · SUPPORT TICKETS',
-    blurb: 'Support tickets isn’t built yet. It’ll show the feedback people send from the app, with status and replies, in an upcoming feature.',
-  },
-  {
     slug: 'admins-roles',
     label: 'Admins & roles',
     eyebrow: 'PEOPLE · ADMINS & ROLES',
