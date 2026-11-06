@@ -3,8 +3,8 @@
 
 begin;
 
-delete from public.feedback where id in (
-  '00000000-0000-4000-8000-0000000f0001', '00000000-0000-4000-8000-0000000f0002', '00000000-0000-4000-8000-0000000f0003');
+-- f0001-f0003 from admin_demo_seed.sql, f0004-f0008 added by admin_support_tickets_seed.sql.
+delete from public.feedback where id::text like '00000000-0000-4000-8000-0000000f000_';
 
 -- Episodes go with their series (ON DELETE CASCADE).
 delete from public.series where created_by in ('seed', 'demo-seed');
