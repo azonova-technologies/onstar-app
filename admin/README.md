@@ -82,7 +82,7 @@ the cleanup removes all of it. Posters point at fake `https://demo.invalid/...` 
 | Build output directory | `dist` |
 | Environment variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
 
-`public/_redirects` sends every path to `index.html` so deep links such as `/series/ceo-secret-bride` work.
+Deep links such as `/series/ceo-secret-bride` work on Cloudflare Workers through `not_found_handling: "single-page-application"` in `wrangler.staging.jsonc`. Workers rejects a Pages-style `_redirects` catch-all (`/* /index.html 200`) as an infinite loop, so there is none. On Cloudflare Pages it would have to be added back.
 Then add the Pages URL to Supabase **Redirect URLs**.
 
 ## Cloudflare setup for uploads (Feature 2)
