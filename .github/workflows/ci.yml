@@ -80,7 +80,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: admin/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            admin/package-lock.json
+
+      # Admin tests import files under supabase/functions/, and Vite resolves those through the
+      # repo-root tsconfig.json, which extends expo/tsconfig.base. So the root deps must be installed too.
+      - name: Install root dependencies
+        run: npm ci
+        working-directory: .
 
       - run: npm ci
       - run: npm run lint
