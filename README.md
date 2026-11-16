@@ -1,5 +1,7 @@
 # OnStar
 
+[![CI](https://github.com/azonova-technologies/onstar-app/actions/workflows/ci.yml/badge.svg)](https://github.com/azonova-technologies/onstar-app/actions/workflows/ci.yml)
+
 Vertical short-drama app — Expo SDK 57 + Expo Router, TypeScript. iOS · Android · Web.
 
 ## Setup
@@ -22,6 +24,15 @@ npm test           # Jest (jest-expo) + React Native Testing Library
 npm run typecheck  # tsc --noEmit
 npm run lint       # expo lint
 ```
+
+## CI (GitHub Actions)
+
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`: lint, typecheck, Jest, a web export
+(`expo export -p web`) and `expo-doctor` for the app, then lint, typecheck, Vitest and `vite build` for `admin/`.
+It never deploys and uses only placeholder env values. Node comes from `.nvmrc`.
+`expo-env.d.ts` is git-ignored, so the workflow creates it before `tsc`. On a fresh clone, run `npx expo start` once
+(or create that file with the line `/// <reference types="expo/types" />`) if `npm run typecheck` complains about `global.css`.
+Environments and the release flow: `docs/adr-0001-environments-and-release-flow.md`.
 
 ## Layout
 
