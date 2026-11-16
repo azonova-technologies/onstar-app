@@ -1,0 +1,47 @@
+name: Deploy staging web
+
+# Builds the consumer web app with STAGING values and deploys it to test.onstartv.com
+# (Cloudflare Workers Static Assets, behind Cloudflare Access).
+# Safe to merge before Cloudflare is ready: nothing runs until the repo variable
+# STAGING_DEPLOY_ENABLED is set to "true" (Settings > Secrets and variables > Actions > Variables).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging-web
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and deploy
+    if: vars.STAGING_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Public values (baked into the bundle). Real values live in repo variables, never in this file.
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.STAGING_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_STREAM_CUSTOMER_CODE: ${{ vars.STREAM_CUSTOMER_CODE }}
+      EXPO_PUBLIC_CATALOGUE_SOURCE: live
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npx expo export -p web
+
+      - name: Deploy to Cloudflare
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config wrangler.staging.jsonc

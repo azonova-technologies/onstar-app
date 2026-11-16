@@ -33,6 +33,7 @@ It never deploys and uses only placeholder env values. Node comes from `.nvmrc`.
 `expo-env.d.ts` is git-ignored, so the workflow creates it before `tsc`. On a fresh clone, run `npx expo start` once
 (or create that file with the line `/// <reference types="expo/types" />`) if `npm run typecheck` complains about `global.css`.
 Environments and the release flow: `docs/adr-0001-environments-and-release-flow.md`.
+Staging deploys (`test.onstartv.com`, `admin-test.onstartv.com`) and their one-time setup: `docs/deploy-staging.md`.
 
 ## Layout
 

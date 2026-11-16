@@ -1,0 +1,13 @@
+{
+  // OnStar Admin (Vite SPA) on Cloudflare Workers Static Assets: STAGING.
+  // Deploy from admin/: npx wrangler deploy --config wrangler.staging.jsonc   (after `npm run build`)
+  "name": "onstar-admin-staging",
+  "compatibility_date": "2026-11-16",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "admin-test.onstartv.com", "custom_domain": true }]
+}

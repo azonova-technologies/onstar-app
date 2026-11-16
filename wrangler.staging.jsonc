@@ -1,0 +1,15 @@
+{
+  // OnStar consumer web app (Expo static export) on Cloudflare Workers Static Assets: STAGING.
+  // Deploy: npx wrangler deploy --config wrangler.staging.jsonc   (after `npx expo export -p web`)
+  "name": "onstar-web-staging",
+  "compatibility_date": "2026-11-16",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths (for example /series/<live id>) get index.html with a 200, so the app's router handles them.
+    "not_found_handling": "single-page-application"
+  },
+  // Only the custom domain is public (behind Cloudflare Access); no workers.dev or preview URLs.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "test.onstartv.com", "custom_domain": true }]
+}

@@ -1,0 +1,60 @@
+name: Deploy staging admin
+
+# Builds OnStar Admin with STAGING values and deploys it to admin-test.onstartv.com
+# (Cloudflare Workers Static Assets, behind Cloudflare Access plus the `admins` allowlist).
+# Runs only when admin/ changes (or by hand), and only once STAGING_DEPLOY_ENABLED is "true".
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'admin/**'
+      - '.github/workflows/deploy-staging-admin.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging-admin
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and deploy
+    if: vars.STAGING_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: admin
+    env:
+      VITE_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.STAGING_SUPABASE_ANON_KEY }}
+      VITE_STREAM_CUSTOMER_CODE: ${{ vars.STREAM_CUSTOMER_CODE }}
+      VITE_APP_URL: https://test.onstartv.com
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            admin/package-lock.json
+
+      # The admin build type-checks files under supabase/functions/, which need the root dependencies (see ci.yml).
+      - name: Install root dependencies
+        run: npm ci
+        working-directory: .
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Deploy to Cloudflare
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: admin
+          command: deploy --config wrangler.staging.jsonc

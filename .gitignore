@@ -62,3 +62,6 @@ admin/.env*.local
 
 # Local assistant output (not part of the app)
 Claude outputs/
+
+# Wrangler local state
+.wrangler/
