@@ -95,7 +95,10 @@ export function useUpNext(options: UseUpNextOptions) {
         setEntry((previous) => ({ ...previous, state: next }));
         return;
       }
-      // Due once: a tick that lands before React clears this interval must not play it again.
+      // Due once: stop this interval now. Waiting for React to clear it is not enough: the render of the
+      // previous tick can still commit and put its older state back in stateRef (the sync effect above),
+      // so a late tick would count down to 0 again and play the episode twice.
+      clearInterval(timer);
       stateRef.current = UP_NEXT_NONE;
       setEntry({ ended: 0, state: UP_NEXT_NONE });
       latest.current.onPlay(due);
