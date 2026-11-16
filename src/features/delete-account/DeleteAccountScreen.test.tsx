@@ -268,7 +268,8 @@ describe('Delete account (6.5)', () => {
       await waitFor(() =>
         expect(mockServer.calls).toEqual([{ name: 'delete-account', options: { method: 'POST', body: {} } }]),
       );
-      expect(screen.getByTestId('delete-account-spinner')).toBeTruthy();
+      // The mutation's pending state reaches React a tick after the call is recorded (slower on CI).
+      await waitFor(() => expect(screen.getByTestId('delete-account-spinner')).toBeTruthy());
       expect(within(deleteButton()).getByText('Deleting…', { includeHiddenElements: true })).toBeTruthy();
       expect(deleteButton().props['aria-busy'] ?? deleteButton().props.accessibilityState?.busy).toBe(true);
       expect(screen.getByTestId('delete-account-form').props['aria-busy']).toBe(true);
