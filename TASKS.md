@@ -206,6 +206,11 @@ Plain-English progress tracker. One entry per feature, newest last.
 - Still to do by hand (report §8): run the pending 1.5 / 6.2 / 6.3 / 6.4 scripts, then `supabase/migrations/20261101000000_account_deletion.sql`; deploy the `delete-account` Edge Function; test once with a throwaway Google account. Until the function is deployed, deleting says "Couldn't delete your account."
 - Still to do: a 30-day grace period / undo; "Manage subscription" links to the App Store / Play; asking old sessions to sign in again first; revoking Google's access; device and screen-reader checks; checking the other screens' saves offline.
 
+## ✅ CI/CD Phase 1 — CI checks on pull requests · pull request pending
+- Every pull request now runs lint, typecheck, tests, a web build and Expo Doctor for the app, and lint, typecheck, tests and a build for the admin site.
+- Expo packages brought to the exact SDK 57 patch versions; Node 24 pinned in `.nvmrc`.
+- Next phases (approved plan): 2 staging web + admin on Cloudflare, 3 EAS builds, 4 Supabase staging/production split, 5 production release. Decisions are in `docs/adr-0001-environments-and-release-flow.md`.
+
 ## ⬜ Next
 - Run the migrations, set up the Slack notification (6.4) and deploy `delete-account` (6.5).
 - Review and squash-merge the `feat/delete-account` pull request.
