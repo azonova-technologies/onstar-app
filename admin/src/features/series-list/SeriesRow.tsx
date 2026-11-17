@@ -50,7 +50,7 @@ export function SeriesRow({ row, now }: { row: OverviewRow; now: Date }) {
       <div className="text-sm">{freeLabel(row.free_episode_count)}</div>
       <div
         className={`text-sm ${hero.filled ? 'font-semibold' : 'text-neutral-500'}`}
-        aria-label={hero.filled ? `Hero banner ${row.hero_position}` : 'Not in hero banner'}
+        aria-label={hero.filled ? `Featured position ${row.hero_position}` : 'Not featured'}
       >
         {hero.text}
       </div>

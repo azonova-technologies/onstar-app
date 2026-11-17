@@ -13,7 +13,12 @@ import {
   type RowAction,
 } from './editor-rules';
 
-const GRID = 'grid grid-cols-[2.5rem_minmax(0,1fr)_8.5rem_5.5rem_8.5rem_9rem] items-center gap-3';
+/**
+ * Fixed columns sized to their content, so the Title column always keeps at least 6rem. The old widths
+ * (34rem fixed) were wider than the episodes column at 1280 px, which squeezed Title to zero and let the
+ * TITLE header spill into VIDEO.
+ */
+const GRID = 'grid grid-cols-[1.75rem_minmax(6rem,1fr)_6.75rem_3.75rem_5.5rem_8.5rem] items-center gap-2';
 
 const PILL: Record<'ready' | 'processing' | 'failed' | 'uploading', string> = {
   ready: 'border-black bg-black text-white',
@@ -53,7 +58,7 @@ export function EpisodeTable({
 
   return (
     <section aria-label="Episodes" className="min-w-0">
-      <div className="mb-2 flex items-baseline justify-between gap-4">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="text-lg font-extrabold">Episodes · {episodes.length}</h2>
         <p className="text-sm text-neutral-600">
           {appShowsLine(appShowsCount(episodes, now))} · drag or use ↑ ↓ to reorder
@@ -104,10 +109,12 @@ export function EpisodeTable({
               >
                 <span className="font-bold">{episode.position}</span>
                 <span className="min-w-0">
-                  <span className="block truncate font-medium">{episode.title?.trim() || `Episode ${episode.position}`}</span>
+                  <span className="block truncate font-medium" title={episode.title?.trim() || `Episode ${episode.position}`}>
+                    {episode.title?.trim() || `Episode ${episode.position}`}
+                  </span>
                 </span>
                 <span className="flex flex-col items-start gap-1">
-                  <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${PILL[status]}`}>
+                  <span className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold ${PILL[status]}`}>
                     {videoPillLabel(status, percent ?? null)}
                   </span>
                   {status === 'failed' ? (
@@ -132,7 +139,7 @@ export function EpisodeTable({
                     </span>
                   ) : null}
                 </span>
-                <span className="flex items-center justify-end gap-1">
+                <span className="flex items-center justify-end gap-1 whitespace-nowrap">
                   <button
                     type="button"
                     aria-label={`Move ${label} up`}

@@ -10,12 +10,6 @@ export type SoonSection = {
 
 export const SOON_SECTIONS: readonly SoonSection[] = [
   {
-    slug: 'home-rails',
-    label: 'Home rails & banners',
-    eyebrow: 'HOME RAILS & BANNERS',
-    blurb: 'Home rails & banners isn’t part of this demo build. It’ll let you reorder the Home screen’s rails and hero banners.',
-  },
-  {
     slug: 'genres-tags',
     label: 'Genres & tags',
     eyebrow: 'CONTENT · GENRES & TAGS',
