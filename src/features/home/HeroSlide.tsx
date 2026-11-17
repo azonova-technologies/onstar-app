@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ComingSoonButton } from '@/components/ComingSoonButton';
@@ -5,6 +6,7 @@ import { SeriesPoster } from '@/components/SeriesPoster';
 import { APP_NAV_LAYOUT } from '@/constants/app-nav';
 import { HERO_CAROUSEL, HOME_COPY, HOME_LAYOUT } from '@/constants/home';
 import { Fonts, Spacing } from '@/constants/theme';
+import { Scrim } from '@/features/for-you/Scrim';
 import { heroMeta } from '@/features/home/home-feed';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
@@ -20,7 +22,16 @@ type HeroSlideProps = {
   onInteractionChange: (isInteracting: boolean) => void;
 };
 
-/** Phone: one tappable banner tile. Desktop: text + actions left, 9:16 trailer tile right. */
+/** `#rrggbb` → the same colour fully transparent, so a gradient fades without going grey. */
+function clearOf(color: string): string {
+  return /^#[0-9a-f]{6}$/i.test(color) ? `${color}00` : 'transparent';
+}
+
+/**
+ * Phone: one tappable tile; the poster fills it edge to edge under a dark gradient that keeps the title readable.
+ * Desktop: text + actions left; the poster covers the right part of the card and fades into the background.
+ * Without a poster both fall back to the themed tile.
+ */
 export function HeroSlide({ banner, width, isWide, onOpenSeries, onInteractionChange }: HeroSlideProps) {
   const theme = useTheme();
   const { series } = banner;
@@ -33,13 +44,15 @@ export function HeroSlide({ banner, width, isWide, onOpenSeries, onInteractionCh
     onBlur: () => onInteractionChange(false),
   };
 
-  const badge = (
-    <View style={[styles.badge, { backgroundColor: theme.text }]}>
-      <Text style={[styles.badgeLabel, { color: theme.background }]}>{HOME_COPY.featuredBadge}</Text>
+  const posterUrl = series.posterUrl;
+  const badge = (onArt: boolean) => (
+    <View style={[styles.badge, { backgroundColor: onArt ? '#ffffff' : theme.text }]}>
+      <Text style={[styles.badgeLabel, { color: onArt ? '#000000' : theme.background }]}>{HOME_COPY.featuredBadge}</Text>
     </View>
   );
 
   if (!isWide) {
+    const onArt = posterUrl !== null;
     return (
       <Pressable
         {...pauseHandlers}
@@ -55,11 +68,17 @@ export function HeroSlide({ banner, width, isWide, onOpenSeries, onInteractionCh
             opacity: pressableOpacity(state),
           },
         ]}>
-        {badge}
-        <Text aria-hidden numberOfLines={2} style={[styles.mobileTitle, { color: theme.text }]}>
+        {onArt ? (
+          <>
+            <Image aria-hidden testID="hero-poster" source={posterUrl} contentFit="cover" transition={0} style={StyleSheet.absoluteFill} />
+            <Scrim colors={HERO_CAROUSEL.phoneScrim} style={StyleSheet.absoluteFill} />
+          </>
+        ) : null}
+        {badge(onArt)}
+        <Text aria-hidden numberOfLines={2} style={[styles.mobileTitle, { color: onArt ? '#ffffff' : theme.text }]}>
           {series.title}
         </Text>
-        <Text aria-hidden numberOfLines={1} style={[styles.meta, { color: theme.textSecondary }]}>
+        <Text aria-hidden numberOfLines={1} style={[styles.meta, { color: onArt ? 'rgba(255,255,255,0.85)' : theme.textSecondary }]}>
           {meta}
         </Text>
       </Pressable>
@@ -67,10 +86,25 @@ export function HeroSlide({ banner, width, isWide, onOpenSeries, onInteractionCh
   }
 
   const trailerHeight = HERO_CAROUSEL.desktopTrailerHeight;
+  const artWidth = width * HERO_CAROUSEL.widePosterFraction;
   return (
-    <View style={[styles.wideCard, { width, borderColor: theme.backgroundSelected }]}>
-      <View style={styles.wideText}>
-        {badge}
+    <View
+      style={[
+        styles.wideCard,
+        { width, minHeight: trailerHeight + styles.wideCard.padding * 2, borderColor: theme.backgroundSelected },
+      ]}>
+      {posterUrl ? (
+        <View aria-hidden testID="hero-poster" style={[styles.wideArt, { width: artWidth }]}>
+          <Image source={posterUrl} contentFit="cover" transition={0} style={StyleSheet.absoluteFill} />
+          <Scrim
+            direction="to right"
+            colors={[theme.background, `${theme.background} 15%`, `${clearOf(theme.background)} 65%`]}
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
+      ) : null}
+      <View style={[styles.wideText, posterUrl ? { maxWidth: width * (1 - HERO_CAROUSEL.widePosterFraction) + artWidth * 0.25 } : null]}>
+        {badge(false)}
         <Text role="heading" aria-level={2} style={[styles.wideTitle, { color: theme.text }]}>
           {series.title}
         </Text>
@@ -94,11 +128,9 @@ export function HeroSlide({ banner, width, isWide, onOpenSeries, onInteractionCh
           <ComingSoonButton label={HOME_COPY.myList} variant="secondary" />
         </View>
       </View>
-      <SeriesPoster
-        posterUrl={series.posterUrl}
-        width={trailerHeight * HOME_LAYOUT.posterAspectRatio}
-        height={trailerHeight}
-      />
+      {posterUrl ? null : (
+        <SeriesPoster posterUrl={null} width={trailerHeight * HOME_LAYOUT.posterAspectRatio} height={trailerHeight} />
+      )}
     </View>
   );
 }
@@ -108,6 +140,7 @@ const PLAY_TRIANGLE = 6;
 const styles = StyleSheet.create({
   mobileTile: {
     borderRadius: HOME_LAYOUT.heroRadius,
+    overflow: 'hidden',
     padding: Spacing.three,
     justifyContent: 'flex-end',
     alignItems: 'flex-start',
@@ -140,6 +173,13 @@ const styles = StyleSheet.create({
     padding: Spacing.five,
     borderWidth: 1,
     borderRadius: HOME_LAYOUT.heroRadius,
+    overflow: 'hidden',
+  },
+  wideArt: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
   },
   wideText: {
     flex: 1,

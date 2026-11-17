@@ -311,13 +311,10 @@ export function parseList(input: string): string[] {
   return out;
 }
 
-export type FormErrors = Partial<Record<'title' | 'planned_episodes' | 'free_episode_count' | 'hero_position' | 'trending_rank', string>>;
+export type FormErrors = Partial<Record<'title' | 'planned_episodes' | 'free_episode_count', string>>;
 
-/** `otherHeroes`: banner positions already held by other series. */
-export function validateSeriesForm(
-  values: SeriesFormValues,
-  otherHeroes: readonly { id: string; title: string; hero_position: number | null }[],
-): FormErrors {
+/** Featured position and trending rank are set on the Home rails & banners page (`placement-rules`). */
+export function validateSeriesForm(values: SeriesFormValues): FormErrors {
   const errors: FormErrors = {};
   if (values.title.trim() === '') errors.title = 'Enter a title';
   if (!Number.isInteger(values.planned_episodes) || values.planned_episodes < 0) {
@@ -327,17 +324,6 @@ export function validateSeriesForm(
     errors.free_episode_count = 'Enter 0 or more';
   } else if (values.planned_episodes > 0 && values.free_episode_count > values.planned_episodes) {
     errors.free_episode_count = 'More than the planned episodes';
-  }
-  if (values.hero_position !== null) {
-    if (!Number.isInteger(values.hero_position) || values.hero_position < 1 || values.hero_position > HERO_SLOTS) {
-      errors.hero_position = `Choose 1–${HERO_SLOTS}`;
-    } else {
-      const holder = otherHeroes.find((o) => o.hero_position === values.hero_position);
-      if (holder) errors.hero_position = `Banner ${values.hero_position} is used by “${holder.title}”`;
-    }
-  }
-  if (values.trending_rank !== null && (!Number.isInteger(values.trending_rank) || values.trending_rank < 1)) {
-    errors.trending_rank = 'Enter 1 or more';
   }
   return errors;
 }

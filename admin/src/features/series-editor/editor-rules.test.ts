@@ -192,18 +192,11 @@ describe('publishChecklist', () => {
 describe('series form', () => {
   const base = { ...EMPTY_SERIES_FORM, title: 'T' };
   it('requires a title and sane numbers', () => {
-    expect(validateSeriesForm(EMPTY_SERIES_FORM, []).title).toBeDefined();
-    expect(validateSeriesForm(base, [])).toEqual({});
-    expect(validateSeriesForm({ ...base, planned_episodes: -1 }, []).planned_episodes).toBeDefined();
-    expect(validateSeriesForm({ ...base, planned_episodes: 3, free_episode_count: 4 }, []).free_episode_count).toBeDefined();
-    expect(validateSeriesForm({ ...base, planned_episodes: 0, free_episode_count: 4 }, [])).toEqual({});
-  });
-  it('limits and de-conflicts the banner position', () => {
-    expect(validateSeriesForm({ ...base, hero_position: 6 }, []).hero_position).toBeDefined();
-    const others = [{ id: 'x', title: 'Other', hero_position: 2 }];
-    expect(validateSeriesForm({ ...base, hero_position: 2 }, others).hero_position).toContain('Other');
-    expect(validateSeriesForm({ ...base, hero_position: 3 }, others)).toEqual({});
-    expect(validateSeriesForm({ ...base, trending_rank: 0 }, []).trending_rank).toBeDefined();
+    expect(validateSeriesForm(EMPTY_SERIES_FORM).title).toBeDefined();
+    expect(validateSeriesForm(base)).toEqual({});
+    expect(validateSeriesForm({ ...base, planned_episodes: -1 }).planned_episodes).toBeDefined();
+    expect(validateSeriesForm({ ...base, planned_episodes: 3, free_episode_count: 4 }).free_episode_count).toBeDefined();
+    expect(validateSeriesForm({ ...base, planned_episodes: 0, free_episode_count: 4 })).toEqual({});
   });
   it('detects unsaved changes ignoring whitespace-only differences', () => {
     expect(isDirty(base, { ...base, title: ' T ' })).toBe(false);

@@ -104,7 +104,7 @@ export function SeriesListPage() {
           <span>STATUS</span>
           <span>EPISODES</span>
           <span>FREE</span>
-          <span>HERO</span>
+          <span>FEATURED</span>
           <span>UPDATED</span>
           <span />
         </div>

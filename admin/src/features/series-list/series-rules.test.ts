@@ -13,6 +13,8 @@ function row(overrides: Partial<OverviewRow>): OverviewRow {
     planned_episodes: 10,
     free_episode_count: 4,
     hero_position: null,
+    trending_rank: null,
+    poster_url: null,
     tags: [],
     live: 0,
     ready: 0,

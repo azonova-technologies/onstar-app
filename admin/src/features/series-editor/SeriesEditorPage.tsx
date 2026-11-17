@@ -10,7 +10,6 @@ import {
   freeLabel,
   type SeriesStatus,
 } from '../../lib/format';
-import { useSeriesOverview } from '../series-list/use-series-overview';
 import { DeleteSeriesDialog } from './DeleteSeriesDialog';
 import { DropZone } from './DropZone';
 import {
@@ -74,7 +73,6 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
   const navigate = useNavigate();
   const series = useSeries(id);
   const episodesQuery = useEpisodes(id);
-  const overview = useSeriesOverview();
   const progress = useUploadProgress((state) => state.percent);
 
   const [view, setView] = useState<'episodes' | 'details'>(isNew ? 'details' : 'episodes');
@@ -92,10 +90,6 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
   const episodes = useMemo(() => sortByPosition(episodesQuery.data ?? []), [episodesQuery.data]);
   const row = series.data ?? null;
   const status: SeriesStatus | null = row && isSeriesStatus(row.status) ? row.status : null;
-  const otherSeries = useMemo(
-    () => (overview.data ?? []).filter((o) => o.id !== id).map((o) => ({ id: o.id, title: o.title, hero_position: o.hero_position })),
-    [overview.data, id],
-  );
 
   const refresh = useCallback(async () => {
     if (id !== undefined) {
@@ -314,7 +308,6 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
         <SeriesDetailsForm
           saved={saved}
           posterScopeId={id ?? posterScope}
-          otherSeries={otherSeries}
           saving={busy}
           saveError={saveError}
           onSave={(values) => void onSaveSeries(values)}
@@ -340,7 +333,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
         <Stat label="Last change" value={formatUpdated(row.updated_at, now)} />
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_22rem] items-start gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div>
           {episodesQuery.isError ? (
             <div role="alert" className="flex flex-col items-center gap-2 rounded-lg border-2 border-black px-6 py-10 text-center">

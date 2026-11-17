@@ -58,7 +58,7 @@ export function SideNav() {
         <NavItem to="/" end>
           Series &amp; episodes
         </NavItem>
-        <NavItem to="/soon/home-rails" trailing={<Soon />}>
+        <NavItem to="/home-rails">
           Home rails &amp; banners
         </NavItem>
         <GroupLabel>CONTENT</GroupLabel>

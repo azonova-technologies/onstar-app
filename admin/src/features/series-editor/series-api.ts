@@ -31,6 +31,10 @@ function blankToNull(value: string): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
+/**
+ * Featured position and trending rank are deliberately absent: they belong to the Home rails & banners
+ * page, so an open series form can never write back stale copies of them (new series start unplaced).
+ */
 function toSeriesFields(values: SeriesFormValues): TablesUpdate<'series'> {
   return {
     title: values.title.trim(),
@@ -43,8 +47,6 @@ function toSeriesFields(values: SeriesFormValues): TablesUpdate<'series'> {
     tags: values.tags,
     cast_members: values.cast_members,
     free_episode_count: values.free_episode_count,
-    hero_position: values.hero_position,
-    trending_rank: values.trending_rank,
     poster_url: values.poster_url,
     poster_r2_key: values.poster_r2_key,
   };

@@ -5,7 +5,6 @@ import { capitalise, freeLabel } from '../../lib/format';
 import {
   checkPosterFile,
   GENRES,
-  HERO_SLOTS,
   LANGUAGES,
   parseList,
   validateSeriesForm,
@@ -20,7 +19,6 @@ type Props = {
   saved: SeriesFormValues;
   /** The id used to namespace poster keys; a placeholder for a series that is not saved yet. */
   posterScopeId: string;
-  otherSeries: readonly { id: string; title: string; hero_position: number | null }[];
   saving: boolean;
   saveError: string | null;
   onSave: (values: SeriesFormValues) => void;
@@ -34,7 +32,7 @@ function options(list: readonly string[], current: string): string[] {
 }
 
 /** Wireframe p.3. Free-episode stepper is the only place free access is set. */
-export function SeriesDetailsForm({ saved, posterScopeId, otherSeries, saving, saveError, onSave, onCancel }: Props) {
+export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onSave, onCancel }: Props) {
   const [values, setValues] = useState<SeriesFormValues>(saved);
   const [tagsText, setTagsText] = useState(saved.tags.join(', '));
   const [castText, setCastText] = useState(saved.cast_members.join(', '));
@@ -47,7 +45,7 @@ export function SeriesDetailsForm({ saved, posterScopeId, otherSeries, saving, s
     () => ({ ...values, tags: parseList(tagsText), cast_members: parseList(castText) }),
     [values, tagsText, castText],
   );
-  const errors = useMemo(() => validateSeriesForm(current, otherSeries.filter((o) => o.id !== posterScopeId)), [current, otherSeries, posterScopeId]);
+  const errors = useMemo(() => validateSeriesForm(current), [current]);
   const dirty = isDirty(saved, current);
   const set = <K extends keyof SeriesFormValues>(key: K, value: SeriesFormValues[K]) => setValues((v) => ({ ...v, [key]: value }));
 
@@ -233,51 +231,6 @@ export function SeriesDetailsForm({ saved, posterScopeId, otherSeries, saving, s
             <input id="s-cast" value={castText} placeholder="Lead actor, …" onChange={(e) => setCastText(e.target.value)} className={FIELD} />
           </div>
 
-          <fieldset className="col-span-2 rounded-lg border-2 border-black p-4">
-            <legend className="px-1 text-sm font-bold">Home placement</legend>
-            <p className="text-sm">Show in the Home hero banner — up to {HERO_SLOTS} series rotate in the hero.</p>
-            <div className="mt-3 grid grid-cols-2 gap-6">
-              <div>
-                <label htmlFor="s-hero" className="text-sm font-bold">
-                  Banner position
-                </label>
-                <select
-                  id="s-hero"
-                  value={values.hero_position === null ? '' : String(values.hero_position)}
-                  onChange={(e) => set('hero_position', e.target.value === '' ? null : Number(e.target.value))}
-                  aria-invalid={Boolean(errors.hero_position)}
-                  className={FIELD}
-                >
-                  <option value="">Not in banner</option>
-                  {Array.from({ length: HERO_SLOTS }, (_, i) => i + 1).map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-                {errors.hero_position ? <p role="alert" className="mt-1 text-sm font-semibold text-red-800">{errors.hero_position}</p> : null}
-              </div>
-              <div>
-                <label htmlFor="s-trending" className="text-sm font-bold">
-                  Trending rank
-                </label>
-                <input
-                  id="s-trending"
-                  type="number"
-                  min={1}
-                  value={values.trending_rank ?? ''}
-                  placeholder="Not ranked"
-                  onChange={(e) => set('trending_rank', e.target.value === '' ? null : Number(e.target.value))}
-                  aria-invalid={Boolean(errors.trending_rank)}
-                  className={FIELD}
-                />
-                {errors.trending_rank ? <p role="alert" className="mt-1 text-sm font-semibold text-red-800">{errors.trending_rank}</p> : null}
-              </div>
-            </div>
-            <p className="mt-3 text-xs text-neutral-600">
-              The only functional Home-merchandising control in this demo — the full “Home rails &amp; banners” page is Coming soon.
-            </p>
-          </fieldset>
         </div>
       </div>
 

@@ -12,6 +12,8 @@ export type OverviewRow = EpisodeCounts & {
   language: string | null;
   free_episode_count: number;
   hero_position: number | null;
+  trending_rank: number | null;
+  poster_url: string | null;
   tags: string[];
   needs_attention: boolean;
   updated_at: string;
@@ -43,6 +45,8 @@ export function toOverviewRow(raw: Tables<'admin_series_overview'>): OverviewRow
     planned_episodes: raw.planned_episodes ?? 0,
     free_episode_count: raw.free_episode_count ?? 0,
     hero_position: raw.hero_position,
+    trending_rank: raw.trending_rank,
+    poster_url: raw.poster_url,
     tags: raw.tags ?? [],
     live: raw.live ?? 0,
     ready: raw.ready ?? 0,
