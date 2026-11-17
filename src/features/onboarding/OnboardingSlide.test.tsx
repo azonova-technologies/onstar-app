@@ -20,6 +20,18 @@ describe('OnboardingSlide', () => {
     expect(screen.getByTestId(`onboarding-art-${slide.id}`, { includeHiddenElements: true })).toBeTruthy();
   });
 
+  it('shows the series poster in the art slot when one is given', async () => {
+    await render(<OnboardingSlide slide={slide} width={375} height={600} isActive posterUrl="https://cdn/a.jpg" />);
+
+    expect(screen.getByTestId(`onboarding-poster-${slide.id}`, { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('keeps the themed tile without a poster', async () => {
+    await render(<OnboardingSlide slide={slide} width={375} height={600} isActive />);
+
+    expect(screen.queryByTestId(`onboarding-poster-${slide.id}`, { includeHiddenElements: true })).toBeNull();
+  });
+
   it('hides an inactive slide from assistive tech', async () => {
     await render(<OnboardingSlide slide={slide} width={375} height={600} isActive={false} />);
 

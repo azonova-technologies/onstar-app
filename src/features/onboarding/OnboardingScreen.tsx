@@ -14,6 +14,8 @@ import { Spacing } from '@/constants/theme';
 import { DotIndicator } from '@/features/onboarding/DotIndicator';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { OnboardingSlide } from '@/features/onboarding/OnboardingSlide';
+import { useHomeFeed } from '@/features/home/use-home-feed';
+import { pickOnboardingPosters } from '@/features/onboarding/onboarding-art';
 import { useLeaveOnboarding } from '@/features/onboarding/use-leave-onboarding';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
@@ -32,6 +34,9 @@ export function OnboardingScreen() {
   // WHY: react-native-web wraps each cell in a row that doesn't stretch, so slides get an explicit height.
   const [listHeight, setListHeight] = useState<number>();
   const leave = useLeaveOnboarding();
+  // Same query (and cache) as Home: the featured posters uploaded in the admin, and Home is warm after.
+  const { data: feed } = useHomeFeed();
+  const posters = pickOnboardingPosters(feed, ONBOARDING_SLIDES.length);
 
   // onScroll rather than onMomentumScrollEnd: react-native-web never fires momentum events.
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -59,8 +64,15 @@ export function OnboardingScreen() {
           testID="onboarding-slides"
           data={ONBOARDING_SLIDES}
           keyExtractor={(slide) => slide.id}
+          extraData={posters.join('|')}
           renderItem={({ item, index }) => (
-            <OnboardingSlide slide={item} width={slideWidth} height={listHeight} isActive={index === activeIndex} />
+            <OnboardingSlide
+              slide={item}
+              width={slideWidth}
+              height={listHeight}
+              isActive={index === activeIndex}
+              posterUrl={posters[index]}
+            />
           )}
           getItemLayout={(_, index) => ({ length: slideWidth, offset: slideWidth * index, index })}
           horizontal
