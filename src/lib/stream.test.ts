@@ -15,7 +15,16 @@ describe('streamHlsUrl', () => {
   it('accepts the code pasted as the whole host', () => {
     expect(streamCustomerCode('customer-ak29.cloudflarestream.com')).toBe('ak29');
     expect(streamCustomerCode('  ')).toBeNull();
-    expect(streamCustomerCode(undefined)).toBeNull();
+  });
+
+  it('is null when no customer code is configured', () => {
+    const before = process.env.EXPO_PUBLIC_STREAM_CUSTOMER_CODE;
+    delete process.env.EXPO_PUBLIC_STREAM_CUSTOMER_CODE;
+    try {
+      expect(streamCustomerCode(undefined)).toBeNull();
+    } finally {
+      if (before !== undefined) process.env.EXPO_PUBLIC_STREAM_CUSTOMER_CODE = before;
+    }
   });
 });
 
@@ -24,6 +33,17 @@ describe('catalogueSource', () => {
     expect(catalogueSource('live')).toBe('live');
     expect(catalogueSource(' MOCK ')).toBe('mock');
     expect(catalogueSource(undefined)).toBe('mock');
+  });
+
+  it('keeps Jest on the sample data when the environment says live (as in CI)', () => {
+    const before = process.env.EXPO_PUBLIC_CATALOGUE_SOURCE;
+    process.env.EXPO_PUBLIC_CATALOGUE_SOURCE = 'live';
+    try {
+      expect(catalogueSource()).toBe('mock');
+    } finally {
+      if (before === undefined) delete process.env.EXPO_PUBLIC_CATALOGUE_SOURCE;
+      else process.env.EXPO_PUBLIC_CATALOGUE_SOURCE = before;
+    }
   });
 });
 
