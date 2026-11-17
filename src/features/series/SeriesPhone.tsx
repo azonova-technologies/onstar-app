@@ -21,7 +21,7 @@ import type { SeriesNavigation } from '@/features/series/use-series-navigation';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
-import { episodeVideoUrl } from '@/lib/video-source';
+import { episodePlayUrl } from '@/lib/video-source';
 import type { PressableInteractionState } from '@/types/onboarding';
 import type { SeriesDetail } from '@/types/series';
 
@@ -64,7 +64,7 @@ export function SeriesPhone({ detail, contentWidth, isVisible, nav, onShare, onC
           <SeriesPlayer
             testID="series-cover-video"
             variant="background"
-            source={episodeVideoUrl(series.id, 1)}
+            source={episodePlayUrl(series.id, 1, detail.episodes[0]?.streamUid)}
             autoPlay
             suspended={!isVisible}
             label={series.title}

@@ -1,7 +1,7 @@
 import { HOME_COPY } from '@/constants/home';
 import { SEARCH_COPY, SEARCH_LIMITS, SEARCH_QUERY_KEY } from '@/constants/search';
 import { DEFAULT_LANGUAGE_IDS, LANGUAGES } from '@/constants/taste-picker';
-import { MOCK_HOME_FEED } from '@/data/mock-home';
+import { loadCatalogue } from '@/features/catalogue/catalogue';
 import { MOCK_TRENDING_SEARCHES } from '@/data/mock-search';
 import { genreLabel, languageLabel } from '@/features/home/home-feed';
 import { pageOf } from '@/lib/paging';
@@ -21,7 +21,8 @@ import type { LanguageId } from '@/types/taste-picker';
  * becomes the API / Supabase call and nothing else changes.
  */
 export async function fetchSearch({ query, filter, cursor }: SearchRequest): Promise<SearchPage> {
-  const results = searchCatalogue(MOCK_HOME_FEED.catalogue, query, filter);
+  const { catalogue } = await loadCatalogue();
+  const results = searchCatalogue(catalogue, query, filter);
   return pageOfResults(results, cursor, SEARCH_LIMITS.pageSize);
 }
 

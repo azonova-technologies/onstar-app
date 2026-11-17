@@ -103,7 +103,15 @@ describe('seriesDetailFrom (3.1-A)', () => {
   it('returning viewer at EP 12: 1–12 open, 13 locked (matches page 8)', () => {
     const detail = seriesDetailFrom(catalogue, [watching(target, 12)], { seriesId: target.id });
     expect(detail.progress).toEqual({ episodeNumber: 12, positionSeconds: 0, durationSeconds: 0, furthestEpisodeNumber: 12 });
-    expect(detail.episodes[11]).toEqual({ seriesId: target.id, number: 12, isLocked: false, cliffhanger: null, thumbnailUrl: null });
+    expect(detail.episodes[11]).toEqual({
+      seriesId: target.id,
+      number: 12,
+      isLocked: false,
+      cliffhanger: null,
+      thumbnailUrl: null,
+      streamUid: null,
+      durationSeconds: null,
+    });
     expect(lockedNumbers(detail)[0]).toBe(13);
     expect(nextLockedEpisode(detail.episodes, 12)).toBe(13);
     expect(currentEpisodeOf(detail)).toBe(12);

@@ -1,9 +1,10 @@
 import { DEFAULT_FREE_EPISODES, EPISODE_RANGE_SIZE, RELATED_LIMIT, SERIES_COPY, SERIES_QUERY_KEY } from '@/constants/series';
-import { MOCK_EPISODE_DETAILS } from '@/data/mock-episodes';
 import { MOCK_HOME_FEED } from '@/data/mock-home';
+import { loadCatalogue } from '@/features/catalogue/catalogue';
 import { genreLabel, languageLabel } from '@/features/home/home-feed';
 import { getAllWatchProgress } from '@/features/progress/watch-progress';
 import { mergeContinueWatching } from '@/features/progress/watch-progress-rules';
+import { catalogueSource } from '@/lib/catalogue-source';
 import type { ContinueWatchingItem, Series } from '@/types/home';
 import type { EpisodeDetails, EpisodeRange, SeriesDetail, SeriesDetailRequest, SeriesEpisode, SeriesProgress } from '@/types/series';
 
@@ -13,9 +14,9 @@ import type { EpisodeDetails, EpisodeRange, SeriesDetail, SeriesDetailRequest, S
  * becomes the API / Supabase call and nothing else changes.
  */
 export async function fetchSeriesDetail({ seriesId }: SeriesDetailRequest): Promise<SeriesDetail> {
+  const { catalogue, continueWatching, episodeDetails } = await loadCatalogue();
   const saved = await getAllWatchProgress();
-  const { catalogue, continueWatching } = MOCK_HOME_FEED;
-  return seriesDetailFrom(catalogue, mergeContinueWatching(continueWatching, saved, catalogue), { seriesId }, MOCK_EPISODE_DETAILS[seriesId]);
+  return seriesDetailFrom(catalogue, mergeContinueWatching(continueWatching, saved, catalogue), { seriesId }, episodeDetails[seriesId]);
 }
 
 /** Pure body of `fetchSeriesDetail`, so tests can pass any catalogue and progress. */
@@ -47,6 +48,8 @@ export function seriesDetailFrom(
     isLocked: isEpisodeLocked(index + 1, free, unlocked),
     cliffhanger: episodeDetails[index + 1]?.cliffhanger ?? null,
     thumbnailUrl: episodeDetails[index + 1]?.thumbnailUrl ?? null,
+    streamUid: episodeDetails[index + 1]?.streamUid ?? null,
+    durationSeconds: episodeDetails[index + 1]?.durationSeconds ?? null,
   }));
 
   return { series, episodes, progress, related: relatedSeries(catalogue, series) };
@@ -57,9 +60,15 @@ export function sampleSeriesIds(): string[] {
   return MOCK_HOME_FEED.catalogue.map((series) => series.id);
 }
 
-/** Known ids only, so a typo'd URL shows "Series not found" without a request (3.1-A). */
+/**
+ * Sample mode: known ids only, so a typo'd URL shows "Series not found" without a request (3.1-A).
+ * Live mode: any admin-style slug is looked up (the catalogue is only known after the request); an id
+ * that isn't live comes back from `fetchSeriesDetail` as an error.
+ */
 export function isKnownSeriesId(id: unknown): id is string {
-  return typeof id === 'string' && MOCK_HOME_FEED.catalogue.some((series) => series.id === id);
+  if (typeof id !== 'string') return false;
+  if (catalogueSource() === 'live') return /^[a-z0-9][a-z0-9-]{0,99}$/.test(id);
+  return MOCK_HOME_FEED.catalogue.some((series) => series.id === id);
 }
 
 export const seriesQueryKey = (id: string) => [SERIES_QUERY_KEY, { id }] as const;

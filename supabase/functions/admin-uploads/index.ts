@@ -24,6 +24,14 @@ function allowedOrigins(): string[] {
     .filter(Boolean);
 }
 
+/** Origins of the player app, comma separated in APP_PLAYBACK_ORIGINS (default: Expo web dev server). */
+function playbackOrigins(): string[] {
+  return (Deno.env.get('APP_PLAYBACK_ORIGINS') ?? 'http://localhost:8081')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+}
+
 function corsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('origin') ?? '';
   const allowed = allowedOrigins().includes(origin) ? origin : (allowedOrigins()[0] ?? '');
@@ -55,14 +63,19 @@ Deno.serve(async (request: Request) => {
   // 1. Who is calling? A signed-in user whose email is in the admins allowlist.
   const authorization = request.headers.get('authorization') ?? '';
   const supabaseUrl = requiredEnv('SUPABASE_URL');
-  const userClient = createClient(supabaseUrl, requiredEnv('SUPABASE_ANON_KEY'), {
-    global: { headers: { authorization } },
-    auth: { persistSession: false },
-  });
-  const { data: userData, error: userError } = await userClient.auth.getUser();
-  if (userError || !userData.user) return json(request, 401, { error: 'Not signed in' });
-  const { data: isAdmin, error: adminError } = await userClient.rpc('is_admin');
-  if (adminError || isAdmin !== true) return json(request, 403, { error: 'Not an admin' });
+  const service = createClient(supabaseUrl, requiredEnv('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+  const jwt = authorization.replace(/^Bearer\s+/i, '');
+  const { data: userData, error: userError } = await service.auth.getUser(jwt);
+  if (userError || !userData.user) {
+    console.error('admin-uploads: getUser failed', userError?.message ?? 'no user', 'token length', jwt.length);
+    return json(request, 401, { error: 'Not signed in' });
+  }
+  const email = userData.user.email?.toLowerCase() ?? '';
+  const { data: adminRow, error: adminError } = await service.from('admins').select('email').eq('email', email).maybeSingle();
+  if (adminError || !adminRow) {
+    console.error('admin-uploads: not an admin', adminError?.message ?? email);
+    return json(request, 403, { error: 'Not an admin' });
+  }
 
   // 2. What do they want?
   let body: unknown;
@@ -85,7 +98,8 @@ Deno.serve(async (request: Request) => {
           maxDurationSeconds: VIDEO_MAX_SECONDS,
           expiry: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
           creator: userData.user.id,
-          allowedOrigins: allowedOrigins().map((origin) => new URL(origin).host),
+          // The admin site uploads; the player app (Expo web on :8081 in dev) plays. Stream answers CORS only for these hosts.
+          allowedOrigins: [...new Set([...allowedOrigins(), ...playbackOrigins()].map((origin) => new URL(origin).host))],
           meta: { name: upload.fileName, seriesId: upload.seriesId, episodeId: upload.episodeId },
         }),
       });
@@ -94,10 +108,14 @@ Deno.serve(async (request: Request) => {
       const uid = result.result?.uid;
       if (!response.ok || !result.success || !uploadUrl || !uid) {
         console.error('admin-uploads: Stream direct_upload failed', response.status, JSON.stringify(result.errors ?? []));
-        return json(request, 502, { error: 'Cloudflare Stream refused the upload request' });
+        const quotaExceeded = (result.errors ?? []).some((e) => (e as { code?: number }).code === 10011);
+        return json(request, 502, {
+          error: quotaExceeded
+            ? 'Cloudflare Stream has no storage available (quota exceeded or not purchased). Add Stream storage in the Cloudflare dashboard, then retry.'
+            : 'Cloudflare Stream refused the upload request',
+        });
       }
 
-      const service = createClient(supabaseUrl, requiredEnv('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
       const { data: updated, error: updateError } = await service
         .from('episodes')
         .update({ stream_uid: uid, video_status: 'uploading', upload_started_at: new Date().toISOString(), error_reason: null, duration_seconds: null, thumbnail_url: null })

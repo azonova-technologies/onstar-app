@@ -10,6 +10,9 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
+import { catalogueSource } from '@/lib/catalogue-source';
+import { streamHlsUrl } from '@/lib/stream';
+
 /** The 9:16 clips in `D:\Azonova\Resources\Reference videos` (never committed). */
 export const REFERENCE_VIDEO_FILES = ['101627-video-720.mp4', '12618444_1080_1920_60fps.mp4'] as const;
 
@@ -58,6 +61,18 @@ function seriesOffset(seriesId: string): number {
 export function referenceClipIndex(seriesId: string, episodeNumber: number, fileCount: number): number {
   const step = Math.max(1, Math.floor(episodeNumber)) - 1;
   return (seriesOffset(seriesId) + step) % fileCount;
+}
+
+/**
+ * What the Series page and the Player play for one episode.
+ * - An episode with a Stream video id: its HLS playlist (Safari, iOS, Android and current Chrome / Edge play it natively).
+ * - Sample mode: a reference clip (`episodeVideoUrl`), as before.
+ * - Live mode without a video (or without `EXPO_PUBLIC_STREAM_CUSTOMER_CODE`): null, so the player shows
+ *   its error state instead of quietly playing a sample clip.
+ */
+export function episodePlayUrl(seriesId: string, episodeNumber: number, streamUid?: string | null): string | null {
+  if (streamUid) return streamHlsUrl(streamUid);
+  return catalogueSource() === 'mock' ? episodeVideoUrl(seriesId, episodeNumber) : null;
 }
 
 /** MP4 URL of one episode. Neighbouring episodes always get different clips when there are two or more. */

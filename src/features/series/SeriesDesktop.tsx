@@ -33,7 +33,7 @@ import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useScreenReaderEnabled } from '@/hooks/use-screen-reader';
 import { useTheme } from '@/hooks/use-theme';
 import type { Toast } from '@/hooks/use-toast';
-import { episodeVideoUrl } from '@/lib/video-source';
+import { episodePlayUrl } from '@/lib/video-source';
 import type { SeriesDetail } from '@/types/series';
 
 type SeriesDesktopProps = {
@@ -173,7 +173,7 @@ export function SeriesDesktop({
                 <SeriesPlayer
                   testID="series-player"
                   variant="full"
-                  source={episodeVideoUrl(series.id, episode)}
+                  source={episodePlayUrl(series.id, episode, episodeAt(episode)?.streamUid)}
                   mediaKey={`${series.id}:${episode}`}
                   // Opens paused (3.1-AA), at the saved second (3.2 §1.2).
                   autoPlay={false}

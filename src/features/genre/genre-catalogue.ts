@@ -6,7 +6,7 @@ import {
 } from '@/constants/genre';
 import { HOME_COPY, HOME_RAIL_IDS, HOME_RAIL_TITLES } from '@/constants/home';
 import { GENRES } from '@/constants/taste-picker';
-import { MOCK_HOME_FEED } from '@/data/mock-home';
+import { loadCatalogue } from '@/features/catalogue/catalogue';
 import { buildFixedRails, fetchHomeFeed, genreLabel } from '@/features/home/home-feed';
 import { pageOf } from '@/lib/paging';
 import type {
@@ -26,7 +26,8 @@ import type { GenreId } from '@/types/taste-picker';
  * later the body becomes the API / Supabase call and nothing else changes.
  */
 export async function fetchGenreSeries({ genreId, sort, cursor }: GenreRequest): Promise<GenrePage> {
-  return genrePageFrom(MOCK_HOME_FEED.catalogue, { genreId, sort, cursor });
+  const { catalogue } = await loadCatalogue();
+  return genrePageFrom(catalogue, { genreId, sort, cursor });
 }
 
 /** Single data entry point for a Home rail's "See all" page (decision A). */

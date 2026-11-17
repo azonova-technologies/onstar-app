@@ -30,6 +30,10 @@ export type EpisodeDetails = {
   cliffhanger?: string | null;
   /** 9:16 still. Missing → the series poster → the themed tile. */
   thumbnailUrl?: string | null;
+  /** Cloudflare Stream video id (`episodes.stream_uid`). Sample episodes have none. */
+  streamUid?: string | null;
+  /** Length in seconds (`episodes.duration_seconds`), when known. */
+  durationSeconds?: number | null;
 };
 
 /** Everything the Series page needs in one payload: the shape a future `/series/:id` API returns (3.1-A). */

@@ -1,22 +1,27 @@
 import { HOME_COPY, HOME_RAIL_IDS, SERIES_STATUS_LABEL } from '@/constants/home';
 import { collectionHref, genreHref } from '@/constants/routes';
 import { GENRES, LANGUAGES } from '@/constants/taste-picker';
-import { MOCK_HOME_FEED } from '@/data/mock-home';
+import { loadCatalogue } from '@/features/catalogue/catalogue';
 import { getAllWatchProgress, getHistoryHidden } from '@/features/progress/watch-progress';
 import { continueWatchingFraction, mergeContinueWatching } from '@/features/progress/watch-progress-rules';
 import type { GenreFilter, HomeFeed, HomeRail, Series, SeriesCardModel } from '@/types/home';
 import type { GenreId, LanguageId } from '@/types/taste-picker';
 
 /**
- * Single data entry point for Home. Replace the body with the real request when the API exists.
- * Continue watching carries this device's saved progress on top of the sample (3.2 §1.4).
+ * Single data entry point for Home. The catalogue is what the admin site published (Supabase), or the
+ * sample data in sample mode (`loadCatalogue`). Continue watching carries this device's saved progress
+ * on top (3.2 §1.4).
  */
 export async function fetchHomeFeed(): Promise<HomeFeed> {
+  const { banners, trending, newReleases, catalogue, continueWatching } = await loadCatalogue();
   const saved = await getAllWatchProgress();
   const historyHidden = await getHistoryHidden();
   return {
-    ...MOCK_HOME_FEED,
-    continueWatching: mergeContinueWatching(MOCK_HOME_FEED.continueWatching, saved, MOCK_HOME_FEED.catalogue),
+    banners,
+    trending,
+    newReleases,
+    catalogue,
+    continueWatching: mergeContinueWatching(continueWatching, saved, catalogue),
     historyHidden,
   };
 }
