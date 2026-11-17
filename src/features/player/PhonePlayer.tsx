@@ -28,7 +28,7 @@ import type { SeriesNavigation } from '@/features/series/use-series-navigation';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useScreenReaderEnabled } from '@/hooks/use-screen-reader';
 import { useToast } from '@/hooks/use-toast';
-import { episodeVideoUrl } from '@/lib/video-source';
+import { episodePlayUrl } from '@/lib/video-source';
 import type { PlaybackSpeed, PlayerKeyAction, SeriesDetail, SeriesEpisode } from '@/types/series';
 
 const IS_WEB = Platform.OS === 'web';
@@ -195,7 +195,7 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
         isActive={isActive}
         hasPlayer={hasPlayerAt(episode, active)}
         suspended={!isVisible || modalOpen}
-        source={episodeVideoUrl(series.id, episode)}
+        source={episodePlayUrl(series.id, episode, episodes[episode - 1]?.streamUid)}
         startAt={startSecondsFor(detail.progress, episode)}
         speed={speed}
         caption={nextLine(series, episodes, episode)}

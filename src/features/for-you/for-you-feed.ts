@@ -1,9 +1,13 @@
 import { FOR_YOU_COPY, FOR_YOU_FEED, FOR_YOU_FEED_QUERY_KEY } from '@/constants/for-you';
 import { GENRES } from '@/constants/taste-picker';
 import { mockFirstEpisode, MOCK_FOR_YOU_SERIES } from '@/data/mock-for-you';
+import { loadCatalogue } from '@/features/catalogue/catalogue';
 import { genreLabel } from '@/features/home/home-feed';
+import { catalogueSource } from '@/lib/catalogue-source';
+import { streamHlsUrl } from '@/lib/stream';
 import type {
   EpisodeVideoSource,
+  FeedEpisode,
   FeedPreferences,
   ForYouItem,
   ForYouPage,
@@ -11,6 +15,7 @@ import type {
   VideoCapabilities,
 } from '@/types/for-you';
 import type { Series } from '@/types/home';
+import type { EpisodeDetails } from '@/types/series';
 import type { GenreId } from '@/types/taste-picker';
 
 export const NO_PREFERENCES: FeedPreferences = { genres: [], languages: [] };
@@ -30,18 +35,38 @@ type FetchForYouFeedInput = {
  * exists (the server would then order the feed for the signed-in user).
  */
 export async function fetchForYouFeed({ cursor, preferences }: FetchForYouFeedInput): Promise<ForYouPage> {
-  const ordered = orderForYouFeed(MOCK_FOR_YOU_SERIES, preferences);
-  return pageOf(ordered, cursor, FOR_YOU_FEED.pageSize);
+  if (catalogueSource() === 'mock') {
+    return pageOf(orderForYouFeed(MOCK_FOR_YOU_SERIES, preferences), cursor, FOR_YOU_FEED.pageSize);
+  }
+  // Live: every published series, each opening on its EP 1 from Cloudflare Stream.
+  const { catalogue, episodeDetails } = await loadCatalogue();
+  return pageOf(orderForYouFeed(catalogue, preferences), cursor, FOR_YOU_FEED.pageSize, (entry) =>
+    liveFirstEpisode(entry.id, episodeDetails[entry.id]?.[1]),
+  );
+}
+
+/** EP 1 as the feed plays it: the Stream HLS playlist and the video's own thumbnail. */
+export function liveFirstEpisode(seriesId: string, details: EpisodeDetails | undefined): FeedEpisode {
+  return {
+    seriesId,
+    number: 1,
+    source: { hlsUrl: streamHlsUrl(details?.streamUid), mp4Url: null },
+    posterUrl: details?.thumbnailUrl ?? null,
+    durationSeconds: details?.durationSeconds ?? 0,
+  };
 }
 
 /** Cut one page out of an ordered list. A missing or unreadable cursor starts at the top. */
-export function pageOf(series: readonly Series[], cursor: string | null, pageSize: number): ForYouPage {
+export function pageOf(
+  series: readonly Series[],
+  cursor: string | null,
+  pageSize: number,
+  firstEpisode: (series: Series) => FeedEpisode = (entry) => mockFirstEpisode(entry.id),
+): ForYouPage {
   const parsed = cursor === null ? 0 : Number.parseInt(cursor, 10);
   const start = Number.isInteger(parsed) && parsed > 0 ? parsed : 0;
   const end = Math.min(start + pageSize, series.length);
-  const items: ForYouItem[] = series
-    .slice(start, end)
-    .map((entry) => ({ series: entry, episode: mockFirstEpisode(entry.id) }));
+  const items: ForYouItem[] = series.slice(start, end).map((entry) => ({ series: entry, episode: firstEpisode(entry) }));
   return { items, nextCursor: end < series.length ? String(end) : null };
 }
 
