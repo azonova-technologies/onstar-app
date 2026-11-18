@@ -11,6 +11,7 @@ import { HomeScreen } from '@/features/home/HomeScreen';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { createQueryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/store/auth';
+import { deferred } from '@/test-support/deferred';
 import type { HomeFeed, LayoutMetrics } from '@/types/home';
 
 /** TanStack batches observer updates on a 0 ms timer; let it fire inside act() before teardown. */
@@ -64,8 +65,12 @@ describe('HomeScreen', () => {
   });
 
   it('shows a loading indicator first, then the wireframe sections in order', async () => {
+    const feed = deferred<HomeFeed>();
+    fetchFeed.mockReturnValueOnce(feed.promise);
     await renderHome();
     expect(screen.getByLabelText(HOME_COPY.loading)).toBeTruthy();
+
+    await act(async () => feed.resolve(MOCK_HOME_FEED));
 
     expect(await heading(HOME_COPY.continueWatching)).toBeTruthy();
     expect(screen.getByRole('heading', { name: HOME_COPY.brand })).toHaveProp('aria-level', 1);

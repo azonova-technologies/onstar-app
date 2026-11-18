@@ -1,0 +1,175 @@
+name: Android APK
+
+# Builds an installable, signed Android release APK of the OnStar app on a GitHub runner:
+# `expo prebuild` (android/ is generated, never committed) + `./gradlew app:assembleRelease`.
+# The APK talks to the STAGING Supabase project (same repo variables as deploy-staging-web.yml).
+#
+# - push to main          → APK as a workflow artifact (Actions → this run → Artifacts)
+# - push a tag v*         → same, plus a GitHub Release with the APK attached (keystore required)
+# - PR touching native config → build check, so a broken native build is caught before merge
+# - Run workflow (manual) → on any branch
+#
+# Signing: repo secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
+# ANDROID_KEY_PASSWORD (see docs/android-apk-build.md). Without them the APK is signed with the
+# debug key (still installable, with a warning), except on tags, which fail.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    paths:
+      - '.github/workflows/android-apk.yml'
+      - 'plugins/**'
+      - 'app.json'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+
+# A newer push to the same ref cancels the older build (saves ~20 Actions minutes each).
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build signed APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      apk-name: ${{ steps.apk.outputs.name }}
+    env:
+      # Public values, baked into the JS bundle. Real values live in repo variables, never in this file.
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.STAGING_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_STREAM_CUSTOMER_CODE: ${{ vars.STREAM_CUSTOMER_CODE }}
+      EXPO_PUBLIC_CATALOGUE_SOURCE: live
+      # Each run installs over the previous one (Android refuses a lower versionCode).
+      ONSTAR_ANDROID_VERSION_CODE: ${{ github.run_number }}
+      # Real phones only (skips x86 / x86_64 emulator ABIs: roughly halves native compile time).
+      ANDROID_ABIS: arm64-v8a,armeabi-v7a
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check repo variables
+        run: |
+          missing=0
+          for v in EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY EXPO_PUBLIC_STREAM_CUSTOMER_CODE; do
+            if [ -z "${!v}" ]; then echo "::error::$v is empty. Set the matching repo variable (Settings > Secrets and variables > Actions > Variables)."; missing=1; fi
+          done
+          exit $missing
+
+      - name: Require the release keystore on tags
+        if: startsWith(github.ref, 'refs/tags/') && env.HAS_KEYSTORE != 'true'
+        run: |
+          echo "::error::Tag builds publish a Release, so they must be signed with the release keystore. Add the ANDROID_* secrets (docs/android-apk-build.md)."
+          exit 1
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # SDK 57 docs use JDK 17 for Android builds.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Caches Gradle dependencies and the wrapper between runs (main writes the cache, PRs read it).
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: never
+
+      - run: npm ci
+
+      - name: Generate android/ (expo prebuild)
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Decode release keystore
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/onstar-upload.keystore"
+          echo "ONSTAR_KEYSTORE_PATH=$RUNNER_TEMP/onstar-upload.keystore" >> "$GITHUB_ENV"
+
+      - name: Warn about debug signing
+        if: env.HAS_KEYSTORE != 'true'
+        run: echo "::warning::No ANDROID_KEYSTORE_BASE64 secret, so this APK is signed with the DEBUG key. It installs, but a later release-signed APK will need an uninstall first."
+
+      - name: Build release APK (Gradle)
+        working-directory: android
+        env:
+          # Gradle reads ORG_GRADLE_PROJECT_<name> as project property <name> (see plugins/with-android-release-signing.js).
+          # An empty store file keeps the debug key.
+          ORG_GRADLE_PROJECT_ONSTAR_UPLOAD_STORE_FILE: ${{ env.ONSTAR_KEYSTORE_PATH }}
+          ORG_GRADLE_PROJECT_ONSTAR_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_ONSTAR_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_ONSTAR_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: >-
+          ./gradlew app:assembleRelease
+          --no-daemon
+          -PreactNativeArchitectures="$ANDROID_ABIS"
+          -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g"
+
+      - name: Verify signature and name the APK
+        id: apk
+        run: |
+          src=android/app/build/outputs/apk/release/app-release.apk
+          test -f "$src" || { echo "::error::$src was not produced"; ls -R android/app/build/outputs || true; exit 1; }
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$apksigner" verify --print-certs "$src" | tee "$RUNNER_TEMP/certs.txt"
+          if grep -q "CN=Android Debug" "$RUNNER_TEMP/certs.txt"; then signer=debug; else signer=release; fi
+          if [ "$HAS_KEYSTORE" = "true" ] && [ "$signer" != "release" ]; then
+            echo "::error::A keystore was supplied but the APK is debug-signed."; exit 1
+          fi
+          version=$(node -p "require('./app.json').expo.version")
+          suffix=""; if [ "$signer" = "debug" ]; then suffix="-debug"; fi
+          name="onstar-${version}-build${ONSTAR_ANDROID_VERSION_CODE}-$(git rev-parse --short HEAD)${suffix}.apk"
+          mkdir -p dist-apk && cp "$src" "dist-apk/$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Android APK"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| File | \`$name\` ($(du -h "dist-apk/$name" | cut -f1)) |"
+            echo "| Version | $version (versionCode $ONSTAR_ANDROID_VERSION_CODE) |"
+            echo "| Signed with | $signer key |"
+            echo "| ABIs | $ANDROID_ABIS |"
+            echo "| Backend | staging Supabase |"
+            echo ""
+            echo "Download it under **Artifacts** below, copy it to the phone and open it (allow *Install unknown apps* once)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist-apk/${{ steps.apk.outputs.name }}
+          # The APK is already a zip; upload it as-is so it downloads as a .apk, not a .zip.
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.apk-name }}
+          path: dist-apk
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist-apk/${{ needs.build.outputs.apk-name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true

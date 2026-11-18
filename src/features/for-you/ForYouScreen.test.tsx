@@ -16,6 +16,7 @@ import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { createQueryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/store/auth';
+import { deferred } from '@/test-support/deferred';
 import { playerOf, resetMockPlayers } from '@/test-support/expo-video-mock';
 import type { LayoutMetrics } from '@/types/home';
 
@@ -129,8 +130,15 @@ describe('ForYouScreen', () => {
   });
 
   it('shows a named loading indicator, then the first series playing EP 1', async () => {
+    const gate = deferred();
+    fetchFeed.mockImplementationOnce(async (input) => {
+      await gate.promise;
+      return realFetch(input);
+    });
     await renderForYou();
     expect(screen.getByLabelText(FOR_YOU_COPY.loading)).toBeTruthy();
+
+    await act(async () => gate.resolve());
 
     await renderFeedAfterLoading();
     const first = ORDERED[0];

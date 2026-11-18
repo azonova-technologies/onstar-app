@@ -24,6 +24,20 @@ Dashboard paths come from the Cloudflare docs; names can shift slightly.
 7. **Edge function secrets** (Supabase -> Edge Functions -> Secrets): add the two origins to `ADMIN_ALLOWED_ORIGINS` (admin) and `APP_PLAYBACK_ORIGINS` (app). Also add `https://admin-test.onstartv.com` to the R2 bucket CORS policy.
 8. **Admin allowlist.** Add each tester's Google email to the `admins` table (see `admin/README.md`).
 
+## Add a tester or admin
+
+Access is checked in up to three places. Do all that apply, with the person's Google email in lowercase:
+
+| Layer | Who needs it | Where |
+|---|---|---|
+| **Cloudflare Access** (one-time PIN to open `test.onstartv.com` / `admin-test.onstartv.com`) | Everyone using the web sites | Zero Trust → Access → Policies: add a reusable policy `Email: <email>` (Allow, Include → Emails), then attach it to **both** applications, `OnStar` and `OnStar Admin` (Access → Applications → Edit → Policies). |
+| **`public.admins`** (Supabase, checked by `is_admin()` and RLS) | Admins only | SQL Editor: `insert into public.admins (email, display_name) values ('<email>', '<Name>') on conflict (email) do nothing;` |
+| **Google OAuth consent screen** | Everyone signing in with Google, only while the app's publishing status is **Testing** | Google Cloud → Google Auth Platform → Audience → Test users → Add. Not needed once the app is **In production**. |
+
+The Android APK ([android-apk-build.md](android-apk-build.md)) doesn't go through Cloudflare Access: it talks to Supabase directly, so only the Google layer applies to it. The consumer app has no admin role; admin rights only matter on the admin site.
+
+Remove someone by deleting their row from `admins` and detaching (or deleting) their Access policy.
+
 ## Checks after the first deploy
 
 - `https://test.onstartv.com` asks for an Access code, then shows the app.
