@@ -4,6 +4,7 @@ import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { ONBOARDING_LAYOUT } from '@/constants/onboarding';
 import { Fonts, Spacing } from '@/constants/theme';
+import { Scrim } from '@/features/for-you/Scrim';
 import { useTheme } from '@/hooks/use-theme';
 import type { OnboardingSlideContent } from '@/types/onboarding';
 
@@ -18,19 +19,25 @@ type OnboardingSlideProps = {
 };
 
 /**
- * How a 9:16 poster fills the art slot. A tall slot (phones) is filled edge to edge. A slot much
- * wider than a poster (short desktop windows) would crop it down to a thin strip, so the whole
- * poster is shown centred over a blurred copy of itself instead.
+ * How a 9:16 poster sits in the art slot. A tall slot (phones) is filled from the top so the
+ * poster reads as a poster. A slot wider than it is tall (desktop web) is filled from the centre
+ * and both sides fade into the page, like Home's featured banner.
  */
-export function posterFraming(artWidth: number, artHeight: number): 'fill' | 'framed' {
-  if (artWidth <= 0 || artHeight <= 0) return 'fill';
-  return artWidth / artHeight > ONBOARDING_LAYOUT.maxFillAspectRatio ? 'framed' : 'fill';
+export function posterFraming(artWidth: number, artHeight: number): 'portrait' | 'wide' {
+  if (artWidth <= 0 || artHeight <= 0) return 'portrait';
+  return artWidth / artHeight > ONBOARDING_LAYOUT.maxPortraitAspectRatio ? 'wide' : 'portrait';
+}
+
+/** `#rrggbb` → the same colour fully transparent, so the fade doesn't go grey (as in HeroSlide). */
+function clearOf(color: string): string {
+  return /^#[0-9a-f]{6}$/i.test(color) ? `${color}00` : 'transparent';
 }
 
 export function OnboardingSlide({ slide, width, height, isActive, posterUrl = null }: OnboardingSlideProps) {
   const theme = useTheme();
   const [art, setArt] = useState({ width: 0, height: 0 });
   const framing = posterFraming(art.width, art.height);
+  const fade = ONBOARDING_LAYOUT.wideSideFade;
 
   const onArtLayout = (event: LayoutChangeEvent) => {
     const { width: w, height: h } = event.nativeEvent.layout;
@@ -46,37 +53,30 @@ export function OnboardingSlide({ slide, width, height, isActive, posterUrl = nu
         aria-hidden
         onLayout={onArtLayout}
         style={[styles.art, { backgroundColor: theme.backgroundElement }]}>
-        {posterUrl && framing === 'fill' ? (
+        {posterUrl ? (
           <Image
             testID={`onboarding-poster-${slide.id}`}
             aria-hidden
             source={posterUrl}
             contentFit="cover"
-            contentPosition="top"
+            contentPosition={framing === 'wide' ? 'center' : 'top'}
             transition={0}
             style={StyleSheet.absoluteFill}
           />
         ) : null}
-        {posterUrl && framing === 'framed' ? (
-          <>
-            <Image
-              testID={`onboarding-poster-backdrop-${slide.id}`}
-              aria-hidden
-              source={posterUrl}
-              contentFit="cover"
-              blurRadius={ONBOARDING_LAYOUT.backdropBlurRadius}
-              transition={0}
-              style={[StyleSheet.absoluteFill, styles.backdrop]}
-            />
-            <Image
-              testID={`onboarding-poster-${slide.id}`}
-              aria-hidden
-              source={posterUrl}
-              contentFit="contain"
-              transition={0}
+        {posterUrl && framing === 'wide' ? (
+          <View testID={`onboarding-side-fade-${slide.id}`} aria-hidden style={StyleSheet.absoluteFill}>
+            <Scrim
+              direction="to right"
+              colors={[
+                theme.background,
+                `${clearOf(theme.background)} ${fade}%`,
+                `${clearOf(theme.background)} ${100 - fade}%`,
+                theme.background,
+              ]}
               style={StyleSheet.absoluteFill}
             />
-          </>
+          </View>
         ) : null}
       </View>
       <Text role="heading" aria-level={1} style={[styles.headline, { color: theme.text }]}>
@@ -98,11 +98,6 @@ const styles = StyleSheet.create({
     borderRadius: ONBOARDING_LAYOUT.artRadius,
     marginBottom: Spacing.two,
     overflow: 'hidden',
-  },
-  backdrop: {
-    // Slightly zoomed and dimmed so the blur has no soft edges and the sharp poster stands out.
-    transform: [{ scale: 1.15 }],
-    opacity: 0.7,
   },
   headline: {
     fontFamily: Fonts.sans,
