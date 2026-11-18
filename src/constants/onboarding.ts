@@ -30,6 +30,10 @@ export const ONBOARDING_LAYOUT = {
   // Content column width on tablets / desktop web; phones use the full window width.
   maxContentWidth: 480,
   artRadius: 16,
+  // Art slot width ÷ height above which a 9:16 poster is shown whole (framed) instead of cropped
+  // to fill. Phones (≈0.75) fill; short, wide desktop windows (≈2) frame.
+  maxFillAspectRatio: 1,
+  backdropBlurRadius: 24,
   headlineFontSize: 26,
   supportingFontSize: 15,
   dotSize: 6,
