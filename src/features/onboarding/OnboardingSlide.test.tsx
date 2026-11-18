@@ -12,15 +12,15 @@ const layoutArt = (width: number, height: number) =>
   });
 
 describe('posterFraming', () => {
-  it('fills a tall slot (phones) and frames a slot wider than it is tall (short desktop windows)', () => {
-    expect(posterFraming(327, 428)).toBe('fill');
-    expect(posterFraming(400, 400)).toBe('fill');
-    expect(posterFraming(432, 216)).toBe('framed');
+  it('keeps a tall slot (phones) portrait and treats a slot wider than it is tall (desktop web) as wide', () => {
+    expect(posterFraming(327, 428)).toBe('portrait');
+    expect(posterFraming(400, 400)).toBe('portrait');
+    expect(posterFraming(432, 216)).toBe('wide');
   });
 
-  it('fills while the slot is not measured yet', () => {
-    expect(posterFraming(0, 0)).toBe('fill');
-    expect(posterFraming(432, 0)).toBe('fill');
+  it('stays portrait while the slot is not measured yet', () => {
+    expect(posterFraming(0, 0)).toBe('portrait');
+    expect(posterFraming(432, 0)).toBe('portrait');
   });
 });
 
@@ -45,20 +45,25 @@ describe('OnboardingSlide', () => {
     expect(screen.getByTestId(`onboarding-poster-${slide.id}`, { includeHiddenElements: true })).toBeTruthy();
   });
 
-  it('fills a tall art slot with the poster edge to edge', async () => {
+  it('fills a tall art slot with the poster from the top, without side fades', async () => {
     await render(<OnboardingSlide slide={slide} width={375} height={600} isActive posterUrl="https://cdn/a.jpg" />);
     await layoutArt(327, 428);
 
-    expect(screen.getByTestId(`onboarding-poster-${slide.id}`, hidden)).toBeTruthy();
-    expect(screen.queryByTestId(`onboarding-poster-backdrop-${slide.id}`, hidden)).toBeNull();
+    const poster = screen.getByTestId(`onboarding-poster-${slide.id}`, hidden);
+    expect(poster.props.contentFit).toBe('cover');
+    // expo-image normalises 'top' to an offset object.
+    expect(poster.props.contentPosition).toEqual({ left: '50%', top: 0 });
+    expect(screen.queryByTestId(`onboarding-side-fade-${slide.id}`, hidden)).toBeNull();
   });
 
-  it('shows the whole poster over a blurred backdrop in a wide, short art slot', async () => {
+  it('fills a wide art slot with the centred poster and fades both sides into the page', async () => {
     await render(<OnboardingSlide slide={slide} width={480} height={300} isActive posterUrl="https://cdn/a.jpg" />);
     await layoutArt(432, 216);
 
-    expect(screen.getByTestId(`onboarding-poster-${slide.id}`, hidden)).toBeTruthy();
-    expect(screen.getByTestId(`onboarding-poster-backdrop-${slide.id}`, hidden)).toBeTruthy();
+    const poster = screen.getByTestId(`onboarding-poster-${slide.id}`, hidden);
+    expect(poster.props.contentFit).toBe('cover');
+    expect(poster.props.contentPosition).toEqual({ left: '50%', top: '50%' });
+    expect(screen.getByTestId(`onboarding-side-fade-${slide.id}`, hidden)).toBeTruthy();
   });
 
   it('keeps the themed tile without a poster', async () => {
