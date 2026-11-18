@@ -6,8 +6,13 @@ import { ONBOARDING_COPY, ONBOARDING_LAYOUT, ONBOARDING_SLIDES } from '@/constan
 import { ROUTES } from '@/constants/routes';
 import { STORAGE_FLAG_TRUE, STORAGE_KEYS } from '@/constants/storage-keys';
 import { OnboardingScreen } from '@/features/onboarding/OnboardingScreen';
+import { makeSeries } from '@/test-utils/series';
 
 const mockPush = jest.fn();
+
+// The art comes from Home's feed (featured posters uploaded in the admin); undefined = still loading.
+let mockFeed: { banners: { id: string; series: ReturnType<typeof makeSeries> }[]; catalogue: ReturnType<typeof makeSeries>[] } | undefined;
+jest.mock('@/features/home/use-home-feed', () => ({ useHomeFeed: () => ({ data: mockFeed }) }));
 
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
@@ -31,6 +36,7 @@ describe('OnboardingScreen', () => {
   beforeEach(async () => {
     jest.restoreAllMocks();
     mockPush.mockClear();
+    mockFeed = undefined;
     await AsyncStorage.clear();
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
   });
@@ -41,6 +47,24 @@ describe('OnboardingScreen', () => {
     expect(screen.getByRole('heading', { name: firstSlide.headline })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: secondSlide.headline })).toBeNull();
     expect(screen.getByRole('tab', { name: ONBOARDING_COPY.goToSlideLabel(1, 3) })).toBeSelected();
+  });
+
+  it('fills each slide with a featured series poster from the catalogue', async () => {
+    mockFeed = {
+      banners: [{ id: 'banner-a', series: makeSeries({ id: 'a', posterUrl: 'https://cdn/a.jpg' }) }],
+      catalogue: [makeSeries({ id: 'b', posterUrl: 'https://cdn/b.jpg' })],
+    };
+    await renderScreen();
+
+    for (const slide of ONBOARDING_SLIDES) {
+      expect(screen.getByTestId(`onboarding-poster-${slide.id}`, { includeHiddenElements: true })).toBeTruthy();
+    }
+  });
+
+  it('keeps the themed tiles while the catalogue loads', async () => {
+    await renderScreen();
+
+    expect(screen.queryByTestId(`onboarding-poster-${firstSlide.id}`, { includeHiddenElements: true })).toBeNull();
   });
 
   it('exposes Skip and both CTAs as buttons', async () => {
