@@ -318,64 +318,13 @@ Everything runs from Windows.
 
 ### 4.3 GitHub Actions: `.github/workflows/ios-eas.yml`
 
-**Stage A (first, Android untouched):**
+**Stage A (first, Android untouched):** written in [`.github/workflows/ios-eas.yml`](../.github/workflows/ios-eas.yml).
 
-```yaml
-name: iOS EAS Build
-
-on:
-  push:
-    tags: ['v*']
-  workflow_dispatch:
-    inputs:
-      profile:
-        description: 'EAS build profile'
-        required: true
-        default: 'preview'
-        type: choice
-        options: [preview, production]
-  pull_request:
-    paths:
-      - '.github/workflows/ios-eas.yml'
-      - 'app.json'
-      - 'app.config.ts'
-      - 'eas.json'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'plugins/**'
-
-concurrency:
-  group: ios-eas-${{ github.ref }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
-
-jobs:
-  build:
-    name: EAS iOS build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - name: Config check (PRs only)
-        if: github.event_name == 'pull_request'
-        run: npx expo prebuild --platform ios --no-install --clean
-      - uses: expo/expo-github-action@v8
-        if: github.event_name != 'pull_request'
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
-      - name: EAS build + submit
-        if: github.event_name != 'pull_request'
-        run: |
-          PROFILE=${{ github.event.inputs.profile || 'production' }}
-          eas build -p ios --profile "$PROFILE" --non-interactive --no-wait --auto-submit
-```
+- PRs touching iOS config only generate the iOS project (`staging`). No EAS build.
+- Manual runs start an EAS build for `preview` or `production`, with a "submit to TestFlight" switch (on by default).
+- `scripts/check-eas-setup.mjs` stops a manual run early until `EXPO_TOKEN`, `extra.eas.projectId` and, for submit, `submit.<profile>.ios.ascAppId` exist. Non-interactive submit also needs the App Store Connect API key stored in EAS (§4.2 step 8).
+- `v*` tags are not a trigger yet: add them once production is set up.
+- Whether `--no-wait` works with `--auto-submit` isn't stated in Expo's docs; confirm on the first run.
 
 **Stage B (later — adds `expo-updates` and fingerprint-based OTA):**
 1. `npx expo install expo-updates`, then `eas update:configure`.
@@ -403,6 +352,8 @@ Expect 4–8 iOS builds a month in Stage A → **Free tier is fine**. Move to St
 **Progress on branch `feat/ios-app-config` (2026-12-04, not yet merged):** Steps 1–3 are written and pass automated checks. Not yet compiled or run on a simulator or device (Xcode not installed).
 
 **Steps 4 and 5 (branch `fix/ios-sign-in-and-bugs`):** explicit redirect scheme, B1 and B5 are fixed with automated tests; device checks (A-02, E-01, FB-01) are still due. B4 needs no code change: a closed history row only claims leftward drags, and History is a section of the My List tab; confirm with M-02. B8 waits for OnStar TV artwork.
+
+**Step 7 (branch `ci/ios-eas-workflow`):** workflow written; no EAS build has run.
 
 **iOS: nothing on `main` yet. Start here:**
 

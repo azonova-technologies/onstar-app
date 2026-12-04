@@ -1,0 +1,104 @@
+name: iOS EAS
+
+# iOS is built in Expo's cloud (EAS), not on this runner (docs/ios-build-plan.md, stage A).
+#
+# - PR touching native config → generates the iOS project as a check. No EAS build, no Apple or Expo account.
+# - Run workflow (manual)     → starts an EAS build and, with "submit" on, sends it to TestFlight.
+#
+# Manual runs need: the EXPO_TOKEN secret, extra.eas.projectId in the app config, Apple credentials
+# stored in EAS, and for submit, submit.<profile>.ios.ascAppId in eas.json.
+# The app's EXPO_PUBLIC_* values come from EAS environment variables, not from GitHub.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ios-eas.yml'
+      - 'app.json'
+      - 'app.config.ts'
+      - 'eas.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'plugins/**'
+      - 'assets/expo.icon/**'
+      - 'scripts/check-eas-setup.mjs'
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: EAS build profile
+        type: choice
+        options: [preview, production]
+        default: preview
+      submit:
+        description: Send the build to TestFlight
+        type: boolean
+        default: true
+
+concurrency:
+  group: ios-eas-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  config-check:
+    name: Generate iOS project (config check)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      APP_VARIANT: staging
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx expo prebuild --platform ios --clean --no-install
+
+      # Prebuild can skip a platform and still exit 0, so check that the project really is there.
+      - name: Check the generated project
+        run: grep -r 'PRODUCT_BUNDLE_IDENTIFIER = "\?com.onstartv.app.staging"\?;' ios/*.xcodeproj/project.pbxproj
+
+  build:
+    name: Start EAS build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PROFILE: ${{ inputs.profile }}
+      SUBMIT: ${{ inputs.submit }}
+      HAS_EXPO_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check the EAS setup
+        run: |
+          npx expo config --json > "$RUNNER_TEMP/app-config.json"
+          node scripts/check-eas-setup.mjs "$RUNNER_TEMP/app-config.json"
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Start the build
+        run: |
+          args=(build --platform ios --profile "$PROFILE" --non-interactive --no-wait)
+          if [ "$SUBMIT" = "true" ]; then args+=(--auto-submit); fi
+          eas "${args[@]}"
+          {
+            echo "### iOS EAS build started"
+            echo ""
+            echo "Profile \`$PROFILE\`, submit to TestFlight: $SUBMIT. Follow it on expo.dev; this job does not wait for it."
+          } >> "$GITHUB_STEP_SUMMARY"
