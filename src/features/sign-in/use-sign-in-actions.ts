@@ -4,6 +4,7 @@ import { useRef } from 'react';
 
 import { ROUTES } from '@/constants/routes';
 import { SIGN_IN_COPY } from '@/constants/sign-in';
+import { signInWithApple } from '@/features/sign-in/apple-auth';
 import { continueAsGuest, signInWithGoogle } from '@/features/sign-in/auth-actions';
 import type { SignInActions, SignInOrigin } from '@/types/auth';
 
@@ -36,6 +37,14 @@ export function useSignInActions(origin: SignInOrigin = 'launch'): SignInActions
     isStartingRef.current = false;
   };
 
+  const apple = useMutation({
+    mutationFn: signInWithApple,
+    onSuccess: (outcome) => {
+      if (outcome === 'signed-in') finishSignIn();
+    },
+    onSettled: release,
+  });
+
   const google = useMutation({
     mutationFn: signInWithGoogle,
     onSuccess: (outcome) => {
@@ -50,25 +59,30 @@ export function useSignInActions(origin: SignInOrigin = 'launch'): SignInActions
     onSettled: release,
   });
 
-  const isBusy = google.isPending || guest.isPending;
+  const isBusy = apple.isPending || google.isPending || guest.isPending;
 
-  const errorMessage = google.isError
-    ? SIGN_IN_COPY.googleError
-    : guest.isError
-      ? SIGN_IN_COPY.guestError
-      : null;
+  const errorMessage = apple.isError
+    ? SIGN_IN_COPY.appleError
+    : google.isError
+      ? SIGN_IN_COPY.googleError
+      : guest.isError
+        ? SIGN_IN_COPY.guestError
+        : null;
 
   const start = (run: () => void) => {
     if (isStartingRef.current) return;
     isStartingRef.current = true;
+    apple.reset();
     google.reset();
     guest.reset();
     run();
   };
 
   return {
+    signInWithApple: () => start(() => apple.mutate()),
     signInWithGoogle: () => start(() => google.mutate()),
     skip: () => start(() => guest.mutate()),
+    isApplePending: apple.isPending,
     isGooglePending: google.isPending,
     isGuestPending: guest.isPending,
     isBusy,

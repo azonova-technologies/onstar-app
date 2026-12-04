@@ -1,3 +1,5 @@
+import { SIGN_IN_PROVIDERS } from '@/constants/auth';
+
 /** Feature 6.5 Delete account: copy, the confirm word, colours and layout. */
 
 /** The Edge Function in supabase/functions/delete-account (6.5-I). */
@@ -31,13 +33,17 @@ export const DELETE_ACCOUNT_COPY = {
   profile: 'Profile',
   settings: 'Settings',
   guestTitle: 'Sign in to delete your account',
-  guestBody: 'Sign in with the Google account you want to delete.',
+  guestBody: `Sign in with the ${SIGN_IN_PROVIDERS} account you want to delete.`,
   offline: "You're offline. Connect and try again.",
   expired: 'Your session has expired. Sign in again to delete your account.',
   failed: "Couldn't delete your account. Please try again.",
   signInAgain: 'Sign in',
   /** Shown and announced on Sign in afterwards (6.5-L). */
   deleted: 'Your account has been deleted.',
+  // Apple's guidance when its access couldn't be revoked for the viewer (TN3194).
+  deletedAppleRemains:
+    'Your account has been deleted. To also remove Apple access, follow support.apple.com/en-us/102571.',
+  appleCancelled: 'Your account was not deleted. Confirm with Apple to delete it.',
 } as const;
 
 /**

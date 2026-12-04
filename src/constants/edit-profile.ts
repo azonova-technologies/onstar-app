@@ -1,3 +1,5 @@
+import { SIGN_IN_PROVIDERS } from '@/constants/auth';
+
 /** Edit profile (6.3): limits, storage, copy and layout. */
 
 /** `profiles` columns written by Edit profile (migration 20261030000000). */
@@ -76,7 +78,7 @@ export const EDIT_PROFILE_COPY = {
   discard: 'Discard',
   keepEditing: 'Keep editing',
   guestTitle: 'Sign in to edit your profile',
-  guestBody: 'Guests can’t change their name or photo. Sign in with Google to set up your profile.',
+  guestBody: `Guests can’t change their name or photo. Sign in with ${SIGN_IN_PROVIDERS} to set up your profile.`,
   signIn: 'Sign in',
 } as const;
 

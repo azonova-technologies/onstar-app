@@ -4,14 +4,16 @@
 // token. Deploy WITH JWT verification (the default; `verify_jwt = true` in supabase/config.toml):
 // the platform checks the token's signature first, and `getClaims` reads it again here.
 //
-// Uses the project's default secrets only (no `supabase secrets set` needed): SUPABASE_URL and
-// SUPABASE_SERVICE_ROLE_KEY (legacy keys), or SUPABASE_SECRET_KEYS (new keys).
+// Uses the project's default secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (legacy keys), or
+// SUPABASE_SECRET_KEYS (new keys). Revoking Apple access also needs the APPLE_* secrets (./apple.ts);
+// without them accounts are still deleted.
 //
 // All the rules live in ./core.ts (tested in Jest). Runs on Deno (Supabase Edge Runtime); left out of
 // the app's tsconfig.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { appleConfigFrom, appleRequestFrom, revokeAppleAccess } from './apple.ts';
 import {
   AVATAR_BUCKET,
   bearerToken,
@@ -48,6 +50,8 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
   const avatars = admin.storage.from(AVATAR_BUCKET);
+  const apple = appleRequestFrom(await request.json().catch(() => null));
+  const log = (message: string, detail?: Record<string, unknown>) => console.error(message, JSON.stringify(detail ?? {}));
 
   const result = await deleteAccount({
     readClaims: async () => {
@@ -59,7 +63,24 @@ Deno.serve(async (request: Request) => {
       avatars.list(prefix, { limit, offset, sortBy: { column: 'name', order: 'asc' } }),
     removeAvatars: (paths) => avatars.remove(paths),
     deleteUser: (userId) => admin.auth.admin.deleteUser(userId),
-    log: (message, detail) => console.error(message, JSON.stringify(detail ?? {})),
+    revokeApple: apple
+      ? () =>
+          revokeAppleAccess(
+            {
+              config: appleConfigFrom({
+                teamId: Deno.env.get('APPLE_TEAM_ID'),
+                keyId: Deno.env.get('APPLE_KEY_ID'),
+                privateKey: Deno.env.get('APPLE_PRIVATE_KEY'),
+                clientIds: Deno.env.get('APPLE_CLIENT_IDS'),
+              }),
+              fetch,
+              now: () => Math.floor(Date.now() / 1000),
+              log,
+            },
+            apple,
+          )
+      : undefined,
+    log,
   });
 
   return reply(result);

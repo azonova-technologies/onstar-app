@@ -1,6 +1,14 @@
+import { Platform } from 'react-native';
+
 import { DeleteAccountError, requestAccountDeletion } from '@/features/delete-account/delete-account-actions';
 import { supabase } from '@/lib/supabase';
+import { signInAsync } from '@/test-support/expo-apple-authentication-mock';
 import { getNetworkStateAsync, mockNetwork, NetworkStateType } from '@/test-support/expo-network-mock';
+
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: { expoConfig: { ios: { bundleIdentifier: 'com.onstartv.app.staging' } } },
+}));
 
 const mockInvoke = jest.fn();
 const mockGetSession = jest.fn();
@@ -84,5 +92,54 @@ describe('Delete account actions (6.5-K)', () => {
     getNetworkStateAsync.mockRejectedValueOnce(new Error('no network module'));
     expect(await failureOf(requestAccountDeletion())).toBe('none');
     expect(mockInvoke).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Delete account with Sign in with Apple', () => {
+  const APPLE_SESSION = {
+    data: { session: { access_token: 'token', user: { id: 'u1', identities: [{ provider: 'apple' }] } } },
+    error: null,
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockNetwork.state = ONLINE;
+    mockGetSession.mockResolvedValue(APPLE_SESSION);
+    mockInvoke.mockResolvedValue({ data: { ok: true, appleRevoked: true }, error: null });
+    signInAsync.mockResolvedValue({ identityToken: 'id', authorizationCode: 'code', fullName: null });
+  });
+  afterEach(() => {
+    Platform.OS = 'ios';
+  });
+
+  it('confirms with Apple and sends the code for revocation', async () => {
+    await expect(requestAccountDeletion()).resolves.toEqual({ appleAccessRemains: false });
+    expect(mockInvoke).toHaveBeenCalledWith('delete-account', {
+      method: 'POST',
+      body: { apple: { authorizationCode: 'code', clientId: 'com.onstartv.app.staging' } },
+    });
+  });
+
+  it('deletes nothing when the Apple sheet is closed', async () => {
+    signInAsync.mockRejectedValue(Object.assign(new Error('canceled'), { code: 'ERR_REQUEST_CANCELED' }));
+
+    expect(await failureOf(requestAccountDeletion())).toBe('appleCancelled');
+    expect(mockInvoke).not.toHaveBeenCalled();
+  });
+
+  it('still deletes when Apple cannot give a code, and says access remains', async () => {
+    signInAsync.mockRejectedValue(new Error('unavailable'));
+    mockInvoke.mockResolvedValue({ data: { ok: true }, error: null });
+
+    await expect(requestAccountDeletion()).resolves.toEqual({ appleAccessRemains: true });
+    expect(mockInvoke).toHaveBeenCalledWith('delete-account', { method: 'POST', body: {} });
+  });
+
+  it('on web, shows no Apple sheet and says access remains', async () => {
+    Platform.OS = 'web';
+    mockInvoke.mockResolvedValue({ data: { ok: true }, error: null });
+
+    await expect(requestAccountDeletion()).resolves.toEqual({ appleAccessRemains: true });
+    expect(signInAsync).not.toHaveBeenCalled();
   });
 });

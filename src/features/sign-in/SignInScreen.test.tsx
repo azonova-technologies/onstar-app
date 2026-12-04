@@ -3,10 +3,12 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 
 import { ROUTES } from '@/constants/routes';
 import { SIGN_IN_COPY } from '@/constants/sign-in';
+import { signInWithApple } from '@/features/sign-in/apple-auth';
 import { continueAsGuest, signInWithGoogle } from '@/features/sign-in/auth-actions';
 import { SignInScreen } from '@/features/sign-in/SignInScreen';
 import { createQueryClient } from '@/lib/query-client';
-import type { GoogleSignInOutcome } from '@/types/auth';
+import { mockApple } from '@/test-support/expo-apple-authentication-mock';
+import type { SignInOutcome } from '@/types/auth';
 
 const mockRouter = {
   back: jest.fn(),
@@ -26,6 +28,7 @@ jest.mock('expo-router', () => {
     ),
   };
 });
+jest.mock('@/features/sign-in/apple-auth', () => ({ signInWithApple: jest.fn() }));
 jest.mock('@/features/sign-in/auth-actions', () => ({
   signInWithGoogle: jest.fn(),
   continueAsGuest: jest.fn(),
@@ -107,7 +110,7 @@ describe('SignInScreen', () => {
   });
 
   it('Google: locks both buttons while pending, then replaces with the Taste picker', async () => {
-    const pending = deferred<GoogleSignInOutcome>();
+    const pending = deferred<SignInOutcome>();
     googleSignIn.mockReturnValue(pending.promise);
     await renderScreen();
 
@@ -171,7 +174,7 @@ describe('SignInScreen', () => {
   });
 
   it('starts only one sign-in on a double tap', async () => {
-    googleSignIn.mockReturnValue(deferred<GoogleSignInOutcome>().promise);
+    googleSignIn.mockReturnValue(deferred<SignInOutcome>().promise);
     await renderScreen();
     const google = screen.getByRole('button', { name: SIGN_IN_COPY.continueWithGoogle });
 
@@ -181,5 +184,41 @@ describe('SignInScreen', () => {
 
     expect(googleSignIn).toHaveBeenCalledTimes(1);
     expect(guestSignIn).not.toHaveBeenCalled();
+  });
+});
+
+describe('SignInScreen: Sign in with Apple', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    queryClient = createTestQueryClient();
+  });
+  afterEach(() => {
+    mockApple.available = false;
+  });
+
+  it('offers no Apple button where Apple sign-in is unavailable', async () => {
+    await renderScreen();
+
+    expect(screen.queryByTestId('apple-sign-in')).toBeNull();
+  });
+
+  it('signs in with Apple and continues to the Taste picker', async () => {
+    mockApple.available = true;
+    jest.mocked(signInWithApple).mockResolvedValue('signed-in');
+    await renderScreen();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue with Apple' }));
+
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.tastePicker));
+  });
+
+  it('shows its own message when Apple sign-in fails', async () => {
+    mockApple.available = true;
+    jest.mocked(signInWithApple).mockRejectedValue(new Error('refused'));
+    await renderScreen();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue with Apple' }));
+
+    expect(await screen.findByText(SIGN_IN_COPY.appleError)).toBeTruthy();
   });
 });

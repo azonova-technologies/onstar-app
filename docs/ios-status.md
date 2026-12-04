@@ -23,6 +23,8 @@ Updated **2026-12-04** · `main` @ `342b888` · full detail in [ios-build-plan.m
 | ✅ B11: guests can delete their account | [#37](https://github.com/azonova-technologies/onstar-app/pull/37) | Function deployed to staging and confirmed working. iOS check due (D-02) |
 | ✅ D7: guest data is kept on Google sign-in | [#38](https://github.com/azonova-technologies/onstar-app/pull/38) | Tested on staging web in Google Chrome (A-04). Safari and iOS due |
 
+🟡 **Sign in with Apple (D3)** is written on branch `feat/apple-sign-in`, covered by automated tests only. It needs the Apple account and the setup in build plan §4.6 before it can work.
+
 Staging Supabase: ✅ `onstar-staging://**` and `onstar-dev://**` redirect URLs added, ✅ manual linking on, ✅ `delete-account` function deployed.
 
 ## CI on `main` (checked 2026-12-04, commit `342b888`)
@@ -55,7 +57,7 @@ The full list is under "Open questions for client" in the build plan.
 
 | Item | Needs the accounts? |
 |---|---|
-| ⏳ Sign in with Apple, keeping guest data, and revoking Apple access on account deletion (D3) | To test, yes. Can be written ahead |
+| 🟡 Sign in with Apple (D3): written. Apple provider setup, key, function secrets, deploy and device tests (A-05, A-06, D-03) pending | Yes |
 | ⏳ iOS build guide (`docs/ios-build.md`) and ADR-0001 amendment | No, though some steps stay unconfirmed until the first build |
 | ⏳ `eas init`, credentials, bundle IDs, App Store Connect records, `EXPO_TOKEN`, EAS environment variables | Yes |
 | ⏳ First development and preview builds, TestFlight internal | Yes |

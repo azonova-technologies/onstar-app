@@ -10,6 +10,9 @@
 // ON DELETE CASCADE (migration 20261101000000_account_deletion.sql). Storage goes first because
 // files can't be removed with SQL, and a user who still owns files may be refused (6.5 Q7).
 //
+// An account that signed in with Apple also has the app's Apple access revoked (./apple.ts), after
+// the user is deleted.
+//
 // Safe to repeat: a user who is already gone counts as deleted, so a retry after a lost answer
 // still says ok. Logs carry the step and the error status / code only: never an email or user id.
 
@@ -36,7 +39,7 @@ export type DeleteErrorCode =
   | 'delete_failed'
   | 'not_configured';
 
-export type DeleteResult = { status: 200; body: { ok: true } } | { status: number; body: { error: DeleteErrorCode } };
+export type DeleteResult = { status: 200; body: { ok: true; appleRevoked?: boolean } } | { status: number; body: { error: DeleteErrorCode } };
 
 export type ErrorLike = { status?: unknown; code?: unknown; message?: unknown; name?: unknown } | null | undefined;
 
@@ -51,6 +54,8 @@ export type DeleteAccountDeps = {
   listAvatars: (prefix: string, offset: number, limit: number) => Promise<{ data: StorageEntry[] | null; error: ErrorLike }>;
   removeAvatars: (paths: string[]) => Promise<{ error: ErrorLike }>;
   deleteUser: (userId: string) => Promise<{ error: ErrorLike }>;
+  /** Present when the app sent an Apple code; resolves false when access couldn't be revoked. */
+  revokeApple?: () => Promise<boolean>;
   log: (message: string, detail?: Record<string, unknown>) => void;
 };
 
@@ -143,6 +148,13 @@ function thrown(error: unknown): ErrorLike {
   return error instanceof Error ? { name: error.name } : { name: 'unknown' };
 }
 
+/** The account is gone: now revoke Apple access, if asked. Its failure never undoes the answer. */
+async function deleted(deps: DeleteAccountDeps): Promise<DeleteResult> {
+  if (!deps.revokeApple) return OK;
+  const appleRevoked = await deps.revokeApple().catch(() => false);
+  return { status: 200, body: { ok: true, appleRevoked } };
+}
+
 /** The whole deletion (6.5-I). Never throws. */
 export async function deleteAccount(deps: DeleteAccountDeps): Promise<DeleteResult> {
   let claims: Claims;
@@ -150,7 +162,7 @@ export async function deleteAccount(deps: DeleteAccountDeps): Promise<DeleteResu
     const result = await deps.readClaims();
     if (result.error) {
       // Signed correctly (verify_jwt) but the user is gone: an earlier try already deleted it.
-      if (isUserNotFound(result.error)) return OK;
+      if (isUserNotFound(result.error)) return deleted(deps);
       deps.log('delete-account: token refused', errorDetail(result.error));
       return failure(401, 'unauthorized');
     }
@@ -192,7 +204,7 @@ export async function deleteAccount(deps: DeleteAccountDeps): Promise<DeleteResu
     return failure(500, 'delete_failed');
   }
 
-  return OK;
+  return deleted(deps);
 }
 
 /** Status, headers and JSON body for a result (the Deno handler wraps it in a Response). */

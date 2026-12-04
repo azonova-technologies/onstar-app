@@ -15,8 +15,8 @@ export type AuthState = {
  */
 export type SignInOrigin = 'launch' | 'profile' | 'settings' | 'editProfile' | 'feedback' | 'deleteAccount';
 
-/** A closed or dismissed Google window is not an error — the user just stays on Sign in. */
-export type GoogleSignInOutcome = 'signed-in' | 'cancelled';
+/** A closed or dismissed Google window or Apple sheet is not an error — the user just stays on Sign in. */
+export type SignInOutcome = 'signed-in' | 'cancelled';
 
 export type OAuthRedirectParams = {
   code: string | null;
@@ -26,8 +26,10 @@ export type OAuthRedirectParams = {
 };
 
 export type SignInActions = {
+  signInWithApple: () => void;
   signInWithGoogle: () => void;
   skip: () => void;
+  isApplePending: boolean;
   isGooglePending: boolean;
   isGuestPending: boolean;
   /** Either action in flight — both buttons lock so two sign-ins can't race. */

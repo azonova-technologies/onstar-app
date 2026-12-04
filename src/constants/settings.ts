@@ -1,3 +1,4 @@
+import { SIGN_IN_PROVIDERS } from '@/constants/auth';
 import type { AppSettings, SettingKey, ToggleSettingKey, VideoQuality } from '@/types/settings';
 
 /** First run, and any value missing or unknown in storage or on the profile (6.2-A). */
@@ -73,7 +74,7 @@ export const SETTINGS_COPY = {
   qualityNote: 'Data saver keeps videos at 480p on mobile data.',
   // Log out dialog (6.2-J).
   logOutTitle: 'Log out?',
-  logOutBody: 'You can sign in again with Google at any time. Your list and history stay on this device.',
+  logOutBody: `You can sign in again with ${SIGN_IN_PROVIDERS} at any time. Your list and history stay on this device.`,
   cancel: 'Cancel',
   loggingOut: 'Logging out…',
   logOutFailed: 'We couldn’t log you out. Please try again.',

@@ -8,7 +8,8 @@
     "scheme": "onstar",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.onstartv.app",
@@ -42,6 +43,7 @@
       "expo-image",
       "expo-status-bar",
       "expo-web-browser",
+      "expo-apple-authentication",
       "expo-video",
       [
         "expo-dev-client",

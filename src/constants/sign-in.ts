@@ -10,6 +10,7 @@ export const SIGN_IN_COPY = {
   legalJoiner: ' and ',
   privacy: 'Privacy Policy',
   legalSuffix: '.',
+  appleError: 'We couldn’t sign you in with Apple. Please try again.',
   googleError: 'We couldn’t sign you in with Google. Please try again.',
   guestError: 'We couldn’t continue without an account. Check your connection and try again.',
 } as const;

@@ -1,4 +1,5 @@
 /** Feedback (6.4): topics, limits, database names, copy and layout. */
+import { SIGN_IN_PROVIDERS } from '@/constants/auth';
 import type { FeedbackCategoryOption } from '@/types/feedback';
 
 /** Migration 20261031000000_feedback.sql. */
@@ -63,7 +64,7 @@ export const FEEDBACK_COPY = {
   discard: 'Discard',
   keepEditing: 'Keep editing',
   guestTitle: 'Sign in to send feedback',
-  guestBody: 'Guests can’t send feedback. Sign in with Google to send it.',
+  guestBody: `Guests can’t send feedback. Sign in with ${SIGN_IN_PROVIDERS} to send it.`,
 } as const;
 
 export const FEEDBACK_LAYOUT = {

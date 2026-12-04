@@ -210,8 +210,8 @@ To decide this week, ask the client:
 | Privacy manifest | Expo packages ship their own. | Read the first upload's warning email and add missing reasons through `ios.privacyManifests`. |
 | App Privacy labels | Collected: name, email (Google), user ID, photo, feedback, watch history, likes/saves. No tracking/ads. | Draft now; client approves. |
 | Export compliance | App uses HTTPS and OS crypto only. | ✅ Set (#34). Set `ios.config.usesNonExemptEncryption: false`. |
-| **4.8 Login Services** | Google is a named social login → Sign in with Apple required. | ⏳ D3: add `expo-apple-authentication` before any reviewed build. |
-| **5.1.1(v) Account deletion (B11)** | Guests were refused (store blocker); fixed. | ✅ B11 fixed (#37). ⏳ Token revocation. Fix B11 before store. When Sign in with Apple lands, add token revocation. |
+| **4.8 Login Services** | Google is a named social login → Sign in with Apple required. | 🟡 D3: written; needs Apple and Supabase setup, then a device test (§4.6). |
+| **5.1.1(v) Account deletion (B11)** | Guests were refused (store blocker); fixed. | ✅ B11 fixed (#37). 🟡 Token revocation written; needs setup (§4.6). Fix B11 before store. When Sign in with Apple lands, add token revocation. |
 | **3.1.1 IAP** | Coins/VIP/unlocks must use IAP on iOS. No web checkout links on iOS. | Now: "coming soon" only. Later: `react-native-purchases` or `expo-iap`. |
 | Age rating | Likely 13+ or 16+ for short dramas. | Client answers the questionnaire at store submission. |
 | Build SDK | iOS 26 SDK required now. iOS 27 SDK required from April 2027. | SDK 57 / Xcode 26.6 is fine now. Upgrade before April 2027. |
@@ -364,6 +364,16 @@ Expect 4–8 iOS builds a month in Stage A → **Free tier is fine**. Move to St
 
 **D7 (merged, #38):** a guest signing in with Google now links it to the guest account (`linkIdentity`), keeping the same user id and its data. If that Google account or its email is already registered, the viewer signs in to it instead and **the guest's data is not merged**; this can open the Google window a second time. If manual linking is turned off on the server, sign-in works as before. Redirect URLs and manual linking are set on staging (2026-12-04); production needs both too. A-04 passed on staging web in Google Chrome (2026-12-04); Safari and iOS are still due.
 
+**D3 Sign in with Apple (branch `feat/apple-sign-in`):** written, covered by automated tests only. iOS shows Apple's button above Google. A guest links Apple and keeps their data; if the Apple ID or its email already has an account, they sign in to it and the guest's data is not merged. Apple sends the name only on the first sign-in, so it is saved then. Web and Android offer no Apple sign-in, so an account that only uses Apple can't be opened there.
+
+When an Apple account is deleted on iOS, the viewer confirms in the Apple sheet and `delete-account` revokes the app's access. The account is deleted even if revocation isn't possible (web, or Apple errors); the viewer is then told how to remove access themselves ([TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple)).
+
+**Setup still needed, per Supabase project (needs the Apple account):**
+1. Supabase → Authentication → Providers → Apple: enable it and list the bundle IDs under Client IDs (staging: `com.onstartv.app.staging`, `com.onstartv.app.dev`; production: `com.onstartv.app`). Native sign-in needs no OAuth secret.
+2. Create a Sign in with Apple key (`.p8`) in the Apple Developer account.
+3. Set the function secrets `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` and `APPLE_CLIENT_IDS` (the same bundle IDs, comma-separated). Never commit the key.
+4. Deploy `delete-account` again.
+
 **Step status:**
 
 | Step | Task | Needs Apple enrollment? | Status |
@@ -378,7 +388,7 @@ Expect 4–8 iOS builds a month in Stage A → **Free tier is fine**. Move to St
 | 8 | First `development` + `preview` builds, TestFlight internal | Yes | ⏳ |
 | 9 | Device test pass §6 | Yes | ⏳ |
 
-Next: step 6 once the accounts exist. Sign in with Apple (D3) can be written ahead.
+Next: step 6 once the accounts exist, then the Sign in with Apple setup above.
 
 ---
 
@@ -435,6 +445,9 @@ Run on a **staging TestFlight** build against staging Supabase. "Pass" means it 
 | E-03 | Permission denied | Deny camera, try again | "Open settings" opens iOS Settings for the app. |
 | K-01 | Keyboard | Feedback and Delete fields on SE | Field and button stay visible. |
 | FB-01 | Feedback | Send online, then in airplane mode | Success or offline message. Both read by VoiceOver (B5 fixed). |
+| A-05 | Sign in with Apple | Continue with Apple, share name | Signed in; name on Profile. |
+| A-06 | Guest → Apple | As a guest, save to My List, then Continue with Apple | My List carries over. |
+| D-03 | Delete, Apple user | Delete, confirm in the Apple sheet | Account removed; app no longer listed under the Apple Account's Sign in with Apple. Closing the sheet deletes nothing. |
 | D-01 | Delete, Google user | Confirm → Delete | Removed server-side, back to onboarding. |
 | D-02 | Delete, guest | As a guest, go to Delete account | Guest deleted, returns to onboarding. ✅ B11 fixed and confirmed on staging. ⏳ iOS. |
 | G-01 | Edge-swipe back | Series, Player, Settings, Genre | Goes back. Fade acceptable (B10). |
