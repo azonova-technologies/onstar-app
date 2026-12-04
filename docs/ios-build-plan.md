@@ -357,6 +357,8 @@ Expect 4–8 iOS builds a month in Stage A → **Free tier is fine**. Move to St
 
 **B11 (branch `feat/guest-account-deletion`):** guests can delete their account: the `delete-account` function accepts anonymous callers, and Settings shows Delete account to guests. This replaces decision Q11 of feature 6.5. **Deploy the function before the app change reaches users**; until then a guest's attempt fails with the general error. Then run D-02 against staging.
 
+**D7 (branch `feat/guest-link-google`):** a guest signing in with Google now links it to the guest account (`linkIdentity`), keeping the same user id and its data. If that Google account or its email is already registered, the viewer signs in to it instead and **the guest's data is not merged**; this can open the Google window a second time. If manual linking is turned off on the server, sign-in works as before. Redirect URLs and manual linking are set on staging (2026-12-04); production needs both too. Covered by automated tests only; A-04 is still due, on web as well as device.
+
 **iOS: nothing on `main` yet. Start here:**
 
 | Step | Task | Needs Apple enrollment? |

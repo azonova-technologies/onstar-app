@@ -62,6 +62,15 @@ describe('identityFor', () => {
     const session = sessionWith({ email: 'a@b.co', user_metadata: { full_name: 42, avatar_url: { url: 'x' } } });
     expect(identityFor(session, 'ready')).toMatchObject({ name: 'a@b.co', photoUrl: null });
   });
+
+  it('reads Google\'s name and photo from the identity of a guest who linked it', () => {
+    const session = sessionWith({
+      email: 'priya@gmail.com',
+      user_metadata: {},
+      identities: [{ provider: 'google', identity_data: { full_name: 'Priya Sharma', avatar_url: 'https://x/p.png' } }],
+    });
+    expect(identityFor(session, 'ready')).toMatchObject({ name: 'Priya Sharma', photoUrl: 'https://x/p.png' });
+  });
 });
 
 describe('initialsFor', () => {
