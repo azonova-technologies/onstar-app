@@ -9,8 +9,10 @@ import { ROUTES } from '@/constants/routes';
 import { SIGN_IN_COPY, SIGN_IN_LAYOUT } from '@/constants/sign-in';
 import { Fonts, Spacing } from '@/constants/theme';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
+import { AppleSignInButton } from '@/features/sign-in/AppleSignInButton';
 import { LegalFooter } from '@/features/sign-in/LegalFooter';
 import { peekSignInNotice, takeSignInNotice } from '@/features/sign-in/sign-in-notice';
+import { useAppleSignInAvailable } from '@/features/sign-in/use-apple-sign-in-available';
 import { signInReturnRoute, useSignInActions } from '@/features/sign-in/use-sign-in-actions';
 import { useTheme } from '@/hooks/use-theme';
 import { useToast } from '@/hooks/use-toast';
@@ -25,11 +27,12 @@ type SignInScreenProps = {
   origin?: SignInOrigin;
 };
 
-/** Wireframe 1.3 — Google or guest (Skip); both continue to the Taste picker (1.5). */
+/** Wireframe 1.3 — Google (and Apple on iOS) or guest (Skip); both continue to the Taste picker (1.5). */
 export function SignInScreen({ origin = 'launch' }: SignInScreenProps) {
   const theme = useTheme();
   const router = useRouter();
   const actions = useSignInActions(origin);
+  const appleAvailable = useAppleSignInAvailable();
   // Opened by a guest from Profile or Settings: no Skip, and Back returns there.
   const fromAccount = origin !== 'launch';
   const { errorMessage } = actions;
@@ -50,6 +53,10 @@ export function SignInScreen({ origin = 'launch' }: SignInScreenProps) {
     if (errorMessage && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(errorMessage);
   }, [errorMessage]);
 
+  const signInWithApple = () => {
+    setNotice(null);
+    actions.signInWithApple();
+  };
   const signInWithGoogle = () => {
     setNotice(null);
     actions.signInWithGoogle();
@@ -91,6 +98,10 @@ export function SignInScreen({ origin = 'launch' }: SignInScreenProps) {
               style={[styles.notice, { color: theme.text, borderColor: theme.backgroundSelected }]}>
               {notice}
             </Text>
+          ) : null}
+
+          {appleAvailable ? (
+            <AppleSignInButton onPress={signInWithApple} disabled={actions.isBusy} busy={actions.isApplePending} />
           ) : null}
 
           <OnboardingButton

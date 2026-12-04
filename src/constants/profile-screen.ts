@@ -1,3 +1,4 @@
+import { SIGN_IN_PROVIDERS } from '@/constants/auth';
 import type { ProfileRow } from '@/types/profile';
 
 /** Wireframe 6.1 rows, in order. The first three are production-only (toast, no navigation). */
@@ -21,7 +22,7 @@ export const PROFILE_COPY = {
   editLabel: 'Edit profile',
   photoLabel: 'Profile photo',
   guestTitle: 'You’re watching as a guest',
-  guestBody: 'Sign in with Google to keep your list, history and coins on every device.',
+  guestBody: `Sign in with ${SIGN_IN_PROVIDERS} to keep your list, history and coins on every device.`,
   signIn: 'Sign in',
   /** Content languages from the Taste picker; nothing saved narrows nothing (as Home, 6.1-C). */
   allLanguages: 'All languages',

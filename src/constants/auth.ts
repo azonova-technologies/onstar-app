@@ -1,7 +1,18 @@
+import { Platform } from 'react-native';
+
 /** OAuth redirect path (no leading slash — `makeRedirectUri` adds the separator). Must match `ROUTES.authCallback`. */
 export const AUTH_CALLBACK_PATH = 'auth/callback';
 
 export const OAUTH_PROVIDER = 'google';
+
+/** Sign in with Apple: offered on iOS only, through the system sheet (App Store guideline 4.8). */
+export const APPLE_PROVIDER = 'apple';
+
+/** `expo-apple-authentication`'s code for a closed Apple sheet. */
+export const APPLE_CANCELLED_CODE = 'ERR_REQUEST_CANCELED';
+
+/** The sign-in choices this platform offers, for copy that names them. */
+export const SIGN_IN_PROVIDERS = Platform.OS === 'ios' ? 'Apple or Google' : 'Google';
 
 /** Query / fragment keys Supabase puts on the redirect URL. */
 export const OAUTH_REDIRECT_PARAMS = {

@@ -51,14 +51,15 @@ export function useDeleteAccount() {
     // account without a fresh press. Our own check shows the offline message instead (6.5 §6).
     networkMode: 'always',
     mutationFn: async () => {
-      await requestAccountDeletion();
+      const outcome = await requestAccountDeletion();
       setFinished(true);
       // The account is gone whatever happens here: never turn this into an error.
       await clearAccountData(queryClient).catch(() => undefined);
+      return outcome;
     },
-    onSuccess: () => {
+    onSuccess: ({ appleAccessRemains }) => {
       // A fresh start: nothing to go back to (6.5-L).
-      showOnSignIn(DELETE_ACCOUNT_COPY.deleted);
+      showOnSignIn(appleAccessRemains ? DELETE_ACCOUNT_COPY.deletedAppleRemains : DELETE_ACCOUNT_COPY.deleted);
       if (router.canDismiss()) router.dismissAll();
       router.replace(ROUTES.signIn);
     },

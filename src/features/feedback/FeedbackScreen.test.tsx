@@ -500,7 +500,7 @@ describe('Feedback (6.4)', () => {
       await renderFeedback({ waitForEmail: false });
       expect(screen.getByTestId('feedback-guest-card')).toBeTruthy();
       expect(screen.getByRole('heading', { name: 'Sign in to send feedback' })).toBeTruthy();
-      expect(screen.getByText('Guests can’t send feedback. Sign in with Google to send it.')).toBeTruthy();
+      expect(screen.getByText('Guests can’t send feedback. Sign in with Apple or Google to send it.')).toBeTruthy();
       expect(screen.queryByTestId('feedback-form')).toBeNull();
       expect(screen.queryByRole('button', { name: FEEDBACK_COPY.send })).toBeNull();
       await press(screen.getByRole('button', { name: 'Sign in' }));

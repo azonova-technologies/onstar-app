@@ -27,6 +27,7 @@ export function deleteFailureFor(status: number | null, offline: boolean): Delet
 
 export function deleteFailureMessage(failure: DeleteAccountFailure): string {
   if (failure === 'offline') return DELETE_ACCOUNT_COPY.offline;
+  if (failure === 'appleCancelled') return DELETE_ACCOUNT_COPY.appleCancelled;
   if (failure === 'expired') return DELETE_ACCOUNT_COPY.expired;
   return DELETE_ACCOUNT_COPY.failed;
 }

@@ -27,6 +27,7 @@ jest.mock('expo-router', () => {
     ),
   };
 });
+jest.mock('@/features/sign-in/apple-auth', () => ({ signInWithApple: jest.fn() }));
 jest.mock('@/features/sign-in/auth-actions', () => ({
   signInWithGoogle: jest.fn(),
   continueAsGuest: jest.fn(),

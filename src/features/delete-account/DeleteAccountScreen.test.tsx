@@ -469,7 +469,7 @@ describe('Delete account (6.5)', () => {
       const card = screen.getByTestId('delete-account-guest-card');
       const title = within(card).getByRole('heading', { name: 'Sign in to delete your account' });
       expect(title.props['aria-level']).toBe(2);
-      expect(within(card).getByText('Sign in with the Google account you want to delete.')).toBeTruthy();
+      expect(within(card).getByText('Sign in with the Apple or Google account you want to delete.')).toBeTruthy();
       expect(screen.getByRole('heading', { name: DELETE_ACCOUNT_COPY.screenTitle }).props['aria-level']).toBe(1);
       expect(screen.queryByTestId('delete-account-form')).toBeNull();
       expect(screen.queryByTestId('delete-account-bottom-bar')).toBeNull();

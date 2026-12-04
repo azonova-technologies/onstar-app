@@ -5,7 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { AUTH_CALLBACK_PATH, LINK_ERROR_CODES, OAUTH_PROVIDER, POPUP_BLOCKED_CODE } from '@/constants/auth';
 import { parseOAuthRedirect } from '@/lib/oauth-redirect';
 import { supabase } from '@/lib/supabase';
-import type { GoogleSignInOutcome } from '@/types/auth';
+import type { SignInOutcome } from '@/types/auth';
 
 class OAuthRedirectError extends Error {
   constructor(
@@ -17,7 +17,7 @@ class OAuthRedirectError extends Error {
 }
 
 /** Opens the Google URL in an auth session and trades the returned `?code=` for a session. */
-async function completeInBrowser(url: string, redirectTo: string): Promise<GoogleSignInOutcome> {
+async function completeInBrowser(url: string, redirectTo: string): Promise<SignInOutcome> {
   const result = await WebBrowser.openAuthSessionAsync(url, redirectTo);
   if (result.type !== 'success') return 'cancelled';
 
@@ -57,7 +57,7 @@ async function requestLinkUrl(redirectTo: string): Promise<string | null> {
  * Adds Google to the guest account, which keeps its user id and so everything saved under it.
  * Null when this Google account can't be added and the viewer should sign in to it instead.
  */
-async function linkGoogleToGuest(guestId: string, redirectTo: string): Promise<GoogleSignInOutcome | null> {
+async function linkGoogleToGuest(guestId: string, redirectTo: string): Promise<SignInOutcome | null> {
   const waiting = blockedLink?.guestId === guestId ? blockedLink.url : null;
   blockedLink = null;
   const url = waiting ?? (await requestLinkUrl(redirectTo));
@@ -87,7 +87,7 @@ async function linkGoogleToGuest(guestId: string, redirectTo: string): Promise<G
  * A guest links Google to their account so their data carries over. If that Google account is
  * already registered they sign in to it instead, and the guest's data is not merged into it.
  */
-export async function signInWithGoogle(): Promise<GoogleSignInOutcome> {
+export async function signInWithGoogle(): Promise<SignInOutcome> {
   // onstar://auth/callback (dev/prod build) · exp://<host>/--/auth/callback (Expo Go) · <origin>/auth/callback (web)
   // Named explicitly so each app variant returns to itself (onstar, onstar-staging, onstar-dev).
   const scheme = [Constants.expoConfig?.scheme].flat()[0];
