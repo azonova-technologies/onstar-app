@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { AccessibilityInfo, BackHandler, Linking, StyleSheet } from 'react-native';
+import { AccessibilityInfo, BackHandler, Linking, Platform, StyleSheet } from 'react-native';
 
 import { EDIT_PROFILE_COPY, EDIT_PROFILE_LAYOUT } from '@/constants/edit-profile';
 import { ROUTES, signInFromEditProfileHref } from '@/constants/routes';
@@ -437,6 +437,8 @@ describe('Edit profile (6.3)', () => {
     });
 
     it('permission denied for good: message and Open settings', async () => {
+      // Android asks before opening the library; iOS doesn't (pick-photo.test.ts).
+      const os = jest.replaceProperty(Platform, 'OS', 'android');
       const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
       picker.requestMediaLibraryPermissionsAsync.mockResolvedValue(denied(false) as never);
       await renderEdit();
@@ -448,6 +450,7 @@ describe('Edit profile (6.3)', () => {
       expect(openSettings).toHaveBeenCalled();
       expect(isDisabled(saveButton())).toBe(true);
       openSettings.mockRestore();
+      os.restore();
     });
 
     it('camera denied but can ask again: message without Open settings', async () => {

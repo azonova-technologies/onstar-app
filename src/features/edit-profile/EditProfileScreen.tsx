@@ -30,6 +30,7 @@ import { useEditProfile } from '@/features/edit-profile/use-edit-profile';
 import { Breadcrumb } from '@/features/genre/Breadcrumb';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { GuestSignInCard } from '@/features/profile/GuestSignInCard';
+import { useAnnounceOnIos } from '@/hooks/use-announce-on-ios';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
@@ -88,6 +89,7 @@ export function EditProfileScreen() {
     submit,
     takePhoto,
   } = useEditProfile();
+  useAnnounceOnIos(saveError);
 
   if (contentWidth === null) {
     return (

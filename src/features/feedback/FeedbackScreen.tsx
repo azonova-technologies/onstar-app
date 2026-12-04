@@ -21,6 +21,7 @@ import {
 import { useFeedback } from '@/features/feedback/use-feedback';
 import { Breadcrumb } from '@/features/genre/Breadcrumb';
 import { GuestSignInCard } from '@/features/profile/GuestSignInCard';
+import { useAnnounceOnIos } from '@/hooks/use-announce-on-ios';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
@@ -65,6 +66,7 @@ export function FeedbackScreen() {
     discard,
     signIn,
   } = useFeedback();
+  useAnnounceOnIos(sendError);
 
   if (contentWidth === null) {
     return (

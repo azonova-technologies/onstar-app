@@ -107,7 +107,8 @@ describe('Profile (6.1)', () => {
     it('"Profile" level 1, the bell with its unread count, and Settings', async () => {
       await renderScreen();
       heading(PROFILE_COPY.title, 1);
-      expect(screen.getByRole('button', { name: 'Notifications, 1 unread' })).toBeTruthy();
+      // The count appears once stored notifications load, which can be after the first render.
+      expect(await screen.findByRole('button', { name: 'Notifications, 1 unread' })).toBeTruthy();
       expect(screen.getByTestId('notification-bell-badge', { includeHiddenElements: true })).toBeTruthy();
       expect(screen.getByRole('button', { name: PROFILE_COPY.settings })).toBeTruthy();
     });

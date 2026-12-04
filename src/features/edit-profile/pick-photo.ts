@@ -41,7 +41,9 @@ async function askPermission(source: PhotoSource) {
  * browser's file dialog opens (it must be called straight from the click; permissions don't apply).
  */
 export async function pickPhoto(source: PhotoSource): Promise<PickPhotoResult> {
-  if (Platform.OS !== 'web') {
+  // The iOS library picker needs no permission for images; asking would let a "no" block it.
+  const needsPermission = Platform.OS !== 'web' && !(Platform.OS === 'ios' && source === 'library');
+  if (needsPermission) {
     const permission = await askPermission(source);
     if (!permission.granted) return { kind: 'denied', source, canAskAgain: permission.canAskAgain };
   }

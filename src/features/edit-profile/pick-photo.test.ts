@@ -30,7 +30,7 @@ describe('pickPhoto (6.3-J, L, M)', () => {
   });
 
   it('library: asks, opens images only with the square editor, then crops, resizes to 512 and saves a JPEG at 0.8', async () => {
-    Platform.OS = 'ios';
+    Platform.OS = 'android';
     await expect(pickPhoto('library')).resolves.toEqual({
       kind: 'picked',
       photo: { uri: MOCK_SAVED_URI, base64: MOCK_JPEG_BASE64 },
@@ -64,8 +64,15 @@ describe('pickPhoto (6.3-J, L, M)', () => {
     expect(picker.launchImageLibraryAsync).toHaveBeenCalledWith(expect.objectContaining({ allowsEditing: false }));
   });
 
-  it('permission denied: says whether it can be asked again, opens nothing', async () => {
+  it('iOS library: opens without asking, even when library access was refused', async () => {
     Platform.OS = 'ios';
+    picker.requestMediaLibraryPermissionsAsync.mockResolvedValue(denied(false) as never);
+    await expect(pickPhoto('library')).resolves.toMatchObject({ kind: 'picked' });
+    expect(picker.requestMediaLibraryPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('permission denied: says whether it can be asked again, opens nothing', async () => {
+    Platform.OS = 'android';
     picker.requestMediaLibraryPermissionsAsync.mockResolvedValue(denied(false) as never);
     await expect(pickPhoto('library')).resolves.toEqual({ kind: 'denied', source: 'library', canAskAgain: false });
     picker.requestCameraPermissionsAsync.mockResolvedValue(denied(true) as never);
