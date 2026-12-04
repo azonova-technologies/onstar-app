@@ -469,7 +469,7 @@ Run on a **staging TestFlight** build against staging Supabase. "Pass" means it 
 | 2 | 🟡 Fixes B1, B4, B5, B8. B3 and B2 after device measurement. | 1.5–2 days | 1 |
 | 3 | Credentials (§4.2). First `development` and `preview` builds. TestFlight internal. | 1 day | **0** |
 | 4 | Device test pass (§6) on 2 phones | 2–3 days | 3 |
-| 5 | 🟡 Stage A workflow, `docs/ios-build.md`, ADR-0001 amendment | 1 day | 3 |
+| 5 | 🟡 Stage A workflow, [`docs/ios-build.md`](ios-build.md), ADR-0001 amendment (written; guide not yet run) | 1 day | 3 |
 | 6 | Client handoff on TestFlight internal | 0.5 day | 4 |
 | **Total to client** | | **≈ 9–12 dev days** + Apple wait | |
 | 7 (later) | Stage B: `expo-updates` + fingerprint action | 1 day | 6 |
