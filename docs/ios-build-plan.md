@@ -2,7 +2,7 @@
 
 Status: **revision 4 — decisions finalised** · 2026-12-03 · source: `origin/main` @ `cb97082`
 
-**Progress marked 2026-12-04** (`main` @ `342b888`): ✅ done · 🟡 partly done · ⏳ pending. Summary in [ios-status.md](ios-status.md). The audit text below describes the repo before this work.
+**Progress marked 2026-12-04** (`main` @ `f207c95`): ✅ done · 🟡 partly done · ⏳ pending. Summary in [ios-status.md](ios-status.md). The audit text below describes the repo before this work.
 
 Labels:
 - **[V]**: verified against the linked page on 2026-11-24.
@@ -210,8 +210,8 @@ To decide this week, ask the client:
 | Privacy manifest | Expo packages ship their own. | Read the first upload's warning email and add missing reasons through `ios.privacyManifests`. |
 | App Privacy labels | Collected: name, email (Google), user ID, photo, feedback, watch history, likes/saves. No tracking/ads. | Draft now; client approves. |
 | Export compliance | App uses HTTPS and OS crypto only. | ✅ Set (#34). Set `ios.config.usesNonExemptEncryption: false`. |
-| **4.8 Login Services** | Google is a named social login → Sign in with Apple required. | 🟡 D3: written; needs Apple and Supabase setup, then a device test (§4.6). |
-| **5.1.1(v) Account deletion (B11)** | Guests were refused (store blocker); fixed. | ✅ B11 fixed (#37). 🟡 Token revocation written; needs setup (§4.6). Fix B11 before store. When Sign in with Apple lands, add token revocation. |
+| **4.8 Login Services** | Google is a named social login → Sign in with Apple required. | 🟡 D3: merged (#40); needs Apple and Supabase setup, then a device test (§4.6). |
+| **5.1.1(v) Account deletion (B11)** | Guests were refused (store blocker); fixed. | ✅ B11 fixed (#37). 🟡 Token revocation merged (#40); needs setup (§4.6). Fix B11 before store. When Sign in with Apple lands, add token revocation. |
 | **3.1.1 IAP** | Coins/VIP/unlocks must use IAP on iOS. No web checkout links on iOS. | Now: "coming soon" only. Later: `react-native-purchases` or `expo-iap`. |
 | Age rating | Likely 13+ or 16+ for short dramas. | Client answers the questionnaire at store submission. |
 | Build SDK | iOS 26 SDK required now. iOS 27 SDK required from April 2027. | SDK 57 / Xcode 26.6 is fine now. Upgrade before April 2027. |
@@ -364,7 +364,7 @@ Expect 4–8 iOS builds a month in Stage A → **Free tier is fine**. Move to St
 
 **D7 (merged, #38):** a guest signing in with Google now links it to the guest account (`linkIdentity`), keeping the same user id and its data. If that Google account or its email is already registered, the viewer signs in to it instead and **the guest's data is not merged**; this can open the Google window a second time. If manual linking is turned off on the server, sign-in works as before. Redirect URLs and manual linking are set on staging (2026-12-04); production needs both too. A-04 passed on staging web in Google Chrome (2026-12-04); Safari and iOS are still due.
 
-**D3 Sign in with Apple (branch `feat/apple-sign-in`):** written, covered by automated tests only. iOS shows Apple's button above Google. A guest links Apple and keeps their data; if the Apple ID or its email already has an account, they sign in to it and the guest's data is not merged. Apple sends the name only on the first sign-in, so it is saved then. Web and Android offer no Apple sign-in, so an account that only uses Apple can't be opened there.
+**D3 Sign in with Apple (merged, #40):** written, covered by automated tests only. iOS shows Apple's button above Google. A guest links Apple and keeps their data; if the Apple ID or its email already has an account, they sign in to it and the guest's data is not merged. Apple sends the name only on the first sign-in, so it is saved then. Web and Android offer no Apple sign-in, so an account that only uses Apple can't be opened there.
 
 When an Apple account is deleted on iOS, the viewer confirms in the Apple sheet and `delete-account` revokes the app's access. The account is deleted even if revocation isn't possible (web, or Apple errors); the viewer is then told how to remove access themselves ([TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple)).
 
