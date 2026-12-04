@@ -217,7 +217,7 @@ To decide this week, ask the client:
 
 ### 4.1 `app.config.ts` and `eas.json`
 
-**`app.config.ts`** (new — does not exist yet):
+**`app.config.ts`** (written on `feat/ios-app-config`):
 
 ```ts
 import { ExpoConfig } from 'expo/config';
@@ -242,50 +242,53 @@ const variants = {
   },
 };
 
-const v = variants[variant as keyof typeof variants] ?? variants.production;
-
-export default ({ config }: { config: ExpoConfig }): ExpoConfig => ({
-  ...config,
-  name: v.name,
-  scheme: v.scheme,
-  ios: {
-    ...config.ios,
-    bundleIdentifier: v.bundleIdentifier,
-    supportsTablet: false,
-    config: { usesNonExemptEncryption: false },
-  },
-  // Android: untouched for every variant (R10 guard)
-  android: config.android,
-});
+// See app.config.ts in the repo root for the full function.
 ```
 
 Notes:
-- **Unset (production) must reproduce today's `app.json` exactly** for every `android.*` key, scheme and plugins → R10 test (`app.config.test.ts`).
+- **Unset keeps today's name, scheme and `android.*`** (the Gradle APK and web builds) and only adds the iOS keys with the production bundle ID → R10 test (`app.config.test.ts`).
+- `APP_VARIANT=production` sets the name "OnStar TV", so the EAS `production` profile must set it. An unknown value throws.
 - In Stage B, add `updates.enabled` from `process.env.ONSTAR_OTA === '1'` (keeps Gradle APK on its embedded bundle).
 
-**`eas.json`** (new — does not exist yet):
+**`eas.json`** (written on `feat/ios-app-config`):
 
-```jsonc
+```json
 {
-  "cli": { "version": ">= 19.1.0", "appVersionSource": "remote" },
-  "build": {
-    "base":        { "node": "24.x.y", "ios": { "image": "sdk-57" } },
-    "development": { "extends": "base", "developmentClient": true, "distribution": "internal",
-                     "environment": "development", "env": { "APP_VARIANT": "development" } },
-    "preview":     { "extends": "base", "distribution": "store", "autoIncrement": true,
-                     "environment": "preview", "channel": "staging",
-                     "env": { "APP_VARIANT": "staging" } },
-    "production":  { "extends": "base", "distribution": "store", "autoIncrement": true,
-                     "environment": "production", "channel": "production" }
+  "cli": {
+    "version": ">= 19.1.0",
+    "appVersionSource": "remote"
   },
-  "submit": {
-    "preview":    { "ios": { "ascAppId": "<staging app Apple ID>" } },
-    "production": { "ios": { "ascAppId": "<production app Apple ID>" } }
+  "build": {
+    "base": {
+      "node": "24.23.0",
+      "ios": { "image": "sdk-57" }
+    },
+    "development": {
+      "extends": "base",
+      "developmentClient": true,
+      "distribution": "internal",
+      "environment": "development",
+      "env": { "APP_VARIANT": "development" }
+    },
+    "preview": {
+      "extends": "base",
+      "distribution": "store",
+      "autoIncrement": true,
+      "environment": "preview",
+      "env": { "APP_VARIANT": "staging" }
+    },
+    "production": {
+      "extends": "base",
+      "distribution": "store",
+      "autoIncrement": true,
+      "environment": "production",
+      "env": { "APP_VARIANT": "production" }
+    }
   }
 }
 ```
 
-(`ONSTAR_OTA` env and `channel` are relevant only in Stage B when `expo-updates` is added.)
+(`channel`, `ONSTAR_OTA` and the `submit` section are added later: with `expo-updates` in Stage B, and once the App Store Connect records exist.)
 
 **Environment variables — one source per platform (R9):**
 
@@ -396,6 +399,8 @@ Expect 4–8 iOS builds a month in Stage A → **Free tier is fine**. Move to St
 - Android stays on `versionCode = run_number`. Numbers don't need to match.
 
 ### 4.6 Exact starting point (as of 2026-12-03)
+
+**Progress on branch `feat/ios-app-config` (2026-12-04, not yet merged):** Steps 1–3 are written and pass automated checks. Not yet compiled or run on a simulator or device (Xcode not installed).
 
 **iOS: nothing on `main` yet. Start here:**
 
