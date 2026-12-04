@@ -35,7 +35,7 @@ export function useDeleteAccount() {
 
   const liveAccess = deleteAccountAccess(status, session);
   // Signing out after the deletion must not flash the guest card.
-  const access: DeleteAccountAccess = finished ? 'signedIn' : liveAccess;
+  const access: DeleteAccountAccess = finished ? 'hasAccount' : liveAccess;
   const confirmed = isConfirmed(value);
 
   /**
@@ -122,7 +122,7 @@ export function useDeleteAccount() {
 
   /** "Delete my account" or Enter in the field (6.5-C, D). Early: the hint, and focus on the field. */
   const submit = () => {
-    if (deleting || busy.current || access !== 'signedIn') return;
+    if (deleting || busy.current || access !== 'hasAccount') return;
     if (!confirmed) {
       setAttempted(true);
       moveFocus(inputRef.current);
@@ -139,8 +139,10 @@ export function useDeleteAccount() {
     signInAgainRef.current = node;
   }, []);
 
-  const failure =
+  const reported =
     deletion.error instanceof DeleteAccountError ? deletion.error.failure : deletion.isError ? 'failed' : null;
+  // A guest can't sign back in to the same account: offering Sign in would lead to a different one.
+  const failure = reported === 'expired' && session?.user.is_anonymous ? 'failed' : reported;
 
   const openSignIn = (target: 'signIn' | 'signInAgain') => {
     if (deleting || busy.current) return;

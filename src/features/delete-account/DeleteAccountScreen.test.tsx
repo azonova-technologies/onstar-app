@@ -400,7 +400,18 @@ describe('Delete account (6.5)', () => {
       expect(mockRouter.push).toHaveBeenCalledWith(signInFromDeleteAccountHref);
     });
 
-    it('a guest token refused by the server (403) shows the general message', async () => {
+    it('a guest whose session is refused (401) gets the general message and no Sign in', async () => {
+      useAuthStore.setState({ session: guest, status: 'ready' });
+      mockServer.errors = [httpError(401)];
+      await renderScreen();
+      await type('DELETE');
+      await press(deleteButton());
+      const error = await screen.findByTestId('delete-account-error');
+      expect(error).toHaveTextContent("Couldn't delete your account. Please try again.");
+      expect(within(error).queryByRole('button', { name: 'Sign in' })).toBeNull();
+    });
+
+    it('a request refused by the server (403) shows the general message', async () => {
       mockServer.errors = [httpError(403)];
       await renderScreen();
       await type('DELETE');
@@ -443,11 +454,17 @@ describe('Delete account (6.5)', () => {
   });
 
   describe('guests, no session, restoring (6.5-G)', () => {
-    it.each([
-      ['a guest', guest],
-      ['no session', null],
-    ])('%s: the Sign in card, no form, no buttons', async (_label, session) => {
-      useAuthStore.setState({ session, status: 'ready' });
+    it('a guest gets the form and can delete the account', async () => {
+      useAuthStore.setState({ session: guest, status: 'ready' });
+      await renderScreen();
+      expect(screen.queryByTestId('delete-account-guest-card')).toBeNull();
+      await type('DELETE');
+      await press(deleteButton());
+      await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.signIn));
+    });
+
+    it('no session: the Sign in card, no form, no buttons', async () => {
+      useAuthStore.setState({ session: null, status: 'ready' });
       await renderScreen();
       const card = screen.getByTestId('delete-account-guest-card');
       const title = within(card).getByRole('heading', { name: 'Sign in to delete your account' });

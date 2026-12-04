@@ -334,13 +334,13 @@ describe('Settings (6.2)', () => {
     });
 
     it.each([
-      ['a guest', guest],
-      ['no session', null],
-    ])('%s sees Sign in instead of Log out, and no Delete account', async (_label, session) => {
+      ['a guest', guest, true],
+      ['no session', null, false],
+    ])('%s sees Sign in instead of Log out; Delete account only with an account', async (_label, session, canDelete) => {
       useAuthStore.setState({ session, status: 'ready' });
       await renderSettings();
       expect(screen.queryByRole('button', { name: SETTINGS_COPY.logOut })).toBeNull();
-      expect(screen.queryByRole('link', { name: SETTINGS_COPY.deleteAccount })).toBeNull();
+      expect(screen.queryByRole('link', { name: SETTINGS_COPY.deleteAccount }) !== null).toBe(canDelete);
       await fireEvent.press(screen.getByRole('link', { name: SETTINGS_COPY.signIn }));
       expect(mockRouter.push).toHaveBeenCalledWith(signInFromSettingsHref);
     });

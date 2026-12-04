@@ -355,6 +355,8 @@ Expect 4–8 iOS builds a month in Stage A → **Free tier is fine**. Move to St
 
 **Step 7 (branch `ci/ios-eas-workflow`):** workflow written; no EAS build has run.
 
+**B11 (branch `feat/guest-account-deletion`):** guests can delete their account: the `delete-account` function accepts anonymous callers, and Settings shows Delete account to guests. This replaces decision Q11 of feature 6.5. **Deploy the function before the app change reaches users**; until then a guest's attempt fails with the general error. Then run D-02 against staging.
+
 **iOS: nothing on `main` yet. Start here:**
 
 | Step | Task | Needs Apple enrollment? |
