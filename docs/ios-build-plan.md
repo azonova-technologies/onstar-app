@@ -402,6 +402,8 @@ Expect 4–8 iOS builds a month in Stage A → **Free tier is fine**. Move to St
 
 **Progress on branch `feat/ios-app-config` (2026-12-04, not yet merged):** Steps 1–3 are written and pass automated checks. Not yet compiled or run on a simulator or device (Xcode not installed).
 
+**Steps 4 and 5 (branch `fix/ios-sign-in-and-bugs`):** explicit redirect scheme, B1 and B5 are fixed with automated tests; device checks (A-02, E-01, FB-01) are still due. B4 needs no code change: a closed history row only claims leftward drags, and History is a section of the My List tab; confirm with M-02. B8 waits for OnStar TV artwork.
+
 **iOS: nothing on `main` yet. Start here:**
 
 | Step | Task | Needs Apple enrollment? |

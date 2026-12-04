@@ -1,4 +1,5 @@
 import { makeRedirectUri } from 'expo-auth-session';
+import Constants from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
 
 import { AUTH_CALLBACK_PATH, OAUTH_PROVIDER } from '@/constants/auth';
@@ -15,7 +16,9 @@ import type { GoogleSignInOutcome } from '@/types/auth';
  */
 export async function signInWithGoogle(): Promise<GoogleSignInOutcome> {
   // onstar://auth/callback (dev/prod build) · exp://<host>/--/auth/callback (Expo Go) · <origin>/auth/callback (web)
-  const redirectTo = makeRedirectUri({ path: AUTH_CALLBACK_PATH });
+  // Named explicitly so each app variant returns to itself (onstar, onstar-staging, onstar-dev).
+  const scheme = [Constants.expoConfig?.scheme].flat()[0];
+  const redirectTo = makeRedirectUri({ scheme, path: AUTH_CALLBACK_PATH });
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: OAUTH_PROVIDER,

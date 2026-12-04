@@ -20,6 +20,7 @@ import { useErrorColor } from '@/features/edit-profile/EditProfileFields';
 import { Breadcrumb } from '@/features/genre/Breadcrumb';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { GuestSignInCard } from '@/features/profile/GuestSignInCard';
+import { useAnnounceOnIos } from '@/hooks/use-announce-on-ios';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -57,6 +58,7 @@ export function DeleteAccountScreen() {
     signIn,
     signInAgain,
   } = useDeleteAccount();
+  useAnnounceOnIos(deleteError);
 
   if (contentWidth === null) {
     return (

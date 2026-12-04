@@ -16,7 +16,11 @@ jest.mock('@/lib/supabase', () => ({
     },
   },
 }));
-jest.mock('expo-auth-session', () => ({ makeRedirectUri: () => 'onstar://auth/callback' }));
+const mockMakeRedirectUri = jest.fn((_options: { scheme?: string; path: string }) => 'onstar://auth/callback');
+jest.mock('expo-auth-session', () => ({
+  makeRedirectUri: (options: { scheme?: string; path: string }) => mockMakeRedirectUri(options),
+}));
+jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { scheme: 'onstar-staging' } } }));
 jest.mock('expo-web-browser', () => ({
   WebBrowserResultType: jest.requireActual<typeof import('expo-web-browser')>('expo-web-browser').WebBrowserResultType,
   openAuthSessionAsync: jest.fn(),
@@ -40,6 +44,7 @@ describe('signInWithGoogle', () => {
 
     await expect(signInWithGoogle()).resolves.toBe('signed-in');
 
+    expect(mockMakeRedirectUri).toHaveBeenCalledWith({ scheme: 'onstar-staging', path: 'auth/callback' });
     expect(auth.signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
       options: { redirectTo: REDIRECT, skipBrowserRedirect: true },
