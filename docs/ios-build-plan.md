@@ -2,6 +2,8 @@
 
 Status: **revision 4 — decisions finalised** · 2026-12-03 · source: `origin/main` @ `cb97082`
 
+**Progress marked 2026-12-04** (`main` @ `342b888`): ✅ done · 🟡 partly done · ⏳ pending. Summary in [ios-status.md](ios-status.md). The audit text below describes the repo before this work.
+
 Labels:
 - **[V]**: verified against the linked page on 2026-11-24.
 - **[U]**: unverified (memory or inference). Check it before relying on it.
@@ -49,6 +51,7 @@ The repo work is:
 - ✅ Android APK — `android-apk.yml` complete, signed release APK on push/tag/PR
 - ✅ Web app — `deploy-staging-web.yml` and `deploy-staging-admin.yml` complete, Cloudflare Workers
 - ❌ iOS — zero work on `main`. Starting at Phase 1 Step 1.
+- 🟡 **Update 2026-12-04:** iOS preparation is merged (#34–#38). No iOS build yet; it waits on the Apple and Expo accounts.
 
 **Key finding.** The APK is **not** an EAS build. `.github/workflows/android-apk.yml` runs `expo prebuild` and `./gradlew app:assembleRelease` on `ubuntu-latest` [Repo]. iOS can't be built that way (no macOS on Linux runners, ADR-0001 rules out macOS runners). So iOS mirrors the APK's **triggers, backend values and versioning**, and builds on EAS.
 
@@ -69,7 +72,7 @@ The repo work is:
 | Triggers | push `main`; tag `v*`; PRs touching `app.json`, `package*.json` or `plugins/**`; `workflow_dispatch` | Same events. **Stage A:** `workflow_dispatch` and `v*` only. **Stage B:** push `main` through the fingerprint action. PRs run `npx expo prebuild --platform ios --no-install` as a config check. |
 | Backend values | Repo **variables**: `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY`, `STREAM_CUSTOMER_CODE`, plus `EXPO_PUBLIC_CATALOGUE_SOURCE=live` | Same values as **EAS environment variables** (§4.1). EAS builders don't see GitHub variables. |
 | Signing | Keystore from `ANDROID_*` secrets through `plugins/with-android-release-signing.js` | EAS-managed certificate and profiles. No Apple secrets in GitHub. |
-| Build number | `versionCode = github.run_number` | EAS remote version source with `autoIncrement` [V](https://docs.expo.dev/build-reference/app-versions/) |
+| Build number | `versionCode = github.run_number` | ✅ EAS remote version source with `autoIncrement` [V](https://docs.expo.dev/build-reference/app-versions/) |
 | Identity | `com.onstartv.app` and `onstar`, **production** IDs on a staging backend | ADR IDs: staging `com.onstartv.app.staging` / `onstar-staging`; production `com.onstartv.app` / `onstar`; dev `com.onstartv.app.dev` / `onstar-dev` |
 | Output | `.apk` artifact, 30 days | TestFlight build, expires after 90 days [V](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview) |
 
@@ -79,18 +82,18 @@ The repo work is:
 
 | Item | Android today [Repo] | iOS today [Repo] | Needed for iOS |
 |---|---|---|---|
-| App ID | `android.package: com.onstartv.app` | **missing** | `ios.bundleIdentifier` per variant [V](https://docs.expo.dev/versions/latest/config/app/) |
-| Build number | plugin sets `versionCode` | **missing** | EAS remote plus `autoIncrement`. Don't set `ios.buildNumber` by hand. |
+| App ID | `android.package: com.onstartv.app` | **missing** | ✅ `ios.bundleIdentifier` per variant [V](https://docs.expo.dev/versions/latest/config/app/) |
+| Build number | plugin sets `versionCode` | **missing** | ✅ EAS remote plus `autoIncrement`. Don't set `ios.buildNumber` by hand. |
 | Version | `expo.version: 1.0.0` | shared | Keep one shared `version` |
-| Display name | `name: "OnStar"` | same | **D2: "OnStar TV".** Per variant: "OnStar TV", "OnStar TV Staging", "OnStar TV Dev". |
-| `infoPlist` | — | none | Only `ios.config.usesNonExemptEncryption: false` [V key]. No ATS exceptions. |
-| `supportsTablet` | — | unset (default `false`) | Keep `false` |
-| Variants | none (static `app.json`) | none | **`app.json` → `app.config.ts`.** `APP_VARIANT` = `development` / `staging` / unset (production). Unset must reproduce today's config exactly (R10 test). |
-| Icon | `assets/images/android-icon-*.png` | `ios.icon: ./assets/expo.icon` | **Bug B8: looks like the Expo template icon.** Replace before the first client build. |
-| `expo-dev-client` | not installed | — | `npx expo install expo-dev-client` |
-| `eas.json` | none | — | Create (§4.1) |
-| `extra.eas.projectId` | none | — | `eas init` |
-| `ios-eas.yml` workflow | n/a | **missing** | New workflow (§4.3) |
+| Display name | `name: "OnStar"` | same | ✅ **D2: "OnStar TV".** Per variant: "OnStar TV", "OnStar TV Staging", "OnStar TV Dev". |
+| `infoPlist` | — | none | ✅ Only `ios.config.usesNonExemptEncryption: false` [V key]. No ATS exceptions. |
+| `supportsTablet` | — | unset (default `false`) | ✅ Keep `false` |
+| Variants | none (static `app.json`) | none | ✅ **`app.json` → `app.config.ts`.** `APP_VARIANT` = `development` / `staging` / unset (production). Unset must reproduce today's config exactly (R10 test). |
+| Icon | `assets/images/android-icon-*.png` | `ios.icon: ./assets/expo.icon` | ⏳ **Bug B8: looks like the Expo template icon.** Replace before the first client build. |
+| `expo-dev-client` | not installed | — | ✅ `npx expo install expo-dev-client` |
+| `eas.json` | none | — | ✅ Create (§4.1) |
+| `extra.eas.projectId` | none | — | ⏳ `eas init` |
+| `ios-eas.yml` workflow | n/a | **missing** | ✅ New workflow (§4.3) |
 
 ---
 
@@ -126,10 +129,12 @@ Flow in `src/features/sign-in/auth-actions.ts:16-37`:
 3. `WebBrowser.openAuthSessionAsync`
 4. `exchangeCodeForSession(code)`
 
-- **Pass the scheme explicitly** (`makeRedirectUri({ scheme: <variant scheme>, path })`), read from `expo-constants`. This is a required fix before the first build.
-- **Supabase allowlist:** Add `onstar-staging://**` and `onstar-dev://**` to hosted Supabase Auth → URL Configuration.
+- **Pass the scheme explicitly** (`makeRedirectUri({ scheme: <variant scheme>, path })`), read from `expo-constants`. This is a required fix before the first build. ✅ Done (#35).
+- **Supabase allowlist:** Add `onstar-staging://**` and `onstar-dev://**` to hosted Supabase Auth → URL Configuration. ✅ Done on staging; ⏳ production.
 
 ### 2.3 Guest → Google sign-in (D7 ✅ `linkIdentity`)
+
+✅ **Implemented (#38)** and tested on staging web in Chrome. See §4.6 for how it behaves.
 
 - **D7 decided: `linkIdentity`.** Replace `signInWithOAuth` call with `supabase.auth.linkIdentity({ provider: 'google' })` while a guest is signed in.
 - Enable **manual linking** in hosted Supabase Auth settings.
@@ -148,7 +153,7 @@ Flow in `src/features/sign-in/auth-actions.ts:16-37`:
 
 ### 2.6 Photo picker
 
-- **Bug B1:** `pick-photo.ts:33-37` asks for photo-library permission before `launchImageLibraryAsync`. On iOS the library needs no permission for images [V]. Fix: skip library permission on iOS, keep camera permission. (0.25 day)
+- **Bug B1:** `pick-photo.ts:33-37` asks for photo-library permission before `launchImageLibraryAsync`. On iOS the library needs no permission for images [V]. Fix: skip library permission on iOS, keep camera permission. (0.25 day) ✅ Fixed (#35).
 
 ### 2.7 Local video server and ATS
 
@@ -157,23 +162,23 @@ Staging and production use HTTPS. **ATS doesn't affect any non-dev build.** Don'
 ### 2.8 Accessibility (VoiceOver)
 
 - `accessibilityLiveRegion` / `aria-live` are Android-only in RN [V]. `announceForAccessibility` calls already added in 5 screens [Repo].
-- **Bug B5:** Inline errors in DeleteAccount, EditProfile, Feedback are silent under VoiceOver (3 files, 0.25 day fix).
+- **Bug B5:** Inline errors in DeleteAccount, EditProfile, Feedback are silent under VoiceOver (3 files, 0.25 day fix). ✅ Fixed (#35).
 
 ### 2.9 iOS bugs and gaps
 
-| # | Issue | File | Severity | Fix effort |
-|---|---|---|---|---|
-| B1 | Unneeded photo-library prompt; denial blocks picker | `src/features/edit-profile/pick-photo.ts:33-37` | Medium | 0.25 day |
-| B2 | Possible OOM kill with 4 concurrent HLS players | `src/constants/for-you.ts:56-58` | High if reproduces | 0.25–0.5 day |
-| B3 | Silent-switch behaviour not defined | `FeedVideo.tsx`, `SeriesPlayer.tsx:231` | Medium | 0.25 day |
-| B4 | History swipe blocks edge-swipe back | `src/features/history/HistoryRow.tsx:110-123` | Low–Medium | 0.25 day |
-| B5 | Inline errors silent under VoiceOver | 3 files in §2.8 | Medium | 0.25 day |
-| B6 | Edge swipe silently blocked on dirty forms | `EditProfileScreen.tsx:249`, `FeedbackScreen.tsx:155` | Low | accept, or 0.25 day |
-| B7 | Keyboard may cover fields on SE | 3 `KeyboardAvoidingView` screens | Low | test first |
-| B8 | iOS icon looks like the Expo template | `assets/expo.icon/` | **High for client** | design time |
-| B9 | Weaker offline check on iOS | `src/features/feedback/feedback-actions.ts:19` | Low | accept |
-| B10 | Back-swipe feel with root `fade` | `src/app/_layout.tsx` | Low | test first |
-| **B11** | **Guests can't delete their account. Store blocker.** | `delete-account.ts:15`, `supabase/functions/delete-account/core.ts:169` | **High before store** | 1 day |
+| # | Issue | File | Severity | Fix effort | Status |
+|---|---|---|---|---|---|
+| B1 | Unneeded photo-library prompt; denial blocks picker | `src/features/edit-profile/pick-photo.ts:33-37` | Medium | 0.25 day | ✅ Fixed (#35); device check due |
+| B2 | Possible OOM kill with 4 concurrent HLS players | `src/constants/for-you.ts:56-58` | High if reproduces | 0.25–0.5 day | ⏳ Measure on device |
+| B3 | Silent-switch behaviour not defined | `FeedVideo.tsx`, `SeriesPlayer.tsx:231` | Medium | 0.25 day | ⏳ Decide, then test on device |
+| B4 | History swipe blocks edge-swipe back | `src/features/history/HistoryRow.tsx:110-123` | Low–Medium | 0.25 day | ✅ No code change needed; confirm (M-02) |
+| B5 | Inline errors silent under VoiceOver | 3 files in §2.8 | Medium | 0.25 day | ✅ Fixed (#35); device check due |
+| B6 | Edge swipe silently blocked on dirty forms | `EditProfileScreen.tsx:249`, `FeedbackScreen.tsx:155` | Low | accept, or 0.25 day | ⏳ Accept or fix |
+| B7 | Keyboard may cover fields on SE | 3 `KeyboardAvoidingView` screens | Low | test first | ⏳ Test on device |
+| B8 | iOS icon looks like the Expo template | `assets/expo.icon/` | **High for client** | design time | ⏳ Needs artwork |
+| B9 | Weaker offline check on iOS | `src/features/feedback/feedback-actions.ts:19` | Low | accept | ⏳ Accept |
+| B10 | Back-swipe feel with root `fade` | `src/app/_layout.tsx` | Low | test first | ⏳ Test on device |
+| **B11** | **Guests can't delete their account. Store blocker.** | `delete-account.ts:15`, `supabase/functions/delete-account/core.ts:169` | **High before store** | 1 day | ✅ Fixed (#37); live on staging |
 
 ---
 
@@ -204,9 +209,9 @@ To decide this week, ask the client:
 | **App name / IP (5.2.1)** | "OnStar" is a GM brand [V](https://apps.apple.com/us/app/id1468285803). | D2: "OnStar TV". Counsel check before store submission. Internal TestFlight isn't reviewed. |
 | Privacy manifest | Expo packages ship their own. | Read the first upload's warning email and add missing reasons through `ios.privacyManifests`. |
 | App Privacy labels | Collected: name, email (Google), user ID, photo, feedback, watch history, likes/saves. No tracking/ads. | Draft now; client approves. |
-| Export compliance | App uses HTTPS and OS crypto only. | Set `ios.config.usesNonExemptEncryption: false`. |
-| **4.8 Login Services** | Google is a named social login → Sign in with Apple required. | D3: add `expo-apple-authentication` before any reviewed build. |
-| **5.1.1(v) Account deletion (B11)** | Guests are refused (store blocker). | Fix B11 before store. When Sign in with Apple lands, add token revocation. |
+| Export compliance | App uses HTTPS and OS crypto only. | ✅ Set (#34). Set `ios.config.usesNonExemptEncryption: false`. |
+| **4.8 Login Services** | Google is a named social login → Sign in with Apple required. | ⏳ D3: add `expo-apple-authentication` before any reviewed build. |
+| **5.1.1(v) Account deletion (B11)** | Guests were refused (store blocker); fixed. | ✅ B11 fixed (#37). ⏳ Token revocation. Fix B11 before store. When Sign in with Apple lands, add token revocation. |
 | **3.1.1 IAP** | Coins/VIP/unlocks must use IAP on iOS. No web checkout links on iOS. | Now: "coming soon" only. Later: `react-native-purchases` or `expo-iap`. |
 | Age rating | Likely 13+ or 16+ for short dramas. | Client answers the questionnaire at store submission. |
 | Build SDK | iOS 26 SDK required now. iOS 27 SDK required from April 2027. | SDK 57 / Xcode 26.6 is fine now. Upgrade before April 2027. |
@@ -314,11 +319,11 @@ Everything runs from Windows.
 9. Create an Expo access token → GitHub repo secret `EXPO_TOKEN`.
 10. Set EAS environment variables in Expo dashboard or `eas env:create`.
 11. Register test iPhones: `npx eas-cli@latest device:create`.
-12. In hosted Supabase → Auth → URL Configuration, add `onstar-staging://**` and `onstar-dev://**`.
+12. ✅ (staging; ⏳ production) In hosted Supabase → Auth → URL Configuration, add `onstar-staging://**` and `onstar-dev://**`.
 
 ### 4.3 GitHub Actions: `.github/workflows/ios-eas.yml`
 
-**Stage A (first, Android untouched):** written in [`.github/workflows/ios-eas.yml`](../.github/workflows/ios-eas.yml).
+✅ **Stage A (first, Android untouched):** written in [`.github/workflows/ios-eas.yml`](../.github/workflows/ios-eas.yml).
 
 - PRs touching iOS config only generate the iOS project (`staging`). No EAS build.
 - Manual runs start an EAS build for `preview` or `production`, with a "submit to TestFlight" switch (on by default).
@@ -326,7 +331,7 @@ Everything runs from Windows.
 - `v*` tags are not a trigger yet: add them once production is set up.
 - Whether `--no-wait` works with `--auto-submit` isn't stated in Expo's docs; confirm on the first run.
 
-**Stage B (later — adds `expo-updates` and fingerprint-based OTA):**
+⏳ **Stage B (later — adds `expo-updates` and fingerprint-based OTA):**
 1. `npx expo install expo-updates`, then `eas update:configure`.
 2. Add `runtimeVersion: { policy: 'fingerprint' }` to `app.config.ts`.
 3. Add `updates.enabled` from `ONSTAR_OTA === '1'` (R5 — keeps Gradle APK on its embedded bundle).
@@ -347,33 +352,33 @@ Expect 4–8 iOS builds a month in Stage A → **Free tier is fine**. Move to St
 - iOS `CFBundleVersion`: EAS remote with `autoIncrement`, separate per bundle ID.
 - Android stays on `versionCode = run_number`. Numbers don't need to match.
 
-### 4.6 Exact starting point (as of 2026-12-03)
+### 4.6 Progress and next steps (updated 2026-12-04)
 
-**Progress on branch `feat/ios-app-config` (2026-12-04, not yet merged):** Steps 1–3 are written and pass automated checks. Not yet compiled or run on a simulator or device (Xcode not installed).
+**Steps 1–3 (merged, #34):** written and pass automated checks. Not yet compiled or run on a simulator or device (Xcode not installed).
 
-**Steps 4 and 5 (branch `fix/ios-sign-in-and-bugs`):** explicit redirect scheme, B1 and B5 are fixed with automated tests; device checks (A-02, E-01, FB-01) are still due. B4 needs no code change: a closed history row only claims leftward drags, and History is a section of the My List tab; confirm with M-02. B8 waits for OnStar TV artwork.
+**Steps 4 and 5 (merged, #35):** explicit redirect scheme, B1 and B5 are fixed with automated tests; device checks (A-02, E-01, FB-01) are still due. B4 needs no code change: a closed history row only claims leftward drags, and History is a section of the My List tab; confirm with M-02. B8 waits for OnStar TV artwork.
 
-**Step 7 (branch `ci/ios-eas-workflow`):** workflow written; no EAS build has run.
+**Step 7 (merged, #36):** workflow written and its pull request check passed; no EAS build has run.
 
-**B11 (branch `feat/guest-account-deletion`):** guests can delete their account: the `delete-account` function accepts anonymous callers, and Settings shows Delete account to guests. This replaces decision Q11 of feature 6.5. **Deploy the function before the app change reaches users**; until then a guest's attempt fails with the general error. Then run D-02 against staging.
+**B11 (merged, #37):** guests can delete their account: the `delete-account` function accepts anonymous callers, and Settings shows Delete account to guests. This replaces decision Q11 of feature 6.5. The function is deployed to staging and guest deletion was confirmed working there. Production still needs the deploy, before the app change reaches its users. D-02 on iOS is due.
 
-**D7 (branch `feat/guest-link-google`):** a guest signing in with Google now links it to the guest account (`linkIdentity`), keeping the same user id and its data. If that Google account or its email is already registered, the viewer signs in to it instead and **the guest's data is not merged**; this can open the Google window a second time. If manual linking is turned off on the server, sign-in works as before. Redirect URLs and manual linking are set on staging (2026-12-04); production needs both too. Covered by automated tests only; A-04 is still due, on web as well as device.
+**D7 (merged, #38):** a guest signing in with Google now links it to the guest account (`linkIdentity`), keeping the same user id and its data. If that Google account or its email is already registered, the viewer signs in to it instead and **the guest's data is not merged**; this can open the Google window a second time. If manual linking is turned off on the server, sign-in works as before. Redirect URLs and manual linking are set on staging (2026-12-04); production needs both too. A-04 passed on staging web in Google Chrome (2026-12-04); Safari and iOS are still due.
 
-**iOS: nothing on `main` yet. Start here:**
+**Step status:**
 
-| Step | Task | Needs Apple enrollment? |
-|---|---|---|
-| 1 | Create `app.config.ts` with 3 variants + R10 test | No |
-| 2 | Create `eas.json` | No |
-| 3 | `npx expo install expo-dev-client` | No |
-| 4 | Fix `makeRedirectUri` to pass `scheme` explicitly (`src/features/sign-in/auth-actions.ts`) | No |
-| 5 | Fix Bug B1 (photo picker), B4 (history swipe), B5 (VoiceOver errors), B8 (replace Expo template icon) | No |
-| 6 | `eas init` + credentials setup (§4.2) | **Yes** |
-| 7 | Create `.github/workflows/ios-eas.yml` Stage A | No (can write ahead, run after step 6) |
-| 8 | First `development` + `preview` builds, TestFlight internal | Yes |
-| 9 | Device test pass §6 | Yes |
+| Step | Task | Needs Apple enrollment? | Status |
+|---|---|---|---|
+| 1 | Create `app.config.ts` with 3 variants + R10 test | No | ✅ #34 |
+| 2 | Create `eas.json` | No | ✅ #34 |
+| 3 | `npx expo install expo-dev-client` | No | ✅ #34 |
+| 4 | Fix `makeRedirectUri` to pass `scheme` explicitly (`src/features/sign-in/auth-actions.ts`) | No | ✅ #35 |
+| 5 | Fix Bug B1 (photo picker), B4 (history swipe), B5 (VoiceOver errors), B8 (replace Expo template icon) | No | 🟡 B1, B5 fixed; B4 no change; B8 needs artwork |
+| 6 | `eas init` + credentials setup (§4.2) | **Yes** | ⏳ Waiting on accounts |
+| 7 | Create `.github/workflows/ios-eas.yml` Stage A | No (can write ahead, run after step 6) | ✅ #36; no build run yet |
+| 8 | First `development` + `preview` builds, TestFlight internal | Yes | ⏳ |
+| 9 | Device test pass §6 | Yes | ⏳ |
 
-Steps 1–5 and 7 can be done **right now** while Apple enrollment is in progress.
+Next: step 6 once the accounts exist. Sign in with Apple (D3) can be written ahead.
 
 ---
 
@@ -406,7 +411,7 @@ Run on a **staging TestFlight** build against staging Supabase. "Pass" means it 
 | A-01 | Guest Skip | Tap Skip | Anonymous session. Taste picker or Home. No error. |
 | A-02 | Google sign-in | Google → choose account | System sheet shows "OnStar TV". Signed in within ~5 seconds. |
 | A-03 | Cancel Google | Open sheet → Cancel | Back on Sign in, no error. |
-| A-04 | Guest → Google (`linkIdentity`) | As a guest, save to My List, then sign in with Google | My List data carries over (D7). Record what happens to the guest row. |
+| A-04 | Guest → Google (`linkIdentity`) | As a guest, save to My List, then sign in with Google | ✅ Web, Chrome (2026-12-04). ⏳ Safari, iOS. My List data carries over (D7). Record what happens to the guest row. |
 | T-01 | Taste picker | Pick, then Continue | Rails reflect picks. Errors announced by VoiceOver. |
 | H-01 | Home rails | Scroll rails, hero, See all | All rails load. Hero pauses on touch. |
 | H-02 | Tabs and safe area | Every tab | Tab bar clears home indicator. Nothing under Dynamic Island. |
@@ -431,7 +436,7 @@ Run on a **staging TestFlight** build against staging Supabase. "Pass" means it 
 | K-01 | Keyboard | Feedback and Delete fields on SE | Field and button stay visible. |
 | FB-01 | Feedback | Send online, then in airplane mode | Success or offline message. Both read by VoiceOver (B5 fixed). |
 | D-01 | Delete, Google user | Confirm → Delete | Removed server-side, back to onboarding. |
-| D-02 | Delete, guest | As a guest, go to Delete account | **Today: fails (B11). After fix: guest deleted, returns to onboarding.** |
+| D-02 | Delete, guest | As a guest, go to Delete account | Guest deleted, returns to onboarding. ✅ B11 fixed and confirmed on staging. ⏳ iOS. |
 | G-01 | Edge-swipe back | Series, Player, Settings, Genre | Goes back. Fade acceptable (B10). |
 | G-02 | Dirty-form back | Edit, then back button and edge swipe | Button prompts. Edge swipe blocked (B6, documented). |
 | X-01 | Static routes | About, Help, Legal, Privacy, Terms, Refund, Contact, Search, Genre, Collection | Render, scroll, links open. |
@@ -447,15 +452,15 @@ Run on a **staging TestFlight** build against staging Supabase. "Pass" means it 
 | Phase | Work | Effort | Depends on |
 |---|---|---|---|
 | 0 | Apple enrollment (critical path), Expo org. D-U-N-S lookup. | 0.5 day ours + **~1–2 weeks calendar** | — |
-| 1 | `app.config.ts`, R10 test, `eas.json`, `expo-dev-client`, explicit redirect scheme | 2 days | — (parallel with 0) |
-| 2 | Fixes B1, B4, B5, B8. B3 and B2 after device measurement. | 1.5–2 days | 1 |
+| 1 | ✅ `app.config.ts`, R10 test, `eas.json`, `expo-dev-client`, explicit redirect scheme | 2 days | — (parallel with 0) |
+| 2 | 🟡 Fixes B1, B4, B5, B8. B3 and B2 after device measurement. | 1.5–2 days | 1 |
 | 3 | Credentials (§4.2). First `development` and `preview` builds. TestFlight internal. | 1 day | **0** |
 | 4 | Device test pass (§6) on 2 phones | 2–3 days | 3 |
-| 5 | Stage A workflow, `docs/ios-build.md`, ADR-0001 amendment | 1 day | 3 |
+| 5 | 🟡 Stage A workflow, `docs/ios-build.md`, ADR-0001 amendment | 1 day | 3 |
 | 6 | Client handoff on TestFlight internal | 0.5 day | 4 |
 | **Total to client** | | **≈ 9–12 dev days** + Apple wait | |
 | 7 (later) | Stage B: `expo-updates` + fingerprint action | 1 day | 6 |
-| 8 (before store) | B11 guest deletion (1 day). Sign in with Apple + token revocation (1.5–2 days). D7 `linkIdentity` (0.5 day). Privacy labels, age rating. | 3–4.5 days | D3 |
+| 8 (before store) | 🟡 B11 and D7 done. B11 guest deletion (1 day). Sign in with Apple + token revocation (1.5–2 days). D7 `linkIdentity` (0.5 day). Privacy labels, age rating. | 3–4.5 days | D3 |
 
 ### 7.2 Risks
 
