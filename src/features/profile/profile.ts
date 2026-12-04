@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 
 import { APP_NAV_COPY } from '@/constants/app-nav';
+import { OAUTH_PROVIDER } from '@/constants/auth';
 import { PROFILE_COPY } from '@/constants/profile-screen';
 import { LANGUAGES } from '@/constants/taste-picker';
 import type { AuthStatus } from '@/types/auth';
@@ -34,9 +35,13 @@ export function googleProfile(session: Session | null): {
 } {
   const user = session?.user;
   const metadata = user?.user_metadata as Record<string, unknown> | undefined;
+  // A guest who linked Google keeps empty user metadata: Supabase puts Google's data on the identity.
+  const identity = user?.identities?.find((item) => item.provider === OAUTH_PROVIDER)?.identity_data;
+  const read = (...keys: string[]) =>
+    [metadata, identity].flatMap((source) => keys.map((key) => metadataText(source, key))).find(Boolean) ?? null;
   return {
-    name: metadataText(metadata, 'full_name') ?? metadataText(metadata, 'name'),
-    photoUrl: metadataText(metadata, 'avatar_url') ?? metadataText(metadata, 'picture'),
+    name: read('full_name', 'name'),
+    photoUrl: read('avatar_url', 'picture'),
     email: user?.email?.trim() || null,
   };
 }

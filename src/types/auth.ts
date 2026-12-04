@@ -21,6 +21,8 @@ export type GoogleSignInOutcome = 'signed-in' | 'cancelled';
 export type OAuthRedirectParams = {
   code: string | null;
   error: string | null;
+  /** Supabase's machine-readable code, e.g. `identity_already_exists`. */
+  errorCode: string | null;
 };
 
 export type SignInActions = {
