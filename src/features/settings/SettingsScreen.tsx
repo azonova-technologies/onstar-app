@@ -184,29 +184,17 @@ export function SettingsScreen() {
 
           <SettingsSection testID="settings-account" title={SETTINGS_COPY.sections.account} padding={padding}>
             {account === 'signedIn' ? (
-              <>
-                <SettingsRow
-                  testID="settings-logOut"
-                  label={SETTINGS_COPY.logOut}
-                  role="button"
-                  chevron={false}
-                  padding={padding}
-                  onPress={openLogOut}
-                  rowRef={rowRef('logOut')}
-                />
-                <SettingsRow
-                  testID="settings-deleteAccount"
-                  label={SETTINGS_COPY.deleteAccount}
-                  role="link"
-                  chevron={false}
-                  danger
-                  padding={padding}
-                  onPress={openDeleteAccount}
-                  rowRef={rowRef('deleteAccount')}
-                />
-              </>
+              <SettingsRow
+                testID="settings-logOut"
+                label={SETTINGS_COPY.logOut}
+                role="button"
+                chevron={false}
+                padding={padding}
+                onPress={openLogOut}
+                rowRef={rowRef('logOut')}
+              />
             ) : (
-              // Guests (and no session): logging out would lose the anonymous account (6.2-J, K).
+              // Guests (and no session): logging out would lose the anonymous account (6.2-J).
               <SettingsRow
                 testID="settings-signIn"
                 label={SETTINGS_COPY.signIn}
@@ -216,6 +204,19 @@ export function SettingsScreen() {
                 rowRef={rowRef('signIn')}
               />
             )}
+            {/* Guests have an account too, and must be able to delete it. */}
+            {account !== 'none' ? (
+              <SettingsRow
+                testID="settings-deleteAccount"
+                label={SETTINGS_COPY.deleteAccount}
+                role="link"
+                chevron={false}
+                danger
+                padding={padding}
+                onPress={openDeleteAccount}
+                rowRef={rowRef('deleteAccount')}
+              />
+            ) : null}
           </SettingsSection>
 
           <Text testID="settings-version" style={[styles.version, { color: theme.textSecondary }]}>

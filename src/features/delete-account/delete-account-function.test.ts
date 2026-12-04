@@ -84,10 +84,10 @@ describe('delete-account Edge Function (6.5-I)', () => {
     expect(removed.flat()).toEqual([`${UID}/a.jpg`, `${UID}/old/b.jpg`]);
   });
 
-  it('guests (anonymous users) are refused with 403, nothing touched', async () => {
-    const { deps, calls } = fakes({ claims: { sub: UID, is_anonymous: true } });
-    await expect(deleteAccount(deps)).resolves.toEqual({ status: 403, body: { error: 'anonymous' } });
-    expect(calls).toEqual([]);
+  it('guests (anonymous users) can delete their own account', async () => {
+    const { deps } = fakes({ claims: { sub: UID, is_anonymous: true } });
+    await expect(deleteAccount(deps)).resolves.toEqual({ status: 200, body: { ok: true } });
+    expect(deps.deleteUser).toHaveBeenCalledWith(UID);
   });
 
   it.each([

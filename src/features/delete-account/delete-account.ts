@@ -9,10 +9,10 @@ export function isConfirmed(value: string): boolean {
   return value.trim() === DELETE_CONFIRM_WORD;
 }
 
-/** Signed in with Google; guests (anonymous users) and no session get the Sign in card (6.5-G). */
+/** Any account, guest (anonymous) or Google, can be deleted; no session gets the Sign in card (6.5-G). */
 export function deleteAccountAccess(status: AuthStatus, session: Session | null): DeleteAccountAccess {
   if (status === 'restoring') return 'restoring';
-  return session && !session.user.is_anonymous ? 'signedIn' : 'guest';
+  return session ? 'hasAccount' : 'noAccount';
 }
 
 /**

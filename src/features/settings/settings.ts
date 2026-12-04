@@ -55,7 +55,7 @@ export function versionLine(version: string | null | undefined, fallback: string
   return SETTINGS_COPY.version(trimmed ? trimmed : fallback);
 }
 
-/** Guests and no session see Sign in instead of Log out, and no Delete account (6.2-J, K). */
+/** Guests and no session see Sign in instead of Log out; only no session hides Delete account (6.2-J, K). */
 export function accountKind(session: { user: { is_anonymous?: boolean } } | null): 'signedIn' | 'guest' | 'none' {
   if (!session) return 'none';
   return session.user.is_anonymous ? 'guest' : 'signedIn';

@@ -38,10 +38,10 @@ describe('Delete account rules (6.5)', () => {
       expect(deleteAccountAccess('restoring', null)).toBe('restoring');
     });
 
-    it('signed in with Google; guests and no session get the Sign in card', () => {
-      expect(deleteAccountAccess('ready', google)).toBe('signedIn');
-      expect(deleteAccountAccess('ready', guest)).toBe('guest');
-      expect(deleteAccountAccess('ready', null)).toBe('guest');
+    it('Google users and guests have an account; no session gets the Sign in card', () => {
+      expect(deleteAccountAccess('ready', google)).toBe('hasAccount');
+      expect(deleteAccountAccess('ready', guest)).toBe('hasAccount');
+      expect(deleteAccountAccess('ready', null)).toBe('noAccount');
     });
   });
 

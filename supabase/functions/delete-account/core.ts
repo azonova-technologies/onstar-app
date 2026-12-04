@@ -4,7 +4,8 @@
 // (src/features/delete-account/delete-account-function.test.ts). `index.ts` wires the real Supabase
 // calls into `deleteAccount` (6.5-I, as 6.4-Z / N6).
 //
-// Steps: read the caller from their verified token → refuse guests (anonymous users) → remove every
+// Steps: read the caller from their verified token (guests, i.e. anonymous users, may delete
+// themselves too: App Store 5.1.1(v)) → remove every
 // file under `avatars/{uid}/` → auth.admin.deleteUser(uid), which removes every table row through
 // ON DELETE CASCADE (migration 20261101000000_account_deletion.sql). Storage goes first because
 // files can't be removed with SQL, and a user who still owns files may be refused (6.5 Q7).
@@ -30,7 +31,6 @@ export const CORS_HEADERS: Record<string, string> = {
 
 export type DeleteErrorCode =
   | 'unauthorized'
-  | 'anonymous'
   | 'method_not_allowed'
   | 'storage_failed'
   | 'delete_failed'
@@ -69,10 +69,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function userIdFrom(claims: Claims): string | null {
   const sub = claims?.sub;
   return typeof sub === 'string' && UUID.test(sub) ? sub : null;
-}
-
-export function isAnonymous(claims: Claims): boolean {
-  return claims?.is_anonymous === true;
 }
 
 /** "This user doesn't exist (any more)": a repeat of a deletion that already happened. */
@@ -166,7 +162,6 @@ export async function deleteAccount(deps: DeleteAccountDeps): Promise<DeleteResu
 
   const userId = userIdFrom(claims);
   if (!userId) return failure(401, 'unauthorized');
-  if (isAnonymous(claims)) return failure(403, 'anonymous');
 
   try {
     const { paths, error } = await collectAvatarPaths(deps, userId);

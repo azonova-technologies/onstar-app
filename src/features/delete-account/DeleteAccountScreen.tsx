@@ -71,7 +71,7 @@ export function DeleteAccountScreen() {
   const gutter = isWide ? HOME_LAYOUT.wideGutter : HOME_LAYOUT.mobileGutter;
   const column = { width: contentWidth, paddingHorizontal: gutter };
   const inner = isWide ? styles.wideInner : styles.phoneInner;
-  const showForm = access === 'signedIn';
+  const showForm = access === 'hasAccount';
   const titleRef = headingRef as Ref<Text>;
 
   // The page's h1: "Delete your account?" with the form; the screen name otherwise (6.5-N).
@@ -114,7 +114,7 @@ export function DeleteAccountScreen() {
         <ActivityIndicator color={theme.text} aria-label={DELETE_ACCOUNT_COPY.screenTitle} />
       </View>
     );
-  } else if (access === 'guest') {
+  } else if (access === 'noAccount') {
     body = (
       <GuestSignInCard
         testID="delete-account-guest-card"
