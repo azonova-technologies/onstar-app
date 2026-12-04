@@ -44,6 +44,12 @@
       "expo-web-browser",
       "expo-video",
       [
+        "expo-dev-client",
+        {
+          "addGeneratedScheme": false
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "OnStar uses your photos so you can choose a profile photo.",

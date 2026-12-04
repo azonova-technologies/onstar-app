@@ -21,6 +21,7 @@ on:
       - '.github/workflows/android-apk.yml'
       - 'plugins/**'
       - 'app.json'
+      - 'app.config.ts'
       - 'package.json'
       - 'package-lock.json'
   workflow_dispatch:
