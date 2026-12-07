@@ -87,6 +87,8 @@ Plus Jakarta Sans for display and titles, Inter for everything else (both SIL OF
 
 ## Layout
 
+Home opens on a tall full-bleed hero under a transparent header that turns solid once the page scrolls past the hero (chosen 2026-12-07 from three variants).
+
 Phone layout below 768px with bottom tabs; desktop layout from 1024px with a top navigation and no bottom tabs; 768 to 1023px uses the top navigation with a denser layout. Poster rails show about 3 cards on a phone so the next one peeks in. Touch targets are at least 44pt on iOS and 48dp on Android. Keyboard focus is always visible.
 
 ## Elevation & Depth
