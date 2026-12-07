@@ -28,8 +28,8 @@ export function DropZone({ title, hint, buttonLabel, accept, disabled = false, o
         const file = event.dataTransfer.files[0];
         if (file && !disabled) onFile(file);
       }}
-      className={`flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-black px-4 py-6 text-center ${
-        over ? 'bg-neutral-100' : 'bg-white'
+      className={`flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-line px-4 py-6 text-center ${
+        over ? 'bg-neutral-100' : 'bg-surface'
       }`}
     >
       <p className="font-bold">{title}</p>
@@ -38,7 +38,7 @@ export function DropZone({ title, hint, buttonLabel, accept, disabled = false, o
         type="button"
         disabled={disabled}
         onClick={() => input.current?.click()}
-        className="rounded-lg border-2 border-black px-3 py-1 text-sm font-semibold enabled:hover:bg-neutral-100 disabled:opacity-40"
+        className="rounded-lg border-2 border-line px-3 py-1 text-sm font-semibold enabled:hover:bg-neutral-100 disabled:opacity-40"
       >
         {buttonLabel}
       </button>

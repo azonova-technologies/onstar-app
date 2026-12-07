@@ -53,11 +53,11 @@ export const APP_NAV_LAYOUT = {
   brandFontSize: 22,
   linkFontSize: 14,
   searchMinWidth: 220,
-  controlHeight: 40,
+  controlHeight: Layout.minTouchTarget,
   controlRadius: 999,
   buttonRadius: 10,
   borderWidth: 1.5,
-  avatarSize: 40,
+  avatarSize: Layout.minTouchTarget,
   coinIconSize: 16,
   minTouchTarget: Layout.minTouchTarget,
 } as const;

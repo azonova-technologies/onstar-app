@@ -24,8 +24,8 @@ export function DeleteSeriesDialog({ title, status, episodeCount, busy, error, o
   }, []);
 
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/40">
-      <div role="dialog" aria-modal="true" aria-labelledby="delete-title" className="w-[28rem] rounded-xl border-2 border-black bg-white p-6">
+    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/70">
+      <div role="dialog" aria-modal="true" aria-labelledby="delete-title" className="w-[28rem] rounded-xl border-2 border-line bg-surface p-6">
         <h2 id="delete-title" className="text-xl font-extrabold">
           Delete “{title}”?
         </h2>
@@ -44,7 +44,7 @@ export function DeleteSeriesDialog({ title, status, episodeCount, busy, error, o
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
               placeholder={title}
-              className="mt-1 w-full rounded-lg border-2 border-black px-3 py-1.5"
+              className="mt-1 w-full rounded-lg border-2 border-line px-3 py-1.5"
             />
           </>
         ) : (
@@ -62,7 +62,7 @@ export function DeleteSeriesDialog({ title, status, episodeCount, busy, error, o
             type="button"
             ref={closeRef}
             onClick={onCancel}
-            className="rounded-lg border-2 border-black px-4 py-2 text-sm font-semibold hover:bg-neutral-100"
+            className="rounded-lg border-2 border-line px-4 py-2 text-sm font-semibold hover:bg-neutral-100"
           >
             {allowed ? 'Cancel' : 'Close'}
           </button>
@@ -71,7 +71,7 @@ export function DeleteSeriesDialog({ title, status, episodeCount, busy, error, o
               type="button"
               disabled={busy || !deleteConfirmMatches(typed, title)}
               onClick={onConfirm}
-              className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white enabled:hover:bg-red-800 disabled:opacity-40"
+              className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white enabled:hover:bg-red-600 disabled:opacity-40"
             >
               Delete series
             </button>

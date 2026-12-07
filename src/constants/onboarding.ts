@@ -41,8 +41,8 @@ export const ONBOARDING_LAYOUT = {
   supportingFontSize: 15,
   dotSize: 6,
   activeDotWidth: 20,
-  // WCAG 2.2 minimum target size (24×24) for the otherwise tiny dots.
-  dotHitSize: 24,
+  // Full platform touch target (44pt iOS / 48dp Android) around the otherwise tiny dots.
+  dotHitSize: Layout.minTouchTarget,
   buttonMinHeight: 52,
   buttonRadius: 10,
   buttonBorderWidth: 1.5,

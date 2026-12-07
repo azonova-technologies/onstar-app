@@ -7,26 +7,26 @@ import { signOut, useAuthStore } from './auth-store';
 import { useIsAdmin } from './use-is-admin';
 
 function Blank() {
-  return <div className="min-h-screen bg-white" aria-busy="true" />;
+  return <div className="min-h-screen bg-surface" aria-busy="true" />;
 }
 
 function CheckFailed({ onRetry }: { onRetry: () => void }) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-white text-black">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-surface text-ink">
       <h1 className="text-2xl font-bold">Couldn’t check access</h1>
       <p className="text-sm text-neutral-600">Check your connection.</p>
       <div className="flex gap-3">
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800"
+          className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
         >
           Try again
         </button>
         <button
           type="button"
           onClick={() => void signOut()}
-          className="rounded-lg border-2 border-black px-4 py-2 text-sm font-semibold hover:bg-neutral-100"
+          className="rounded-lg border-2 border-line px-4 py-2 text-sm font-semibold hover:bg-neutral-100"
         >
           Sign out
         </button>

@@ -122,7 +122,7 @@ export function SupportTicketsPage() {
             aria-invalid={searchInvalid}
             aria-describedby="ticket-search-hint"
             placeholder="Search by full phone number or email, e.g. +91 98100 00210"
-            className="w-full rounded-lg border-2 border-black px-3 py-2 text-sm"
+            className="w-full rounded-lg border-2 border-line px-3 py-2 text-sm"
           />
           <p id="ticket-search-hint" className="mt-1 text-xs text-neutral-600">
             Exact match: type the whole number or email address.
@@ -135,8 +135,8 @@ export function SupportTicketsPage() {
               type="button"
               aria-pressed={filter === pill}
               onClick={() => setFilter(pill)}
-              className={`rounded-full border-2 border-black px-4 py-1.5 text-sm font-semibold ${
-                filter === pill ? 'bg-black text-white' : 'hover:bg-neutral-100'
+              className={`rounded-full border-2 border-line px-4 py-1.5 text-sm font-semibold ${
+                filter === pill ? 'bg-accent text-white' : 'hover:bg-neutral-100'
               }`}
             >
               {FILTER_LABELS[pill]}
@@ -146,10 +146,10 @@ export function SupportTicketsPage() {
       </div>
 
       {tickets.isError ? (
-        <div role="alert" className="flex flex-col items-center gap-2 rounded-lg border-2 border-black px-6 py-10 text-center">
+        <div role="alert" className="flex flex-col items-center gap-2 rounded-lg border-2 border-line px-6 py-10 text-center">
           <h2 className="text-lg font-extrabold">Couldn’t load tickets</h2>
           <p className="text-sm text-neutral-600">Check your connection.</p>
-          <button type="button" onClick={() => void tickets.refetch()} className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800">
+          <button type="button" onClick={() => void tickets.refetch()} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover">
             Try again
           </button>
         </div>
@@ -196,7 +196,7 @@ export function SupportTicketsPage() {
           </div>
 
           {id && !selected ? (
-            <p role="alert" className="w-[380px] shrink-0 rounded-lg border-2 border-black p-4 text-sm">
+            <p role="alert" className="w-[380px] shrink-0 rounded-lg border-2 border-line p-4 text-sm">
               That ticket doesn’t exist any more.
             </p>
           ) : null}

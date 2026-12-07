@@ -12,7 +12,7 @@ export function ComingSoonPage() {
       <h1 className="text-3xl font-extrabold">Coming soon</h1>
       <p className="text-neutral-700">{info?.blurb ?? 'This section isn’t part of this demo build.'}</p>
       <div className="pt-3">
-        <Link to="/" className="inline-block rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800">
+        <Link to="/" className="inline-block rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover">
           Back to Series
         </Link>
       </div>

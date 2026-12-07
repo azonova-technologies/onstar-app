@@ -66,7 +66,7 @@ export function TicketPanel({ ticket, otherCount, busy, error, savedMessage, now
   }
 
   return (
-    <section aria-label="Ticket details" className="rounded-lg border-2 border-black p-4">
+    <section aria-label="Ticket details" className="rounded-lg border-2 border-line p-4">
       <div className="mb-1 flex items-start justify-between gap-2">
         <h2 className="text-xl font-extrabold">
           {contact.kind === 'phone' ? formatPhone(contact.value) : contact.kind === 'email' ? contact.value : 'No contact given'}
@@ -147,7 +147,7 @@ export function TicketPanel({ ticket, otherCount, busy, error, savedMessage, now
         value={ticket.status}
         disabled={busy}
         onChange={(event) => onChangeStatus(event.target.value as TicketStatus)}
-        className="mb-3 mt-1 w-full rounded-lg border-2 border-black bg-white px-3 py-1.5 disabled:opacity-40"
+        className="mb-3 mt-1 w-full rounded-lg border-2 border-line bg-surface px-3 py-1.5 disabled:opacity-40"
       >
         <option value={ticket.status}>{ticketStatusLabel(ticket.status)}</option>
         {allowedNextStatuses(ticket.status).map((status) => (
@@ -168,7 +168,7 @@ export function TicketPanel({ ticket, otherCount, busy, error, savedMessage, now
         aria-describedby="ticket-note-help"
         rows={4}
         placeholder="Not visible to the user — for admin handoff"
-        className="mb-1 mt-1 w-full resize-y rounded-lg border-2 border-black px-3 py-2 text-sm"
+        className="mb-1 mt-1 w-full resize-y rounded-lg border-2 border-line px-3 py-2 text-sm"
       />
       <p id="ticket-note-help" className="mb-3 text-xs text-neutral-600">
         {noteProblem ?? 'Only admins can see this note.'}
@@ -179,7 +179,7 @@ export function TicketPanel({ ticket, otherCount, busy, error, savedMessage, now
           type="button"
           disabled={busy || !dirty || noteProblem !== null}
           onClick={() => onSave(normalizeNote(note), null)}
-          className="flex-1 rounded-lg border-2 border-black px-3 py-2 text-sm font-semibold enabled:hover:bg-neutral-100 disabled:opacity-40"
+          className="flex-1 rounded-lg border-2 border-line px-3 py-2 text-sm font-semibold enabled:hover:bg-neutral-100 disabled:opacity-40"
         >
           Save note
         </button>
@@ -187,7 +187,7 @@ export function TicketPanel({ ticket, otherCount, busy, error, savedMessage, now
           type="button"
           disabled={busy || noteProblem !== null}
           onClick={() => onSave(dirty ? normalizeNote(note) : null, action.to)}
-          className="flex-1 rounded-lg bg-black px-3 py-2 text-sm font-semibold text-white enabled:hover:bg-neutral-800 disabled:opacity-40"
+          className="flex-1 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white enabled:hover:bg-accent-hover disabled:opacity-40"
         >
           {action.label}
         </button>

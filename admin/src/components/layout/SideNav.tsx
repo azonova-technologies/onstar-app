@@ -13,7 +13,7 @@ function NavItem({ to, end, children, trailing }: { to: string; end?: boolean; c
       to={to}
       end={end}
       className={({ isActive }) =>
-        `${itemBase} ${isActive ? 'bg-black font-semibold text-white' : 'text-neutral-800 hover:bg-neutral-100'}`
+        `${itemBase} ${isActive ? 'bg-accent font-semibold text-white' : 'text-neutral-800 hover:bg-neutral-100'}`
       }
     >
       <span>{children}</span>
@@ -49,9 +49,9 @@ export function SideNav() {
   const name = meta?.full_name ?? meta?.name ?? session?.user.email ?? 'Admin';
 
   return (
-    <aside className="flex h-screen w-64 shrink-0 flex-col border-r-2 border-black bg-white px-3 py-4">
+    <aside className="flex h-screen w-64 shrink-0 flex-col border-r-2 border-line bg-surface px-3 py-4">
       <div className="flex items-center gap-2 px-3 pb-4">
-        <span className="text-xl">★</span>
+        <img src="/logo.png" alt="" width={28} height={28} className="rounded-md" />
         <span className="text-lg font-extrabold">OnStar Admin</span>
       </div>
       <nav aria-label="Main" className="flex-1 overflow-y-auto">
@@ -89,7 +89,7 @@ export function SideNav() {
       <div className="flex items-center gap-3 border-t border-neutral-300 px-3 pt-4">
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black text-sm font-bold text-white"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-white"
         >
           {initials(name)}
         </span>

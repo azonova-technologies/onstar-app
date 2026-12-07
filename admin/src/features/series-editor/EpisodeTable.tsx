@@ -21,10 +21,10 @@ import {
 const GRID = 'grid grid-cols-[1.75rem_minmax(6rem,1fr)_6.75rem_3.75rem_5.5rem_8.5rem] items-center gap-2';
 
 const PILL: Record<'ready' | 'processing' | 'failed' | 'uploading', string> = {
-  ready: 'border-black bg-black text-white',
+  ready: 'border-line bg-accent text-white',
   processing: 'border-amber-600 bg-amber-50 text-amber-800',
   failed: 'border-red-700 bg-red-50 text-red-800',
-  uploading: 'border-neutral-500 border-dashed bg-white text-neutral-800',
+  uploading: 'border-neutral-500 border-dashed bg-surface text-neutral-800',
 };
 
 type Props = {
@@ -66,14 +66,14 @@ export function EpisodeTable({
         <button
           type="button"
           onClick={onEditDetails}
-          className="rounded-lg border-2 border-black px-3 py-1 text-sm font-semibold hover:bg-neutral-100"
+          className="rounded-lg border-2 border-line px-3 py-1 text-sm font-semibold hover:bg-neutral-100"
         >
           Edit series details
         </button>
       </div>
 
-      <div className="rounded-lg border-2 border-black">
-        <div className={`${GRID} border-b-2 border-black bg-neutral-100 px-3 py-2 text-xs font-bold tracking-wider`}>
+      <div className="rounded-lg border-2 border-line">
+        <div className={`${GRID} border-b-2 border-line bg-neutral-100 px-3 py-2 text-xs font-bold tracking-wider`}>
           <span>#</span>
           <span>TITLE</span>
           <span>VIDEO</span>
@@ -168,7 +168,7 @@ export function EpisodeTable({
                     type="button"
                     onClick={() => onSelect(episode.id)}
                     aria-label={`Edit ${label}`}
-                    className="rounded-lg border-2 border-black px-2.5 py-0.5 text-sm font-semibold hover:bg-neutral-100"
+                    className="rounded-lg border-2 border-line px-2.5 py-0.5 text-sm font-semibold hover:bg-neutral-100"
                   >
                     Edit
                   </button>
@@ -187,7 +187,7 @@ export function EpisodeTable({
                   <div
                     role="menu"
                     aria-label={`${label} actions`}
-                    className="absolute right-3 top-full z-10 w-52 rounded-lg border-2 border-black bg-white p-1 shadow-lg"
+                    className="absolute right-3 top-full z-10 w-52 rounded-lg border-2 border-line bg-surface p-1 shadow-lg"
                   >
                     <p className="px-2 py-1 text-xs font-bold tracking-wider text-neutral-500">
                       {label} · {episode.is_published ? 'LIVE' : 'DRAFT'}

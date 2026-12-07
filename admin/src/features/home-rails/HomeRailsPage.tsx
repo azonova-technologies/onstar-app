@@ -18,12 +18,12 @@ import {
 } from './placement-rules';
 
 const GRID = 'grid grid-cols-[3rem_minmax(12rem,1fr)_7rem_12rem_10rem] items-center gap-4';
-const FIELD = 'w-full rounded-lg border-2 border-black px-3 py-1.5 text-sm';
+const FIELD = 'w-full rounded-lg border-2 border-line px-3 py-1.5 text-sm';
 
 const STATUS_LABEL: Record<SeriesStatus, string> = { live: 'Live', draft: 'Draft', unpublished: 'Unpublished' };
 const STATUS_STYLE: Record<SeriesStatus, string> = {
-  live: 'bg-black text-white border-black',
-  draft: 'bg-white text-black border-black border-dashed',
+  live: 'bg-accent text-white border-line',
+  draft: 'bg-surface text-ink border-line border-dashed',
   unpublished: 'bg-neutral-200 text-neutral-700 border-neutral-400',
 };
 
@@ -66,7 +66,7 @@ export function HomeRailsPage() {
       <div role="alert" className="flex flex-col items-center gap-3 py-24 text-center">
         <h2 className="text-xl font-bold">Couldn’t load series</h2>
         <p className="text-neutral-600">Check your connection.</p>
-        <button type="button" onClick={() => void refetch()} className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800">
+        <button type="button" onClick={() => void refetch()} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover">
           Try again
         </button>
       </div>
@@ -108,7 +108,7 @@ export function HomeRailsPage() {
       {notice ? (
         <p
           role={notice.tone === 'error' ? 'alert' : 'status'}
-          className={`rounded-lg border-2 px-3 py-2 text-sm font-semibold ${notice.tone === 'error' ? 'border-red-700 bg-red-50 text-red-800' : 'border-black bg-neutral-50'}`}
+          className={`rounded-lg border-2 px-3 py-2 text-sm font-semibold ${notice.tone === 'error' ? 'border-red-700 bg-red-50 text-red-800' : 'border-line bg-neutral-50'}`}
         >
           {notice.text}
         </p>
@@ -117,13 +117,13 @@ export function HomeRailsPage() {
       {rows.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-24 text-center">
           <h2 className="text-xl font-bold">No series yet</h2>
-          <Link to="/series/new" className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800">
+          <Link to="/series/new" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover">
             + New series
           </Link>
         </div>
       ) : (
-        <section aria-label="Home placement" className="rounded-xl border-2 border-black">
-          <div className={`${GRID} border-b-2 border-black px-4 py-3 text-xs font-semibold tracking-widest text-neutral-600`}>
+        <section aria-label="Home placement" className="rounded-xl border-2 border-line">
+          <div className={`${GRID} border-b-2 border-line px-4 py-3 text-xs font-semibold tracking-widest text-neutral-600`}>
             <span />
             <span>SERIES</span>
             <span>STATUS</span>
@@ -196,7 +196,7 @@ export function HomeRailsPage() {
         </section>
       )}
 
-      <div className="flex items-center justify-between border-t-2 border-black pt-4">
+      <div className="flex items-center justify-between border-t-2 border-line pt-4">
         <p className="flex items-center gap-2 text-sm font-semibold" role="status">
           {changes.length > 0 ? (
             <>
@@ -215,7 +215,7 @@ export function HomeRailsPage() {
               setEdits({});
               setNotice(null);
             }}
-            className="rounded-lg border-2 border-black px-4 py-2 text-sm font-semibold enabled:hover:bg-neutral-100 disabled:opacity-40"
+            className="rounded-lg border-2 border-line px-4 py-2 text-sm font-semibold enabled:hover:bg-neutral-100 disabled:opacity-40"
           >
             Discard
           </button>
@@ -223,7 +223,7 @@ export function HomeRailsPage() {
             type="button"
             disabled={busy || changes.length === 0 || hasErrors}
             onClick={() => void onSave()}
-            className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white enabled:hover:bg-neutral-800 disabled:opacity-40"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white enabled:hover:bg-accent-hover disabled:opacity-40"
           >
             {busy ? 'Saving…' : 'Save changes'}
           </button>
