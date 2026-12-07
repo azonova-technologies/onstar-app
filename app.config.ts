@@ -25,10 +25,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           Array.isArray(plugin) && plugin[0] === 'expo-dev-client' ? [plugin[0], { addGeneratedScheme: true }] : plugin,
         )
       : config.plugins;
-  // iOS 27 SDK requires the UIKit scene life cycle; expo-build-properties enables it.
+  // iOS 27 SDK requires the UIKit scene life cycle; SDK 57 requires deploymentTarget 17.0.
   const plugins: ExpoConfig['plugins'] = [
     ...(basePlugins ?? []),
-    ['expo-build-properties', { ios: { enableSceneSupport: true } }],
+    ['expo-build-properties', { ios: { enableSceneSupport: true, deploymentTarget: '17.0' } }],
   ];
   return {
     ...(config as ExpoConfig),

@@ -28,7 +28,7 @@ describe('app.config', () => {
       supportsTablet: false,
       config: { usesNonExemptEncryption: false },
     });
-    expect(plugins).toContainEqual(['expo-build-properties', { ios: { enableSceneSupport: true } }]);
+    expect(plugins).toContainEqual(['expo-build-properties', { ios: { enableSceneSupport: true, deploymentTarget: '17.0' } }]);
   });
 
   it.each([
@@ -43,7 +43,7 @@ describe('app.config', () => {
     expect(config.android).toEqual(base.android);
     const devClient = ['expo-dev-client', { addGeneratedScheme: variant === 'development' }];
     expect(config.plugins).toContainEqual(devClient);
-    expect(config.plugins).toContainEqual(['expo-build-properties', { ios: { enableSceneSupport: true } }]);
+    expect(config.plugins).toContainEqual(['expo-build-properties', { ios: { enableSceneSupport: true, deploymentTarget: '17.0' } }]);
     const skipPlugins = (p: unknown) => !Array.isArray(p) || (p[0] !== 'expo-dev-client' && p[0] !== 'expo-build-properties');
     expect(config.plugins?.filter(skipPlugins)).toEqual(base.plugins?.filter(skipPlugins));
   });
