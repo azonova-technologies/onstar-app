@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { PLAYER_COPY, SERIES_COPY } from '@/constants/series';
+import { PLAYER_COPY } from '@/constants/series';
 import { SeriesPlayer, type SeriesPlayerProps } from '@/features/player/SeriesPlayer';
 import { mockEnterFullscreen, mockPlayers, resetMockPlayers } from '@/test-support/expo-video-mock';
 
@@ -83,12 +83,10 @@ describe('SeriesPlayer (3.1-G, H)', () => {
     expect(mockEnterFullscreen).toHaveBeenCalled();
   });
 
-  it('CC and Auto are drawn but only report "coming soon"', async () => {
-    const onComingSoon = jest.fn();
-    await render(<SeriesPlayer {...baseProps} onComingSoon={onComingSoon} />);
-    await fireEvent.press(button(PLAYER_COPY.captionsLabel));
-    await fireEvent.press(button(PLAYER_COPY.qualityLabel));
-    expect(onComingSoon.mock.calls).toEqual([[SERIES_COPY.captionsSoon], [SERIES_COPY.qualitySoon]]);
+  it('has no captions or quality buttons (R19)', async () => {
+    await render(<SeriesPlayer {...baseProps} />);
+    expect(screen.queryByRole('button', { name: PLAYER_COPY.captionsLabel })).toBeNull();
+    expect(screen.queryByTestId('player-quality')).toBeNull();
   });
 
   it('keeps playing when the caller moves on after the end, stops otherwise', async () => {
@@ -152,12 +150,17 @@ describe('SeriesPlayer — stage variant and progress hooks (3.2)', () => {
 
   beforeEach(() => resetMockPlayers());
 
-  it('shows the centre ▶ only while paused, and speed / CC / Auto but no full screen', async () => {
+  it('shows the centre ▶ only while paused, and only the scrubber at the bottom (R17, R18)', async () => {
     await render(<SeriesPlayer {...stage} />);
-    expect(screen.queryByTestId('player-centre-play', { includeHiddenElements: true })).toBeNull();
-    await fireEvent.press(button(PLAYER_COPY.pause));
-    expect(screen.getByTestId('player-centre-play', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByTestId('player-speed')).toBeTruthy();
+    expect(screen.queryByTestId('player-centre-play')).toBeNull();
+    await fireEvent.press(screen.getByTestId('player-tap-surface'));
+    await fireEvent.press(screen.getByTestId('player-centre-play'));
+    expect(screen.queryByTestId('player-centre-play')).toBeNull();
+    await fireEvent.press(screen.getByTestId('player-tap-surface'));
+    expect(screen.getByTestId('player-centre-play')).toBeTruthy();
+    expect(screen.getByTestId('player-scrubber')).toBeTruthy();
+    expect(screen.queryByTestId('player-play-pause')).toBeNull();
+    expect(screen.queryByTestId('player-speed')).toBeNull();
     expect(screen.queryByTestId('player-fullscreen')).toBeNull();
   });
 
@@ -217,7 +220,7 @@ describe('SeriesPlayer — stage variant and progress hooks (3.2)', () => {
 
   it('a controlled speed carries across players', async () => {
     const onSpeedChange = jest.fn();
-    await render(<SeriesPlayer {...stage} speed={1.5} onSpeedChange={onSpeedChange} />);
+    await render(<SeriesPlayer {...baseProps} speed={1.5} onSpeedChange={onSpeedChange} />);
     expect(latest().playbackRate).toBe(1.5);
     await fireEvent.press(screen.getByTestId('player-speed'));
     expect(onSpeedChange).toHaveBeenCalledWith(2);

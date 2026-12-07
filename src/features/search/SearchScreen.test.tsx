@@ -313,7 +313,7 @@ describe('SearchScreen', () => {
       await renderSearch();
 
       expect(screen.getByTestId('app-top-nav')).toBeTruthy();
-      expect(screen.getByRole('tab', { name: 'Browse' })).toBeSelected();
+      expect(screen.getByRole('tab', { name: 'Categories' })).toBeSelected();
       expect(screen.getByTestId('search-input')).toBeTruthy();
       expect(within(screen.getByTestId('browse-genres')).getAllByRole('link')).toHaveLength(8);
     });

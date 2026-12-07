@@ -89,7 +89,7 @@ function VariantA({ width }: Props) {
         <Wordmark />
         <HeaderActions />
       </View>
-      <ContinueBar seriesTitle="Last Train Vow" episode={7} progress={0.42} onPress={noop} bottomOffset={Spacing.two} />
+      <View style={styles.dock}><ContinueBar seriesTitle="Last Train Vow" episode={7} progress={0.42} onPress={noop} /></View>
     </View>
   );
 }
@@ -117,7 +117,7 @@ function VariantB({ width }: Props) {
         <Rails width={width} rankCards={3} />
         <WordmarkFooter width={width} />
       </ScrollView>
-      <ContinueBar seriesTitle="Last Train Vow" episode={7} progress={0.42} onPress={noop} bottomOffset={Spacing.two} />
+      <View style={styles.dock}><ContinueBar seriesTitle="Last Train Vow" episode={7} progress={0.42} onPress={noop} /></View>
     </View>
   );
 }
@@ -138,7 +138,7 @@ function VariantC({ width }: Props) {
         <Wordmark />
         <HeaderActions />
       </View>
-      <ContinueBar seriesTitle="Last Train Vow" episode={7} progress={0.42} onPress={noop} bottomOffset={Spacing.two} />
+      <View style={styles.dock}><ContinueBar seriesTitle="Last Train Vow" episode={7} progress={0.42} onPress={noop} /></View>
     </View>
   );
 }
@@ -149,6 +149,7 @@ export function HomeVariant({ id, width }: { id: HomeVariantId; width: number })
 }
 
 const styles = StyleSheet.create({
+  dock: { position: 'absolute', left: Spacing.two, right: Spacing.two, bottom: Spacing.two },
   fill: { flex: 1, backgroundColor: Colors.dark.background },
   scroll: { gap: Spacing.four, paddingBottom: 96 },
   floatHeader: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.three, paddingTop: Spacing.three, paddingBottom: Spacing.two },

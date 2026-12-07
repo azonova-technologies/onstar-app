@@ -5,7 +5,7 @@ import { setStatusBarStyle } from 'expo-status-bar';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { FOR_YOU_COPY, FOR_YOU_TIMING } from '@/constants/for-you';
-import { playerHref, ROUTES, seriesHref } from '@/constants/routes';
+import { playerHref, ROUTES } from '@/constants/routes';
 import { MOCK_FOR_YOU_SERIES } from '@/data/mock-for-you';
 import { fetchForYouFeed, formatCount, NO_PREFERENCES, orderForYouFeed, pageOf } from '@/features/for-you/for-you-feed';
 import { ForYouScreen } from '@/features/for-you/ForYouScreen';
@@ -107,6 +107,10 @@ async function swipeTo(index: number) {
 
 /** Wait out the double-tap window so a single tap fires. */
 const afterTapWindow = () => act(async () => new Promise<void>((resolve) => setTimeout(resolve, FOR_YOU_TIMING.doubleTapMs + 30)));
+
+jest.mock('@/components/ui/Sheet', () => ({
+  Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? children : null),
+}));
 
 describe('ForYouScreen', () => {
   beforeEach(() => {
@@ -348,7 +352,9 @@ describe('ForYouScreen', () => {
     expect(mockRouter.push).toHaveBeenCalledWith(playerHref(first.id, 1));
 
     await fireEvent.press(within(card(0)).getByRole('button', { name: FOR_YOU_COPY.episodesLabel(first.title) }));
-    expect(mockRouter.push).toHaveBeenCalledWith(seriesHref(first.id));
+    // Episodes opens a sheet over the feed (R13); picking a number plays it.
+    await fireEvent.press(screen.getByRole('button', { name: 'Episode 2' }));
+    expect(mockRouter.push).toHaveBeenCalledWith(playerHref(first.id, 2));
 
     await fireEvent.press(within(card(0)).getByRole('button', { name: FOR_YOU_COPY.shareLabel(first.title) }));
     expect(share).toHaveBeenCalledWith(first);

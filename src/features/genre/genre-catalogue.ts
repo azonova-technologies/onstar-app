@@ -5,7 +5,6 @@ import {
   GENRE_QUERY_KEY,
 } from '@/constants/genre';
 import { HOME_COPY, HOME_RAIL_IDS, HOME_RAIL_TITLES } from '@/constants/home';
-import { GENRES } from '@/constants/taste-picker';
 import { loadCatalogue } from '@/features/catalogue/catalogue';
 import { buildFixedRails, fetchHomeFeed, genreLabel } from '@/features/home/home-feed';
 import { pageOf } from '@/lib/paging';
@@ -51,11 +50,10 @@ export function collectionPageFrom(feed: HomeFeed, { collectionId, cursor }: Col
   return { ...pageOf(cards, cursor, GENRE_PAGE_SIZE), title: HOME_RAIL_TITLES[collectionId] };
 }
 
-const GENRE_IDS: readonly string[] = GENRES.map((genre) => genre.id);
 const COLLECTION_IDS: readonly string[] = Object.values(HOME_RAIL_IDS);
 
 export function isGenreId(id: unknown): id is GenreId {
-  return typeof id === 'string' && GENRE_IDS.includes(id);
+  return typeof id === 'string' && id.length > 0;
 }
 
 export function isCollectionId(id: unknown): id is CollectionId {

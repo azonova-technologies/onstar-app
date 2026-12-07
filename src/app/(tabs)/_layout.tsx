@@ -21,7 +21,7 @@ export default function TabsLayout() {
     const routeName = state.routes[state.index]?.name ?? '';
     const activeTab: AppTabName = isAppTabName(routeName) ? routeName : 'home';
     return isWide ? (
-      <AppTopNav active={activeTab} topInset={insets.top} />
+      <AppTopNav active={activeTab} topInset={insets.top} overlay={activeTab === 'home'} />
     ) : (
       <AppTabBar
         activeTab={activeTab}

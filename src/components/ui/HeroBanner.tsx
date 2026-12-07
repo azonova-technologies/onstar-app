@@ -16,14 +16,22 @@ export type HeroSlide = {
   onPlay: () => void;
 };
 
-type HeroBannerProps = { slides: readonly HeroSlide[]; width: number; height: number };
+type HeroBannerProps = {
+  slides: readonly HeroSlide[];
+  width: number;
+  height: number;
+  /** Desktop: details on the left, a thumbnail selector on the lower right. */
+  wide?: boolean;
+  /** Top padding so a transparent header can sit over the artwork. */
+  topInset?: number;
+};
 
 /**
  * Full-bleed hero: artwork (or generated gradient), bottom scrim, title, tags, one large Play
  * button and page dots. Auto-advances; pauses while touched, hovered or focused; never moves with
  * reduced motion on.
  */
-export function HeroBanner({ slides, width, height }: HeroBannerProps) {
+export function HeroBanner({ slides, width, height, wide = false, topInset = 0 }: HeroBannerProps) {
   const reduced = useReducedMotion();
   const ref = useRef<ScrollView>(null);
   const [index, setIndex] = useState(0);
@@ -52,7 +60,7 @@ export function HeroBanner({ slides, width, height }: HeroBannerProps) {
     <View
       role="region"
       aria-label="Featured series"
-      style={{ width, height }}
+      style={{ width, height, paddingTop: topInset }}
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
       onTouchStart={() => setPaused(true)}
@@ -68,7 +76,7 @@ export function HeroBanner({ slides, width, height }: HeroBannerProps) {
               <GradientBox gradient={pickGradient(Gradients.poster, slide.id)} direction="diagonal" style={StyleSheet.absoluteFill} />
             )}
             <GradientBox gradient={Gradients.bannerScrim} style={StyleSheet.absoluteFill} />
-            <View style={styles.text}>
+            <View style={[styles.text, wide ? styles.textWide : null, wide ? { bottom: Spacing.six } : null]}>
               <Text role="heading" aria-level={2} numberOfLines={2} style={[Type.display, { color: Colors.dark.text }]}>
                 {slide.title}
               </Text>
@@ -80,17 +88,35 @@ export function HeroBanner({ slides, width, height }: HeroBannerProps) {
           </View>
         ))}
       </ScrollView>
-      <View role="tablist" aria-label="Choose featured series" style={styles.dots}>
-        {slides.map((slide, i) => (
-          <Pressable key={slide.id} role="tab" aria-selected={i === index} aria-label={`Featured ${i + 1} of ${slides.length}`} onPress={() => goTo(i)} hitSlop={{ top: 14, bottom: 14, left: 6, right: 6 }} style={[styles.dot, i === index ? styles.dotOn : null]} />
-        ))}
-      </View>
+      {wide ? (
+        <View role="tablist" aria-label="Choose featured series" style={styles.thumbs}>
+          {slides.map((slide, i) => (
+            <Pressable key={slide.id} role="tab" aria-selected={i === index} aria-label={`${slide.title}, featured ${i + 1} of ${slides.length}`} onPress={() => goTo(i)} style={[styles.thumb, i === index ? styles.thumbOn : null]}>
+              {slide.imageUrl ? (
+                <Image source={{ uri: slide.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
+              ) : (
+                <GradientBox gradient={pickGradient(Gradients.poster, slide.id)} direction="diagonal" style={StyleSheet.absoluteFill} />
+              )}
+            </Pressable>
+          ))}
+        </View>
+      ) : (
+        <View role="tablist" aria-label="Choose featured series" style={styles.dots}>
+          {slides.map((slide, i) => (
+            <Pressable key={slide.id} role="tab" aria-selected={i === index} aria-label={`Featured ${i + 1} of ${slides.length}`} onPress={() => goTo(i)} hitSlop={{ top: 14, bottom: 14, left: 6, right: 6 }} style={[styles.dot, i === index ? styles.dotOn : null]} />
+          ))}
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   text: { position: 'absolute', left: Spacing.three, right: Spacing.three, bottom: Spacing.six - 8, gap: Spacing.two },
+  textWide: { right: undefined, left: Spacing.six, maxWidth: '45%', gap: Spacing.three },
+  thumbs: { position: 'absolute', right: Spacing.six, bottom: Spacing.six, flexDirection: 'row', gap: Spacing.two + 4 },
+  thumb: { width: 72, height: 108, borderRadius: Radius.md, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', opacity: 0.75 },
+  thumbOn: { borderColor: Colors.dark.onVideo, opacity: 1 },
   play: { alignSelf: 'flex-start', minWidth: 160, marginTop: Spacing.two, minHeight: Layout.minTouchTarget + 8 },
   dots: { position: 'absolute', bottom: Spacing.three, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: Spacing.two },
   dot: { width: 6, height: 6, borderRadius: Radius.pill, backgroundColor: Colors.dark.borderStrong },

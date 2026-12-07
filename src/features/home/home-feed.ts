@@ -26,8 +26,22 @@ export async function fetchHomeFeed(): Promise<HomeFeed> {
   };
 }
 
+/** Known genres have a set label; a new one is shown as its slug in Title Case ("slice-of-life" → "Slice Of Life"). */
 export function genreLabel(id: GenreId): string {
-  return GENRES.find((genre) => genre.id === id)?.label ?? id;
+  const known = GENRES.find((genre) => genre.id === id)?.label;
+  if (known) return known;
+  return id.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/**
+ * Every genre present in the catalogue: well-known ones first in their set order, then any new
+ * ones A to Z. A genre published in the admin shows up here, in the pills and in the rails, with no code change.
+ */
+export function deriveGenres(catalogue: readonly Series[]): { id: GenreId; label: string }[] {
+  const present = new Set(catalogue.map((series) => series.genre));
+  const known = GENRES.map((genre) => genre.id).filter((id) => present.has(id));
+  const added = [...present].filter((id) => !known.includes(id)).sort((a, b) => a.localeCompare(b));
+  return [...known, ...added].map((id) => ({ id, label: genreLabel(id) }));
 }
 
 export function languageLabel(id: LanguageId): string {
@@ -99,13 +113,15 @@ type GenreRailInput = {
  * - Filter "All": the picked genres, or every genre when none are saved.
  * - Filter = a genre: only that genre's rail, picked or not.
  * - Languages narrow each rail, unless that would leave it empty (then the whole genre shows).
- * A genre with no series at all still gets a rail (with `cards: []`) so the screen can say so.
+ * A picked genre with no series is not drawn: rails come from what the catalogue holds.
  */
 export function selectGenreRails({ catalogue, pickedGenres, languages, filter }: GenreRailInput): HomeRail[] {
   const genreIds =
     filter !== 'all'
       ? [filter]
-      : GENRES.map((genre) => genre.id).filter((id) => pickedGenres.length === 0 || pickedGenres.includes(id));
+      : deriveGenres(catalogue)
+          .map((genre) => genre.id)
+          .filter((id) => pickedGenres.length === 0 || pickedGenres.includes(id));
 
   return genreIds.map((id) => {
     const inGenre = catalogue.filter((series) => series.genre === id);

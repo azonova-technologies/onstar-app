@@ -54,8 +54,8 @@ describe('useGenreSeries', () => {
     client.clear();
   });
 
-  it('stays idle for an unknown genre', async () => {
-    const { result } = await renderHook(() => useGenreSeries('nope', 'popular'), { wrapper });
+  it('stays idle for an empty genre', async () => {
+    const { result } = await renderHook(() => useGenreSeries('', 'popular'), { wrapper });
     expect(result.current.fetchStatus).toBe('idle');
     expect(fetchGenreMock).not.toHaveBeenCalled();
   });

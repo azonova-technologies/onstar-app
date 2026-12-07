@@ -27,7 +27,6 @@ export type PlayerPageProps = {
   source: string | null;
   startAt: number;
   speed: PlaybackSpeed;
-  caption: { text: string; label: string };
   keyboardEnabled: boolean;
   onSpeedChange: (speed: PlaybackSpeed) => void;
   onProgress: (seconds: number, duration: number) => void;
@@ -89,7 +88,6 @@ export function PlayerPage(props: PlayerPageProps) {
           onEnded={props.onEnded}
           onComingSoon={props.onComingSoon}
           onDoubleTap={props.onLike}
-          caption={props.caption}
           cover={props.cover}
           onReplay={props.onReplay}
           playRequest={props.playRequest}

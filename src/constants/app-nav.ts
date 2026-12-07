@@ -17,7 +17,7 @@ export const APP_TABS: readonly AppTab[] = [
 export const TOP_NAV_LINKS: readonly TopNavLink[] = [
   { id: 'home', label: 'Home', href: ROUTES.home },
   { id: 'for-you', label: 'For You', href: ROUTES.forYou },
-  { id: 'browse', label: 'Browse', href: ROUTES.search },
+  { id: 'browse', label: 'Categories', href: ROUTES.search },
   { id: 'my-list', label: 'My List', href: ROUTES.myList },
   { id: 'rewards', label: 'Rewards', href: ROUTES.rewards },
 ];

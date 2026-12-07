@@ -8,6 +8,7 @@ import {
   fetchHomeFeed,
   genreLabel,
   genreMeta,
+  deriveGenres,
   heroMeta,
   languageLabel,
   selectGenreRails,
@@ -149,10 +150,18 @@ describe('selectGenreRails', () => {
   const ids = (rails: ReturnType<typeof selectGenreRails>, index: number) =>
     rails[index].cards.map((card) => card.series.id);
 
-  it('shows every genre, in catalogue order, when nothing is saved', () => {
+  it('shows every genre in the catalogue, in the set order, when nothing is saved', () => {
     const rails = selectGenreRails({ catalogue, pickedGenres: [], languages: [], filter: 'all' });
 
-    expect(titles(rails)).toEqual(GENRES.map((genre) => genre.label));
+    expect(titles(rails)).toEqual(['Romance', 'Family', 'Crime']);
+  });
+
+  it('shows a newly published genre with no code change (Title Case from its slug), after the known ones', () => {
+    const withNew = [...catalogue, series({ id: 'sol', genre: 'slice-of-life' })];
+    const rails = selectGenreRails({ catalogue: withNew, pickedGenres: [], languages: [], filter: 'all' });
+
+    expect(titles(rails)).toEqual(['Romance', 'Family', 'Crime', 'Slice Of Life']);
+    expect(deriveGenres(withNew).map((genre) => genre.id)).toEqual(['romance', 'family', 'crime', 'slice-of-life']);
   });
 
   it('shows one rail per picked genre, in catalogue order (not saved order)', () => {
@@ -186,10 +195,9 @@ describe('selectGenreRails', () => {
     expect(ids(rails, 0)).toEqual(['family-hindi']);
   });
 
-  it('keeps a genre with no series as an empty rail', () => {
+  it('draws no rail for a picked genre the catalogue does not have', () => {
     const rails = selectGenreRails({ catalogue, pickedGenres: ['comedy'], languages: [], filter: 'all' });
 
-    expect(rails).toHaveLength(1);
-    expect(rails[0].cards).toEqual([]);
+    expect(rails).toEqual([]);
   });
 });

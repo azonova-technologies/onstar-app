@@ -14,13 +14,12 @@ import {
 import { FullscreenIcon } from '@/components/icons/FullscreenIcon';
 import { PlayPauseGlyph } from '@/components/icons/PlayPauseGlyph';
 import { PHONE_PLAYER_COPY, PLAYER_LAYOUT } from '@/constants/player';
-import { PLAYER_COLORS, PLAYER_COPY, PLAYER_SEEK_SECONDS, SERIES_COPY, SERIES_LAYOUT, SERIES_TIMING } from '@/constants/series';
+import { PLAYER_COLORS, PLAYER_COPY, PLAYER_SEEK_SECONDS, SERIES_LAYOUT, SERIES_TIMING } from '@/constants/series';
 import { Fonts, Spacing } from '@/constants/theme';
 import { useTapGesture } from '@/features/for-you/use-tap-gesture';
 import { clampSeek, formatTime, fractionAt, nextSpeed } from '@/features/player/player-controls';
 import { usePlayerKeyboard } from '@/features/player/use-player-keyboard';
 import { resumePosition } from '@/features/progress/watch-progress-rules';
-import { useEffectiveQuality } from '@/features/settings/use-effective-quality';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import { videoBaseUrl } from '@/lib/video-source';
 import type { PlaybackSpeed, PlayerKeyAction } from '@/types/series';
@@ -76,8 +75,6 @@ export type SeriesPlayerProps = {
   onSpeedChange?: (speed: PlaybackSpeed) => void;
   /** Double tap on the video (3.2-A: like). With it, a single tap waits 250 ms before pausing. */
   onDoubleTap?: () => void;
-  /** Stage: the "EP 12 / 60 · Next: EP 13 (locked)" line above the scrubber. */
-  caption?: { text: string; label: string };
   /** Stage: drawn over the video, above the bottom bar (the action rail). */
   overlay?: ReactNode;
   /** Stage on iOS / Android: screen-reader actions Next / Previous episode on the video (3.2 §2). */
@@ -194,7 +191,6 @@ function PlayerSurface({
   onPlayingChange,
   onSeeked,
   onDoubleTap,
-  caption,
   overlay,
   episodeActions,
   keyboard,
@@ -212,8 +208,6 @@ function PlayerSurface({
   setSpeed,
   onRetry,
 }: PlayerSurfaceProps) {
-  // The chip shows Settings' quality after Data saver's cap (6.2-D); choosing in the Player is later.
-  const quality = useEffectiveQuality();
   const isBackground = variant === 'background';
   const isStage = variant === 'stage';
   const viewRef = useRef<VideoViewHandle | null>(null);
@@ -424,10 +418,10 @@ function PlayerSurface({
       ) : null}
 
       {isStage && !failed && !wantsPlay && !cover ? (
-        <View testID="player-centre-play" aria-hidden pointerEvents="none" style={styles.centre}>
-          <View style={styles.centreCircle}>
+        <View pointerEvents="box-none" style={styles.centre}>
+          <Pressable testID="player-centre-play" role="button" aria-label={playLabel} onPress={togglePlay} style={styles.centreCircle}>
             <PlayPauseGlyph color={PLAYER_COLORS.stage} size={32} kind="play" />
-          </View>
+          </Pressable>
         </View>
       ) : null}
 
@@ -449,11 +443,6 @@ function PlayerSurface({
               {overlay}
             </View>
           ) : null}
-          {isStage && caption ? (
-            <Text testID="player-caption" aria-label={caption.label} numberOfLines={1} style={styles.caption}>
-              {caption.text}
-            </Text>
-          ) : null}
           <ScrubBar
             time={position.time}
             duration={position.duration}
@@ -461,6 +450,7 @@ function PlayerSurface({
             onStep={seekBy}
             onSeekEnd={() => onSeeked?.()}
           />
+          {isStage ? null : (
           <View style={styles.controlsRow}>
             <ControlButton testID="player-play-pause" label={playLabel} onPress={togglePlay} buttonRef={playButtonRef}>
               <PlayPauseGlyph color={PLAYER_COLORS.text} size={20} kind={wantsPlay ? 'pause' : 'play'} />
@@ -480,19 +470,6 @@ function PlayerSurface({
                   onPress={() => setSpeed(nextSpeed(speed))}>
                   <Text style={styles.controlText}>{PLAYER_COPY.speed(speed)}</Text>
                 </ControlButton>
-                <ControlButton
-                  label={PLAYER_COPY.captionsLabel}
-                  outlined
-                  onPress={() => onComingSoon?.(SERIES_COPY.captionsSoon)}>
-                  <Text style={styles.controlText}>{PLAYER_COPY.captions}</Text>
-                </ControlButton>
-                <ControlButton
-                  testID="player-quality"
-                  label={quality.quality === 'auto' ? PLAYER_COPY.qualityLabel : PLAYER_COPY.qualityValueLabel(quality.label)}
-                  outlined
-                  onPress={() => onComingSoon?.(SERIES_COPY.qualitySoon)}>
-                  <Text style={styles.controlText}>{quality.label}</Text>
-                </ControlButton>
                 {isStage ? null : (
                   <ControlButton
                     testID="player-fullscreen"
@@ -507,6 +484,7 @@ function PlayerSurface({
               </View>
             ) : null}
           </View>
+          )}
         </View>
       )}
     </View>
@@ -636,13 +614,6 @@ const styles = StyleSheet.create({
     right: PLAYER_LAYOUT.railRight,
     bottom: '100%',
     marginBottom: PLAYER_LAYOUT.railBottom,
-  },
-  caption: {
-    color: PLAYER_COLORS.text,
-    fontFamily: Fonts.sans,
-    fontSize: SERIES_LAYOUT.smallFontSize,
-    fontWeight: '600',
-    paddingTop: Spacing.one,
   },
   scrubHit: {
     height: SERIES_LAYOUT.progressHitHeight,

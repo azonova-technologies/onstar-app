@@ -202,8 +202,8 @@ describe('GenreScreen', () => {
     expect(mockRouter.setParams).toHaveBeenLastCalledWith({ sort: undefined });
   });
 
-  it('shows a not-found state with a link to Home for an unknown genre', async () => {
-    await renderGenre({ id: 'nope' });
+  it('shows a not-found state with a link to Home for a missing genre', async () => {
+    await renderGenre({ id: '' });
 
     expect(h1(GENRE_COPY.genreNotFound)).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -260,7 +260,7 @@ describe('GenreScreen', () => {
       await settle('2 series');
 
       const topNav = screen.getByTestId('app-top-nav');
-      expect(within(topNav).getByRole('tab', { name: 'Browse' })).toBeSelected();
+      expect(within(topNav).getByRole('tab', { name: 'Categories' })).toBeSelected();
       expect(h1('Romance')).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
 

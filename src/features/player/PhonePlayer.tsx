@@ -13,7 +13,7 @@ import { useScreenVisible } from '@/features/for-you/use-screen-visible';
 import { useSeriesLike } from '@/features/for-you/use-series-likes';
 import { episodeKeyAction } from '@/features/player/episodes-sheet';
 import { EpisodesSheet } from '@/features/player/EpisodesSheet';
-import { clampEpisode, hasPlayerAt, nextLine, playerShortcutsOn } from '@/features/player/phone-player';
+import { clampEpisode, hasPlayerAt, playerShortcutsOn } from '@/features/player/phone-player';
 import { PlayerPage } from '@/features/player/PlayerPage';
 import { PlayerTopBar } from '@/features/player/PlayerTopBar';
 import { UnlockSheet } from '@/features/player/UnlockSheet';
@@ -69,8 +69,6 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
 
   // Wireframe 3.3. The video pauses while it's open and resumes on close if it was playing (3.3-A).
   const [episodesOpen, setEpisodesOpen] = useState(false);
-  // ⋯ menu: holds the Up next countdown (3.5-F); the video itself keeps 3.2's behaviour.
-  const [menuOpen, setMenuOpen] = useState(false);
   // Watch again (3.5): bumps so the finished episode's player starts over from 0.
   const [replayRequest, setReplayRequest] = useState<{ id: number; fromStart: boolean } | undefined>(undefined);
 
@@ -115,7 +113,7 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
     active,
     autoplayNext,
     screenReader,
-    modalOpen: modalOpen || menuOpen,
+    modalOpen,
     isVisible,
     isFocused,
     regionRef: screenRef,
@@ -198,7 +196,6 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
         source={episodePlayUrl(series.id, episode, episodes[episode - 1]?.streamUid)}
         startAt={startSecondsFor(detail.progress, episode)}
         speed={speed}
-        caption={nextLine(series, episodes, episode)}
         keyboardEnabled={keyboardOn && isActive}
         onSpeedChange={setSpeed}
         onProgress={(seconds, duration) => saver.report(episode, seconds, duration)}
@@ -236,10 +233,6 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
         title={PLAYER_COPY.title(series.title, active)}
         topInset={insets.top}
         onBack={() => nav.backToSeries(series.id)}
-        onGoToSeries={() => nav.openSeries(series.id)}
-        onOpenSettings={nav.openSettings}
-        onComingSoon={toast.show}
-        onMenuOpenChange={setMenuOpen}
       />
       <ComingSoonToast
         toast={toast}

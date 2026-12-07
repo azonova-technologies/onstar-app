@@ -43,9 +43,6 @@ The files below are **not assumed to be licensed** for a public or client build.
 
 | File | Used in |
 |---|---|
-| `assets/videos/mixkit-101627-vertical-720.mp4` | `src/data/mock-for-you.ts` (sample mode) |
-| `assets/videos/mixkit-101411-landscape-720.mp4` | `src/data/mock-for-you.ts` (sample mode) |
-| `101627-video-720.mp4`, `12618444_1080_1920_60fps.mp4` (local folder, not in git) | `src/lib/video-source.ts` (`REFERENCE_VIDEO_FILES`), served by `scripts/serve-videos.mjs` |
-| Mux public test stream `test-streams.mux.dev/x36xhzz` | `src/data/mock-for-you.ts` (HLS test) |
+| `101627-video-720.mp4`, `12618444_1080_1920_60fps.mp4` (local folder, not in git) | `src/lib/video-source.ts` (`REFERENCE_VIDEO_FILES`), used by `src/data/mock-for-you.ts` in sample mode, served by `scripts/serve-videos.mjs` |
 
-Status: the two `assets/videos` files are still tracked and bundled; removing them is scheduled for Phase 2 (decision: untrack, keep history).
+Status (Phase 2): the two `assets/videos` Mixkit files were removed from git and `assets/videos/` is ignored. Sample mode now streams the local clips from the dev video server only. They remain in git history (decision: no history rewrite).

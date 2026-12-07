@@ -19,6 +19,7 @@
     "expo-device": "~57.0.2",
     "expo-font": "~57.0.4",
     "expo-glass-effect": "~57.0.5",
+    "expo-haptics": "~57.0.3",
     "expo-image": "~57.0.5",
     "expo-image-manipulator": "~57.0.23",
     "expo-image-picker": "~57.0.22",
@@ -78,12 +79,14 @@
       "^expo-network$": "<rootDir>/src/test-support/expo-network-mock.ts",
       "^expo-image-picker$": "<rootDir>/src/test-support/expo-image-picker-mock.ts",
       "^expo-image-manipulator$": "<rootDir>/src/test-support/expo-image-manipulator-mock.ts",
-      "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js"
+      "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js",
+      "^react-native-reanimated$": "<rootDir>/src/test-support/reanimated-mock.tsx"
     },
     "testTimeout": 20000,
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "<rootDir>/admin/"
+      "<rootDir>/admin/",
+      "<rootDir>/.claude/"
     ]
   }
 }

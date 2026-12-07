@@ -1,179 +1,210 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { HOME_COPY, HOME_LAYOUT, HOME_RAIL_IDS } from '@/constants/home';
-import { genreHref, resumeHref, ROUTES, seriesHref } from '@/constants/routes';
-import { Fonts, Spacing } from '@/constants/theme';
-import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
-import { BrowseByGenre } from '@/features/home/BrowseByGenre';
-import { GenreFilterPills } from '@/features/home/GenreFilterPills';
-import { HeroCarousel } from '@/features/home/HeroCarousel';
-import { buildFixedRails } from '@/features/home/home-feed';
+import { ContentRail } from '@/components/ui/ContentRail';
+import { ContinueBar } from '@/components/ui/ContinueBar';
+import { ErrorState } from '@/components/ui/StateViews';
+import { GenreChip } from '@/components/ui/Genre';
+import { HeroBanner, type HeroSlide } from '@/components/ui/HeroBanner';
+import { PosterCard, type PosterBadge } from '@/components/ui/PosterCard';
+import { RankCard } from '@/components/ui/RankCard';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { WordmarkFooter } from '@/components/ui/WordmarkFooter';
+import { HOME_COPY, HOME_RAIL_IDS } from '@/constants/home';
+import { collectionHref, resumeHref, ROUTES, seriesHref } from '@/constants/routes';
+import { Colors, Layout, Spacing } from '@/constants/theme';
 import { HomeFooter } from '@/features/home/HomeFooter';
+import { deriveGenres, genreLabel, languageLabel } from '@/features/home/home-feed';
 import { HomeHeader } from '@/features/home/HomeHeader';
-import { SeriesRail } from '@/features/home/SeriesRail';
 import { useGenreRails } from '@/features/home/use-genre-rails';
 import { useHomeFeed } from '@/features/home/use-home-feed';
+import { continueWatchingFraction } from '@/features/progress/watch-progress-rules';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
-import { useTheme } from '@/hooks/use-theme';
+import { useNavChrome } from '@/store/nav-chrome';
 import type { GenreFilter, HomeRail, Series } from '@/types/home';
-import type { GenreId } from '@/types/taste-picker';
 
 const NO_SERIES: readonly Series[] = [];
+const GUTTER_PHONE = Spacing.three;
+const GUTTER_WIDE = Spacing.five;
+const GAP = Spacing.two + 4;
+const MAX_WIDTH = 1600;
 
-/** Wireframe 2.1 Home (phone) and the desktop Home (wireframe pages 6–7). */
+/** Cards visible in a rail: about three on phones so the next peeks in, more on wider screens. */
+function postersPerRow(width: number): number {
+  if (width >= 1440) return 7;
+  if (width >= Layout.breakpoints.desktop) return 6;
+  if (width >= Layout.breakpoints.tablet) return 4;
+  return Layout.phoneRailCards;
+}
+
+/** Home: full-bleed hero under a transparent header, Trending, New releases, genre rails, wordmark. */
 export function HomeScreen() {
-  const theme = useTheme();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { isWide, contentWidth } = useLayoutMetrics();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const feed = useHomeFeed();
   const [filter, setFilter] = useState<GenreFilter>('all');
+  const [scrolledPastHero, setScrolledPastHero] = useState(false);
+  const setNavSolid = useNavChrome((state) => state.setSolid);
   const genreRails = useGenreRails(feed.data?.catalogue ?? NO_SERIES, filter);
 
-  const openSeries = (seriesId: string) => router.push(seriesHref(seriesId));
-  // Continue watching resumes exactly where the viewer stopped (3.2 Q8).
-  const resumeSeries = (seriesId: string) => router.push(resumeHref(seriesId));
-  const openGenre = (id: GenreId) => router.push(genreHref(id));
-  const openSeeAll = (rail: HomeRail) => router.push(rail.seeAllHref);
-  const openSearch = () => router.push(ROUTES.search);
+  const width = Math.min(windowWidth, MAX_WIDTH);
+  const heroHeight = isWide ? Math.round(Math.min(width * 0.46, windowHeight * 0.8)) : Math.round(Math.min(width * 1.45, windowHeight * 0.74));
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const past = event.nativeEvent.contentOffset.y > heroHeight - 96;
+    setScrolledPastHero(past);
+    setNavSolid(past);
+  };
+  // The desktop nav starts transparent each time Home opens, and goes solid again on other tabs (it is solid there anyway).
+  useEffect(() => () => setNavSolid(false), [setNavSolid]);
 
-  const renderBody = () => {
-    // Width is unknown until the web page hydrates; the feed may still be loading.
-    if (contentWidth === null || feed.isPending) {
-      return (
-        <View style={styles.centered}>
-          <ActivityIndicator aria-label={HOME_COPY.loading} color={theme.text} />
-        </View>
-      );
-    }
+  const openSeries = (id: string) => router.push(seriesHref(id));
+  const openRail = (rail: HomeRail) => router.push(rail.seeAllHref);
 
-    if (feed.isError) {
-      return (
-        <View style={[styles.centered, styles.message]}>
-          <Text role="heading" aria-level={2} style={[styles.messageTitle, { color: theme.text }]}>
-            {HOME_COPY.errorTitle}
-          </Text>
-          <Text role="alert" style={[styles.messageBody, { color: theme.textSecondary }]}>
-            {HOME_COPY.errorBody}
-          </Text>
-          <OnboardingButton label={HOME_COPY.retry} variant="secondary" onPress={() => feed.refetch()} />
-        </View>
-      );
-    }
-
-    const gutter = isWide ? HOME_LAYOUT.wideGutter : HOME_LAYOUT.mobileGutter;
-    const cardsPerRail = isWide ? HOME_LAYOUT.wideCardsPerRail : HOME_LAYOUT.mobileCardsPerRail;
-    const innerWidth = contentWidth - gutter * 2;
-    const cardWidth = (innerWidth - HOME_LAYOUT.cardGap * (cardsPerRail - 1)) / cardsPerRail;
-    const fixedRails = buildFixedRails(feed.data);
-    const isEmpty = feed.data.banners.length === 0 && fixedRails.length === 0 && feed.data.catalogue.length === 0;
-    const railProps = { cardWidth, gutter, isWide, onOpenSeries: openSeries, onSeeAll: openSeeAll };
-
+  if (contentWidth === null || feed.isPending) {
     return (
-      <ScrollView contentContainerStyle={[styles.scrollContent, isWide ? null : styles.scrollContentNarrow]}>
-        <View style={[styles.column, { width: contentWidth }]}>
+      <View style={styles.root} aria-busy aria-label={HOME_COPY.loading}>
+        <Skeleton height={heroHeight || 420} radius={0} />
+        <View style={styles.skeletons}>
+          <Skeleton width={160} height={22} />
+          <View style={styles.skeletonRow}>
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} width={110} height={165} radius={12} />
+            ))}
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  if (feed.isError) {
+    return (
+      <View style={styles.root}>
+        <ErrorState title={HOME_COPY.errorTitle} body={HOME_COPY.errorBody} actionLabel={HOME_COPY.retry} onAction={() => feed.refetch()} />
+      </View>
+    );
+  }
+
+  const data = feed.data;
+  const gutter = isWide ? GUTTER_WIDE : GUTTER_PHONE;
+  const perRow = postersPerRow(windowWidth);
+  const posterWidth = Math.round((width - gutter * 2 - GAP * (Math.floor(perRow) - 1)) / perRow);
+  const rankWidth = Math.round(posterWidth * (isWide ? 0.78 : 0.95));
+  const trending = data.trending;
+  const hotIds = new Set(trending.slice(0, 3).map((series) => series.id));
+  const badgeFor = (series: Series, newRelease = false): PosterBadge | undefined => (hotIds.has(series.id) ? 'Hot' : newRelease || series.isNew ? 'New' : undefined);
+
+  const slides: HeroSlide[] = data.banners.map((banner) => ({
+    id: banner.id,
+    title: banner.series.title,
+    tags: [genreLabel(banner.series.genre), languageLabel(banner.series.language), HOME_COPY.episodeCountLong(banner.series.episodeCount)],
+    imageUrl: banner.series.posterUrl,
+    onPlay: () => openSeries(banner.series.id),
+  }));
+
+  const resume = data.continueWatching.find((item) => !data.historyHidden?.[item.series.id]);
+  const genres = deriveGenres(data.catalogue);
+  const isEmpty = slides.length === 0 && trending.length === 0 && data.newReleases.length === 0 && data.catalogue.length === 0;
+  const topPad = isWide ? 0 : insets.top;
+
+  return (
+    <View style={styles.root}>
+      {isWide ? null : <HomeHeader topInset={insets.top} solid={scrolledPastHero} onSearch={() => router.push(ROUTES.search)} />}
+      <ScrollView onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={[styles.scroll, { paddingBottom: resume ? 112 : Spacing.five }]}>
+        <View style={[styles.column, { width }]}>
           {isWide ? (
-            // The top bar is shared by every tab, so Home names itself for screen readers here.
             <Text role="heading" aria-level={1} style={styles.visuallyHidden}>
               {HOME_COPY.brand}
             </Text>
           ) : null}
+          {isEmpty ? <ErrorState title={HOME_COPY.emptyFeed} /> : null}
 
-          {isEmpty ? (
-            <Text style={[styles.messageBody, styles.message, { color: theme.textSecondary }]}>
-              {HOME_COPY.emptyFeed}
-            </Text>
+          {slides.length > 0 ? <HeroBanner slides={slides} width={width} height={heroHeight} wide={isWide && windowWidth >= Layout.breakpoints.desktop} topInset={topPad} /> : <View style={{ height: topPad + 56 }} />}
+
+          {trending.length > 0 ? (
+            <ContentRail
+              title={HOME_COPY.trending}
+              items={trending}
+              keyOf={(s) => s.id}
+              onViewAll={() => router.push(collectionHref(HOME_RAIL_IDS.trending))}
+              gutter={gutter}
+              arrows={isWide}
+              renderItem={(series, index) => (
+                <RankCard rank={index + 1} id={series.id} title={series.title} imageUrl={series.posterUrl} width={rankWidth} onPress={() => openSeries(series.id)} />
+              )}
+            />
           ) : null}
 
-          {feed.data.banners.length > 0 ? (
-            <View style={{ paddingHorizontal: gutter }}>
-              <HeroCarousel
-                banners={feed.data.banners}
-                width={innerWidth}
-                isWide={isWide}
-                onOpenSeries={openSeries}
-              />
+          {data.newReleases.length > 0 ? (
+            <ContentRail
+              title={HOME_COPY.newReleases}
+              items={data.newReleases}
+              keyOf={(s) => s.id}
+              onViewAll={() => router.push(collectionHref(HOME_RAIL_IDS.newReleases))}
+              gutter={gutter}
+              arrows={isWide}
+              renderItem={(series) => <PosterCard id={series.id} title={series.title} imageUrl={series.posterUrl} badge={badgeFor(series, true)} width={posterWidth} onPress={() => openSeries(series.id)} />}
+            />
+          ) : null}
+
+          {genres.length > 0 ? (
+            <View role="radiogroup" aria-label={HOME_COPY.genreFilterLabel}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}>
+                <GenreChip label={HOME_COPY.allGenres} selected={filter === 'all'} onPress={() => setFilter('all')} />
+                {genres.map((genre) => (
+                  <GenreChip key={genre.id} label={genre.label} selected={filter === genre.id} onPress={() => setFilter(genre.id)} />
+                ))}
+              </ScrollView>
             </View>
           ) : null}
 
-          {feed.data.catalogue.length > 0 ? (
-            <GenreFilterPills selected={filter} onSelect={setFilter} gutter={gutter} />
-          ) : null}
+          {genreRails.rails
+            .filter((rail) => rail.cards.length > 0)
+            .map((rail) => (
+              <ContentRail
+                key={rail.id}
+                title={rail.title}
+                items={rail.cards}
+                keyOf={(card) => card.series.id}
+                onViewAll={() => openRail(rail)}
+                gutter={gutter}
+                arrows={isWide}
+                renderItem={(card) => <PosterCard id={card.series.id} title={card.series.title} imageUrl={card.series.posterUrl} badge={badgeFor(card.series)} width={posterWidth} onPress={() => openSeries(card.series.id)} />}
+              />
+            ))}
 
-          {fixedRails.map((rail) => (
-            <SeriesRail
-              key={rail.id}
-              rail={rail}
-              {...railProps}
-              onOpenSeries={rail.id === HOME_RAIL_IDS.continueWatching ? resumeSeries : openSeries}
-            />
-          ))}
-
-          {genreRails.isLoading && filter === 'all' ? (
-            <ActivityIndicator aria-label={HOME_COPY.loading} color={theme.text} />
-          ) : (
-            genreRails.rails.map((rail) => <SeriesRail key={rail.id} rail={rail} {...railProps} />)
-          )}
-
-          <BrowseByGenre gutter={gutter} onOpenGenre={openGenre} />
+          <WordmarkFooter width={width} />
         </View>
-
         {isWide ? <HomeFooter year={new Date().getFullYear()} /> : null}
       </ScrollView>
-    );
-  };
 
-  return (
-    // On wide screens the top bar (tab layout) already sits under the status bar / notch.
-    <SafeAreaView edges={isWide ? [] : ['top']} style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      {isWide || contentWidth === null ? null : <HomeHeader onSearch={openSearch} />}
-      {renderBody()}
-    </SafeAreaView>
+      {resume ? (
+        <View pointerEvents="box-none" style={styles.dock}>
+          <View style={styles.dockInner}>
+            <ContinueBar
+              seriesTitle={resume.series.title}
+              episode={resume.lastWatched.number}
+              progress={continueWatchingFraction(resume) ?? 0}
+              onPress={() => router.push(resumeHref(resume.series.id))}
+            />
+          </View>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  centered: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scrollContent: {
-    alignItems: 'center',
-    gap: HOME_LAYOUT.sectionGap,
-  },
-  scrollContentNarrow: {
-    paddingBottom: Spacing.five,
-  },
-  column: {
-    paddingTop: Spacing.two,
-    gap: HOME_LAYOUT.sectionGap,
-  },
-  message: {
-    gap: Spacing.three,
-    padding: Spacing.four,
-    textAlign: 'center',
-  },
-  messageTitle: {
-    fontFamily: Fonts.sans,
-    fontSize: HOME_LAYOUT.railTitleFontSize,
-    fontWeight: '800',
-  },
-  messageBody: {
-    fontFamily: Fonts.sans,
-    fontSize: HOME_LAYOUT.bodyFontSize,
-    textAlign: 'center',
-  },
-  // Screen-reader-only text: 1 px, clipped, no layout impact.
-  visuallyHidden: {
-    position: 'absolute',
-    width: 1,
-    height: 1,
-    overflow: 'hidden',
-  },
+  root: { flex: 1, backgroundColor: Colors.dark.background },
+  scroll: { alignItems: 'center' },
+  column: { gap: Spacing.four },
+  chips: { gap: Spacing.two },
+  skeletons: { padding: Spacing.three, gap: Spacing.three },
+  skeletonRow: { flexDirection: 'row', gap: Spacing.two + 4 },
+  dock: { position: 'absolute', left: 0, right: 0, bottom: Spacing.two, alignItems: 'center', paddingHorizontal: Spacing.two },
+  dockInner: { width: '100%', maxWidth: 720 },
+  visuallyHidden: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
 });
