@@ -119,8 +119,8 @@ describe('SearchScreen', () => {
       for (const name of ['Romance', 'Revenge', 'Family', 'Thriller', 'Fantasy', 'Comedy', 'Crime', 'Historical']) {
         expect(genres.getByRole('link', { name })).toBeTruthy();
       }
-      // Drawn in capitals, but hidden from screen readers (the tile's name is read instead).
-      expect(screen.getByText('ROMANCE', { includeHiddenElements: true })).toBeTruthy();
+      // Gradient tiles with the genre name drawn on them (R25).
+      expect(within(screen.getByTestId('browse-genres')).getByText('Romance')).toBeTruthy();
     });
 
     it('hides Recent until something was searched', async () => {

@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackButton } from '@/components/BackButton';
 import { GENRES, LANGUAGES, TASTE_PICKER_COPY, TASTE_PICKER_LAYOUT } from '@/constants/taste-picker';
 import { Fonts, Spacing } from '@/constants/theme';
+import { GenreIcon } from '@/components/ui/genre-icons';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { TasteChipGroup } from '@/features/taste-picker/TasteChipGroup';
 import { useTastePicker } from '@/features/taste-picker/use-taste-picker';
@@ -84,6 +85,7 @@ function TastePicker({ mode, section, initial }: TastePickerProps) {
               selected={picker.selectedGenres}
               onToggle={picker.toggleGenre}
               disabled={picker.isLocked}
+              renderIcon={(id, color) => <GenreIcon id={id} size={18} color={color} />}
             />
           )}
 

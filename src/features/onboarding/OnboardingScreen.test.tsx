@@ -67,6 +67,38 @@ describe('OnboardingScreen', () => {
     expect(screen.queryByTestId(`onboarding-poster-${firstSlide.id}`, { includeHiddenElements: true })).toBeNull();
   });
 
+  it('auto-advances every 5 s (R2), stays put while a finger is down, and never moves with reduced motion', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderScreen();
+      const selected = (n: number) => expect(screen.getByRole('tab', { name: ONBOARDING_COPY.goToSlideLabel(n, 3) })).toBeSelected();
+
+      await act(async () => void jest.advanceTimersByTime(5000));
+      selected(2);
+
+      await fireEvent(screen.getByTestId('onboarding-slides'), 'touchStart');
+      await act(async () => void jest.advanceTimersByTime(12000));
+      selected(2);
+      await fireEvent(screen.getByTestId('onboarding-slides'), 'touchEnd');
+      await act(async () => void jest.advanceTimersByTime(5000));
+      selected(3);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('does not auto-advance when reduced motion is on', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+      await renderScreen();
+      await act(async () => void jest.advanceTimersByTime(20000));
+      expect(screen.getByRole('tab', { name: ONBOARDING_COPY.goToSlideLabel(1, 3) })).toBeSelected();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('exposes Skip and both CTAs as buttons', async () => {
     await renderScreen();
 

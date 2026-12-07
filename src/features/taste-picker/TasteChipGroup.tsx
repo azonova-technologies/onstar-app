@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { TASTE_PICKER_LAYOUT } from '@/constants/taste-picker';
@@ -11,6 +12,8 @@ type TasteChipGroupProps<Id extends string> = {
   selected: readonly Id[];
   onToggle: (id: Id) => void;
   disabled: boolean;
+  /** Draws an icon in the chip, given the option id and the colour to use. */
+  renderIcon?: (id: Id, color: string) => ReactNode;
 };
 
 /** Wrapping row of chips; reading and Tab order follow the wireframe order. */
@@ -20,6 +23,7 @@ export function TasteChipGroup<Id extends string>({
   selected,
   onToggle,
   disabled,
+  renderIcon,
 }: TasteChipGroupProps<Id>) {
   return (
     <View role="group" aria-label={label} style={styles.row}>
@@ -30,6 +34,8 @@ export function TasteChipGroup<Id extends string>({
           selected={selected.includes(option.id)}
           onToggle={() => onToggle(option.id)}
           disabled={disabled}
+          gradientKey={option.id}
+          renderIcon={renderIcon ? (color) => renderIcon(option.id, color) : undefined}
         />
       ))}
     </View>

@@ -97,14 +97,14 @@ export const Gradients = {
   ],
   /** Genre tiles and taste-picker choices, assigned by a stable hash of the genre id. */
   genre: [
-    { colors: ['#7C5CFF', '#2A1B7A'] },
-    { colors: ['#E0559C', '#6E1D4A'] },
-    { colors: ['#2FA6C9', '#124A5E'] },
-    { colors: ['#F5B83D', '#7A4B0C'] },
-    { colors: ['#3DC48F', '#12513B'] },
-    { colors: ['#8F6BFF', '#3B1E8C'] },
-    { colors: ['#F08A5D', '#7A2F12'] },
-    { colors: ['#5B8DEF', '#1D3E86'] },
+    { colors: ['#6A47F0', '#2A1B7A'] },
+    { colors: ['#C23A82', '#6E1D4A'] },
+    { colors: ['#1B7F9E', '#124A5E'] },
+    { colors: ['#A8660B', '#5A3507'] },
+    { colors: ['#177A53', '#12513B'] },
+    { colors: ['#7A55F0', '#3B1E8C'] },
+    { colors: ['#B84F1F', '#7A2F12'] },
+    { colors: ['#3F6FD8', '#1D3E86'] },
   ],
 } as const satisfies Record<string, Gradient | readonly Gradient[]>;
 

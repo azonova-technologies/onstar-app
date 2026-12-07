@@ -2,6 +2,8 @@ export const ROUTES = {
   splash: '/',
   onboarding: '/onboarding',
   signIn: '/sign-in',
+  signInPhone: '/sign-in-phone',
+  signInOtp: '/sign-in-otp',
   authCallback: '/auth/callback',
   tastePicker: '/taste-picker',
   terms: '/terms',
