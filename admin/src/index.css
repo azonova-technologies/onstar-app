@@ -1,14 +1,63 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+/*
+ * OnStar Admin is dark only, with the same tokens as the app (see ../DESIGN.md). The Tailwind
+ * neutral scale is inverted on purpose: light fills become dark layers and dark text becomes light,
+ * so existing classes (bg-neutral-100, text-neutral-600) read correctly on the dark page.
+ */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-page: #0a0a10;
+  --color-surface: #13131c;
+  --color-ink: #f5f5fa;
+  --color-line: #3d3d52;
+  --color-accent: #1f6fea;
+  --color-accent-hover: #1a5fd0;
+  --color-accent-text: #6cb0ff;
+
+  --color-neutral-50: #13131c;
+  --color-neutral-100: #1d1d29;
+  --color-neutral-200: #262634;
+  --color-neutral-300: #3d3d52;
+  --color-neutral-400: #6b6b85;
+  --color-neutral-500: #9494ab;
+  --color-neutral-600: #a9a9bc;
+  --color-neutral-700: #c4c4d4;
+  --color-neutral-800: #e0e0ea;
+
+  --color-red-50: #2a1417;
+  --color-red-100: #3a1a1e;
+  --color-red-600: #d83a40;
+  --color-red-700: #c62a2f;
+  --color-red-800: #ff9aa5;
+  --color-amber-50: #2a2010;
+  --color-amber-100: #3a2c12;
+  --color-amber-600: #b9791a;
+  --color-amber-700: #f5b83d;
+  --color-amber-800: #ffd27a;
+  --color-green-100: #12301f;
+  --color-green-800: #6ee7b7;
+}
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 body {
   margin: 0;
-  background: #fff;
-  color: #000;
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
 }
 
 button,
@@ -21,6 +70,6 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 3px solid #000;
+  outline: 3px solid var(--color-accent-text);
   outline-offset: 2px;
 }

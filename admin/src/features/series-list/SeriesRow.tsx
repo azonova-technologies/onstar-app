@@ -14,8 +14,8 @@ import type { OverviewRow } from './series-rules';
 const STATUS_LABEL: Record<SeriesStatus, string> = { live: 'Live', draft: 'Draft', unpublished: 'Unpublished' };
 
 const STATUS_STYLE: Record<SeriesStatus, string> = {
-  live: 'bg-black text-white border-black',
-  draft: 'bg-white text-black border-black border-dashed',
+  live: 'bg-accent text-white border-line',
+  draft: 'bg-surface text-ink border-line border-dashed',
   unpublished: 'bg-neutral-200 text-neutral-700 border-neutral-400',
 };
 
@@ -41,7 +41,7 @@ export function SeriesRow({ row, now }: { row: OverviewRow; now: Date }) {
         {warnings.map((warning) => (
           <p
             key={warning.text}
-            className={`text-xs font-semibold ${warning.tone === 'red' ? 'text-red-700' : 'text-amber-700'}`}
+            className={`text-xs font-semibold ${warning.tone === 'red' ? 'text-red-800' : 'text-amber-700'}`}
           >
             {warning.text}
           </p>
@@ -59,7 +59,7 @@ export function SeriesRow({ row, now }: { row: OverviewRow; now: Date }) {
         <Link
           to={`/series/${row.id}`}
           aria-label={`Open ${row.title}`}
-          className="inline-block rounded-lg border-2 border-black px-3 py-1 text-sm font-semibold hover:bg-neutral-100"
+          className="inline-block rounded-lg border-2 border-line px-3 py-1 text-sm font-semibold hover:bg-neutral-100"
         >
           Open
         </Link>

@@ -14,7 +14,7 @@ const FILTERS: readonly { id: SeriesFilter; label: string }[] = [
 
 function NewSeriesButton() {
   return (
-    <Link to="/series/new" className="inline-block rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800">
+    <Link to="/series/new" className="inline-block rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover">
       + New series
     </Link>
   );
@@ -38,7 +38,7 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
       <button
         type="button"
         onClick={onRetry}
-        className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800"
+        className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
       >
         Try again
       </button>
@@ -79,7 +79,7 @@ export function SeriesListPage() {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search by title or tag…"
           aria-label="Search by title or tag"
-          className="w-96 rounded-lg border-2 border-black px-3 py-2 text-sm placeholder:text-neutral-500"
+          className="w-96 rounded-lg border-2 border-line px-3 py-2 text-sm placeholder:text-neutral-500"
         />
         <div role="group" aria-label="Filter series" className="flex gap-2">
           {FILTERS.map((item) => (
@@ -88,8 +88,8 @@ export function SeriesListPage() {
               type="button"
               aria-pressed={filter === item.id}
               onClick={() => setFilter(item.id)}
-              className={`rounded-full border-2 border-black px-4 py-1 text-sm font-semibold ${
-                filter === item.id ? 'bg-black text-white' : 'bg-white text-black hover:bg-neutral-100'
+              className={`rounded-full border-2 border-line px-4 py-1 text-sm font-semibold ${
+                filter === item.id ? 'bg-accent text-white' : 'bg-surface text-ink hover:bg-neutral-100'
               }`}
             >
               {item.label}
@@ -98,8 +98,8 @@ export function SeriesListPage() {
         </div>
       </div>
 
-      <section aria-label="Series list" className="rounded-xl border-2 border-black">
-        <div className={`${GRID} border-b-2 border-black px-4 py-3 text-xs font-semibold tracking-widest text-neutral-600`}>
+      <section aria-label="Series list" className="rounded-xl border-2 border-line">
+        <div className={`${GRID} border-b-2 border-line px-4 py-3 text-xs font-semibold tracking-widest text-neutral-600`}>
           <span>SERIES</span>
           <span>STATUS</span>
           <span>EPISODES</span>

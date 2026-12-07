@@ -25,7 +25,7 @@ type Props = {
   onCancel: () => void;
 };
 
-const FIELD = 'mt-1 w-full rounded-lg border-2 border-black px-3 py-1.5';
+const FIELD = 'mt-1 w-full rounded-lg border-2 border-line px-3 py-1.5';
 
 function options(list: readonly string[], current: string): string[] {
   return current !== '' && !list.includes(current) ? [...list, current] : [...list];
@@ -89,7 +89,7 @@ export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onS
           <div>
             <p className="mb-1 text-sm font-bold">Poster</p>
             {posterSrc ? (
-              <img src={posterSrc} alt="Series poster" className="mb-2 aspect-[9/16] w-full rounded-lg border-2 border-black object-cover" />
+              <img src={posterSrc} alt="Series poster" className="mb-2 aspect-[9/16] w-full rounded-lg border-2 border-line object-cover" />
             ) : null}
             <DropZone
               title="Drop 9:16 poster"
@@ -118,7 +118,7 @@ export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onS
                 aria-label="Fewer free episodes"
                 disabled={current.free_episode_count <= 0}
                 onClick={() => set('free_episode_count', Math.max(0, current.free_episode_count - 1))}
-                className="h-8 w-8 rounded-lg border-2 border-black font-bold enabled:hover:bg-neutral-100 disabled:opacity-30"
+                className="h-8 w-8 rounded-lg border-2 border-line font-bold enabled:hover:bg-neutral-100 disabled:opacity-30"
               >
                 −
               </button>
@@ -129,7 +129,7 @@ export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onS
                 type="button"
                 aria-label="More free episodes"
                 onClick={() => set('free_episode_count', current.free_episode_count + 1)}
-                className="h-8 w-8 rounded-lg border-2 border-black font-bold hover:bg-neutral-100"
+                className="h-8 w-8 rounded-lg border-2 border-line font-bold hover:bg-neutral-100"
               >
                 +
               </button>
@@ -234,7 +234,7 @@ export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onS
         </div>
       </div>
 
-      <div className="mt-6 flex items-center justify-between border-t-2 border-black pt-4">
+      <div className="mt-6 flex items-center justify-between border-t-2 border-line pt-4">
         <p className="flex items-center gap-2 text-sm font-semibold" role="status">
           {dirty ? (
             <>
@@ -247,13 +247,13 @@ export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onS
           {saveError ? <span className="ml-3 text-red-800">{saveError}</span> : null}
         </p>
         <div className="flex gap-2">
-          <button type="button" onClick={onCancel} className="rounded-lg border-2 border-black px-4 py-2 text-sm font-semibold hover:bg-neutral-100">
+          <button type="button" onClick={onCancel} className="rounded-lg border-2 border-line px-4 py-2 text-sm font-semibold hover:bg-neutral-100">
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving || posterBusy || hasErrors(errors) || !dirty}
-            className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white enabled:hover:bg-neutral-800 disabled:opacity-40"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white enabled:hover:bg-accent-hover disabled:opacity-40"
           >
             {saving ? 'Saving…' : 'Save changes'}
           </button>

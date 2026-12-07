@@ -26,9 +26,9 @@ export function LoginPage() {
   const isProblem = notice !== null && notice.kind !== 'signed_out';
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-white px-4 text-black">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-surface px-4 text-ink">
       <div className="flex items-center gap-2">
-        <span className="text-2xl text-black">★</span>
+        <img src="/logo.png" alt="" width={56} height={56} className="rounded-xl" />
         <span className="text-xl font-extrabold">OnStar Admin</span>
       </div>
       <div className="flex flex-col items-center gap-1 text-center">
@@ -39,14 +39,14 @@ export function LoginPage() {
         <p
           role={isProblem ? 'alert' : 'status'}
           className={`max-w-sm rounded-lg border-2 p-3 text-center text-sm ${
-            isProblem ? 'border-red-700 text-red-800' : 'border-black bg-neutral-50 text-neutral-800'
+            isProblem ? 'border-red-700 text-red-800' : 'border-line bg-neutral-50 text-neutral-800'
           }`}
         >
           {noticeText(notice)}
         </p>
       ) : null}
       {!isSupabaseConfigured ? (
-        <p role="alert" className="max-w-sm rounded-lg border-2 border-red-700 p-3 text-center text-sm text-red-700">
+        <p role="alert" className="max-w-sm rounded-lg border-2 border-red-700 p-3 text-center text-sm text-red-800">
           Missing Supabase settings. Copy <code>.env.example</code> to <code>.env.local</code> and fill it in.
         </p>
       ) : null}
@@ -54,12 +54,12 @@ export function LoginPage() {
         type="button"
         disabled={busy || !isSupabaseConfigured || !ready}
         onClick={() => void onClick()}
-        className="rounded-lg bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
+        className="rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
       >
         {busy ? 'Redirecting…' : 'Continue with Google'}
       </button>
       {error ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-red-800">
           {error}
         </p>
       ) : null}

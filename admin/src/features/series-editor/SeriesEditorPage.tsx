@@ -46,8 +46,8 @@ import { uploadEpisodeVideo, useUploadProgress, validateVideo } from './upload-f
 import { episodesKey, SERIES_OVERVIEW_KEY, seriesKey, useEpisodes, useSeries } from './use-series-editor';
 
 const STATUS_STYLE: Record<SeriesStatus, string> = {
-  live: 'bg-black text-white border-black',
-  draft: 'bg-white text-black border-black border-dashed',
+  live: 'bg-accent text-white border-line',
+  draft: 'bg-surface text-ink border-line border-dashed',
   unpublished: 'bg-neutral-200 text-neutral-700 border-neutral-400',
 };
 const STATUS_LABEL: Record<SeriesStatus, string> = { live: 'Live', draft: 'Draft', unpublished: 'Unpublished' };
@@ -197,7 +197,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
       <div className="flex max-w-md flex-col items-start gap-3 pt-16" role="alert">
         <h1 className="text-2xl font-extrabold">Couldn’t load this series</h1>
         <p className="text-neutral-700">Check your connection. Unsaved edits are kept.</p>
-        <button type="button" onClick={() => void series.refetch()} className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800">
+        <button type="button" onClick={() => void series.refetch()} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover">
           Try again
         </button>
       </div>
@@ -208,7 +208,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
     return (
       <div className="flex max-w-md flex-col items-start gap-3 pt-16">
         <h1 className="text-2xl font-extrabold">Series not found</h1>
-        <Link to="/" className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800">
+        <Link to="/" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover">
           ← Back to Series
         </Link>
       </div>
@@ -260,7 +260,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
             <button
               type="button"
               onClick={() => setView(view === 'details' ? 'episodes' : 'details')}
-              className="rounded-lg border-2 border-black px-3 py-1.5 text-sm font-semibold hover:bg-neutral-100"
+              className="rounded-lg border-2 border-line px-3 py-1.5 text-sm font-semibold hover:bg-neutral-100"
             >
               {view === 'details' ? 'Back to episodes' : 'Edit series details'}
             </button>
@@ -269,7 +269,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
                 href={`${APP_URL.replace(/\/+$/, '')}/series/${row.id}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-lg border-2 border-black px-3 py-1.5 text-sm font-semibold hover:bg-neutral-100"
+                className="rounded-lg border-2 border-line px-3 py-1.5 text-sm font-semibold hover:bg-neutral-100"
               >
                 Preview in app
               </a>
@@ -293,7 +293,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
       {notice ? (
         <p
           role={notice.tone === 'error' ? 'alert' : 'status'}
-          className={`mt-3 rounded-lg border-2 px-3 py-2 text-sm font-semibold ${notice.tone === 'error' ? 'border-red-700 bg-red-50 text-red-800' : 'border-black bg-neutral-50'}`}
+          className={`mt-3 rounded-lg border-2 px-3 py-2 text-sm font-semibold ${notice.tone === 'error' ? 'border-red-700 bg-red-50 text-red-800' : 'border-line bg-neutral-50'}`}
         >
           {notice.text}
         </p>
@@ -336,10 +336,10 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
       <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div>
           {episodesQuery.isError ? (
-            <div role="alert" className="flex flex-col items-center gap-2 rounded-lg border-2 border-black px-6 py-10 text-center">
+            <div role="alert" className="flex flex-col items-center gap-2 rounded-lg border-2 border-line px-6 py-10 text-center">
               <h2 className="text-lg font-extrabold">Couldn’t load episodes</h2>
               <p className="text-sm text-neutral-600">Check your connection. Unsaved edits are kept.</p>
-              <button type="button" onClick={() => void episodesQuery.refetch()} className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800">
+              <button type="button" onClick={() => void episodesQuery.refetch()} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover">
                 Try again
               </button>
             </div>
@@ -451,7 +451,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border-2 border-black px-4 py-3">
+    <div className="rounded-lg border-2 border-line px-4 py-3">
       <p className="text-xs font-bold tracking-wider text-neutral-500">{label.toUpperCase()}</p>
       <p className="mt-1 text-lg font-extrabold">{value}</p>
     </div>

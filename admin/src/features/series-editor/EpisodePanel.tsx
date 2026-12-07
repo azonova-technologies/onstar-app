@@ -30,13 +30,13 @@ export function EpisodePanel({ episode, freeEpisodeCount, progress, busy, now, o
   const canPublish = canPublishEpisode(episode, now) && !titleMissing;
 
   return (
-    <section aria-label={`Edit EP ${episode.position}`} className="rounded-lg border-2 border-black p-4">
+    <section aria-label={`Edit EP ${episode.position}`} className="rounded-lg border-2 border-line p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-lg font-extrabold">Edit EP {episode.position}</h2>
         <div className="flex items-center gap-2">
           <span
             className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-              episode.is_published ? 'border-black bg-black text-white' : 'border-dashed border-black'
+              episode.is_published ? 'border-line bg-accent text-white' : 'border-dashed border-line'
             }`}
           >
             {episode.is_published ? 'Live' : 'Draft'}
@@ -55,7 +55,7 @@ export function EpisodePanel({ episode, freeEpisodeCount, progress, busy, now, o
         value={title}
         onChange={(event) => setTitle(event.target.value)}
         aria-invalid={titleMissing}
-        className="mb-3 mt-1 w-full rounded-lg border-2 border-black px-3 py-1.5"
+        className="mb-3 mt-1 w-full rounded-lg border-2 border-line px-3 py-1.5"
       />
 
       <label className="block text-sm font-bold" htmlFor="ep-cliff">
@@ -65,7 +65,7 @@ export function EpisodePanel({ episode, freeEpisodeCount, progress, busy, now, o
         id="ep-cliff"
         value={cliffhanger}
         onChange={(event) => setCliffhanger(event.target.value)}
-        className="mt-1 w-full rounded-lg border-2 border-black px-3 py-1.5"
+        className="mt-1 w-full rounded-lg border-2 border-line px-3 py-1.5"
       />
       <p className="mb-3 mt-1 text-xs text-neutral-600">One line shown on the Up next card.</p>
 
@@ -93,7 +93,7 @@ export function EpisodePanel({ episode, freeEpisodeCount, progress, busy, now, o
             type="button"
             onClick={onPickVideo}
             disabled={status === 'uploading' && progress !== null}
-            className="rounded-lg border-2 border-black px-3 py-1 text-xs font-semibold enabled:hover:bg-neutral-100 disabled:opacity-40"
+            className="rounded-lg border-2 border-line px-3 py-1 text-xs font-semibold enabled:hover:bg-neutral-100 disabled:opacity-40"
           >
             {status === 'failed' ? 'Retry upload' : 'Replace video'}
           </button>
@@ -113,7 +113,7 @@ export function EpisodePanel({ episode, freeEpisodeCount, progress, busy, now, o
             type="button"
             disabled={busy || titleMissing}
             onClick={() => onSave({ title, cliffhanger }, false)}
-            className="flex-1 rounded-lg bg-black px-3 py-2 text-sm font-semibold text-white enabled:hover:bg-neutral-800 disabled:opacity-40"
+            className="flex-1 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white enabled:hover:bg-accent-hover disabled:opacity-40"
           >
             Save changes
           </button>
@@ -123,7 +123,7 @@ export function EpisodePanel({ episode, freeEpisodeCount, progress, busy, now, o
               type="button"
               disabled={busy || titleMissing}
               onClick={() => onSave({ title, cliffhanger }, false)}
-              className="flex-1 rounded-lg border-2 border-black px-3 py-2 text-sm font-semibold enabled:hover:bg-neutral-100 disabled:opacity-40"
+              className="flex-1 rounded-lg border-2 border-line px-3 py-2 text-sm font-semibold enabled:hover:bg-neutral-100 disabled:opacity-40"
             >
               Save draft
             </button>
@@ -132,7 +132,7 @@ export function EpisodePanel({ episode, freeEpisodeCount, progress, busy, now, o
               disabled={busy || !canPublish}
               title={canPublish ? undefined : titleMissing ? 'Enter a title first' : 'Available when the video is ready'}
               onClick={() => onSave({ title, cliffhanger }, true)}
-              className="flex-1 rounded-lg bg-black px-3 py-2 text-sm font-semibold text-white enabled:hover:bg-neutral-800 disabled:opacity-40"
+              className="flex-1 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white enabled:hover:bg-accent-hover disabled:opacity-40"
             >
               Publish episode
             </button>
