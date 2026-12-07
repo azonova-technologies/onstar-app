@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { ONBOARDING_LAYOUT } from '@/constants/onboarding';
-import { Fonts, Spacing } from '@/constants/theme';
+import { GradientBox, pickGradient } from '@/components/ui/gradient';
+import { Colors, Fonts, Gradients, Spacing } from '@/constants/theme';
 import { Scrim } from '@/features/for-you/Scrim';
 import { useTheme } from '@/hooks/use-theme';
 import type { OnboardingSlideContent } from '@/types/onboarding';
@@ -52,7 +53,8 @@ export function OnboardingSlide({ slide, width, height, isActive, posterUrl = nu
         testID={`onboarding-art-${slide.id}`}
         aria-hidden
         onLayout={onArtLayout}
-        style={[styles.art, { backgroundColor: theme.backgroundElement }]}>
+        style={[styles.art, { backgroundColor: Colors.dark.backgroundElement }]}>
+        <GradientBox gradient={pickGradient(Gradients.poster, slide.id)} direction="diagonal" style={StyleSheet.absoluteFill} />
         {posterUrl ? (
           <Image
             testID={`onboarding-poster-${slide.id}`}

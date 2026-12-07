@@ -1,0 +1,60 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import { PHONE_COPY } from '@/constants/sign-in';
+import { OtpScreen } from '@/features/sign-in/OtpScreen';
+import { OtpError, RESEND_SECONDS } from '@/features/sign-in/phone-auth';
+
+const mockReplace = jest.fn();
+const mockVerify = jest.fn();
+const mockRequest = jest.fn();
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: mockReplace, back: jest.fn(), canGoBack: () => true, push: jest.fn() }),
+  useLocalSearchParams: () => ({ phone: '+919876543210' }),
+}));
+jest.mock('@/features/sign-in/phone-auth', () => ({
+  ...jest.requireActual('@/features/sign-in/phone-auth'),
+  verifyOtp: (...args: unknown[]) => mockVerify(...args),
+  requestOtp: (...args: unknown[]) => mockRequest(...args),
+}));
+jest.mock('@/lib/supabase', () => ({ supabase: { auth: {} } }));
+jest.mock('@/features/sign-in/auth-actions', () => ({ continueAsGuest: jest.fn() }));
+
+describe('OtpScreen (R3)', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('shows the number, verifies a full code and continues to the taste picker', async () => {
+    mockVerify.mockResolvedValue(undefined);
+    await render(<OtpScreen />);
+    expect(screen.getByText(PHONE_COPY.otpBody('+91 98765 43210'))).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText(PHONE_COPY.otpLabel), '123456');
+    expect(mockVerify).toHaveBeenCalledWith('+919876543210', '123456');
+    await act(async () => {});
+    expect(mockReplace).toHaveBeenCalled();
+  });
+
+  it('shows the invalid-code error and stays', async () => {
+    mockVerify.mockRejectedValue(new OtpError('invalid'));
+    await render(<OtpScreen />);
+    await fireEvent.changeText(screen.getByLabelText(PHONE_COPY.otpLabel), '000000');
+    await act(async () => {});
+    expect(screen.getByText(PHONE_COPY.invalidCode)).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('counts down before Resend works, then requests a new code', async () => {
+    jest.useFakeTimers();
+    try {
+      mockRequest.mockResolvedValue(undefined);
+      await render(<OtpScreen />);
+      expect(screen.getByRole('button', { name: PHONE_COPY.resendIn(RESEND_SECONDS) })).toBeDisabled();
+      for (let i = 0; i < RESEND_SECONDS; i += 1) await act(async () => void jest.advanceTimersByTime(1000));
+      await fireEvent.press(screen.getByRole('button', { name: PHONE_COPY.resend }));
+      expect(mockRequest).toHaveBeenCalledWith('+919876543210');
+      await act(async () => {});
+      expect(screen.getByText(PHONE_COPY.resent)).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});

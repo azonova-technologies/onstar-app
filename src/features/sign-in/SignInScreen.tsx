@@ -1,13 +1,15 @@
 import { useRouter } from 'expo-router';
+import { Phone } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/BackButton';
 import { ComingSoonToast } from '@/components/ComingSoonToast';
+import { GoogleMark } from '@/components/ui/GoogleMark';
 import { ROUTES } from '@/constants/routes';
 import { SIGN_IN_COPY, SIGN_IN_LAYOUT } from '@/constants/sign-in';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { AppleSignInButton } from '@/features/sign-in/AppleSignInButton';
 import { LegalFooter } from '@/features/sign-in/LegalFooter';
@@ -107,9 +109,18 @@ export function SignInScreen({ origin = 'launch' }: SignInScreenProps) {
           <OnboardingButton
             label={actions.isGooglePending ? SIGN_IN_COPY.openingGoogle : SIGN_IN_COPY.continueWithGoogle}
             variant="secondary"
+            icon={<GoogleMark size={20} />}
             onPress={signInWithGoogle}
             disabled={actions.isBusy}
             busy={actions.isGooglePending}
+          />
+
+          <OnboardingButton
+            label={SIGN_IN_COPY.continueWithPhone}
+            variant="secondary"
+            icon={<Phone size={20} color={Colors.dark.text} aria-hidden />}
+            onPress={() => router.push({ pathname: ROUTES.signInPhone, params: fromAccount ? { from: origin } : {} })}
+            disabled={actions.isBusy}
           />
 
           {/* Always mounted so web/Android register the live region before a message appears. */}
