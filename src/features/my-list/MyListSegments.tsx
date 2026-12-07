@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MY_LIST_COPY, MY_LIST_LAYOUT } from '@/constants/my-list';
-import { Fonts } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import type { MyListTab } from '@/types/my-list';
@@ -15,17 +15,17 @@ type MyListSegmentsProps = {
 
 const TABS: readonly { id: MyListTab; label: string }[] = [
   { id: 'saved', label: MY_LIST_COPY.saved },
-  { id: 'history', label: MY_LIST_COPY.history },
+  { id: 'liked', label: MY_LIST_COPY.liked },
 ];
 
-/** Wireframe 5.1 segmented control: Saved (filled when selected) | History. */
+/** Wireframe 5.1 segmented control: Saved | Liked (R20). */
 export function MyListSegments({ active, onChange, maxWidth }: MyListSegmentsProps) {
   const theme = useTheme();
   return (
     <View
       role="tablist"
       aria-label={MY_LIST_COPY.tabsLabel}
-      style={[styles.row, { borderColor: theme.text, maxWidth }]}>
+      style={[styles.row, { borderColor: Colors.dark.borderStrong, maxWidth }]}>
       {TABS.map((tab) => {
         const selected = tab.id === active;
         return (
@@ -37,9 +37,9 @@ export function MyListSegments({ active, onChange, maxWidth }: MyListSegmentsPro
             onPress={() => onChange(tab.id)}
             style={(state: PressableInteractionState) => [
               styles.segment,
-              { backgroundColor: selected ? theme.text : 'transparent', opacity: pressableOpacity(state) },
+              { backgroundColor: selected ? Colors.dark.accent : 'transparent', opacity: pressableOpacity(state) },
             ]}>
-            <Text style={[styles.label, { color: selected ? theme.background : theme.text }]}>{tab.label}</Text>
+            <Text style={[styles.label, { color: selected ? Colors.dark.onAccent : theme.text }]}>{tab.label}</Text>
           </Pressable>
         );
       })}

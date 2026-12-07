@@ -45,4 +45,5 @@ export type MyListProgress = {
   furthestEpisodeNumber: number;
 };
 
-export type MyListTab = 'saved' | 'history';
+/** My List shows Saved and Liked (R20). `history` is kept for the watch-history data and its tests, but has no tab. */
+export type MyListTab = 'saved' | 'liked' | 'history';

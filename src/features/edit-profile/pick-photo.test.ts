@@ -29,13 +29,13 @@ describe('pickPhoto (6.3-J, L, M)', () => {
     Platform.OS = os;
   });
 
-  it('library: asks, opens images only with the square editor, then crops, resizes to 512 and saves a JPEG at 0.8', async () => {
+  it('library: never asks (R23), opens images only with the square editor, then crops, resizes to 512 and saves a JPEG at 0.8', async () => {
     Platform.OS = 'android';
     await expect(pickPhoto('library')).resolves.toEqual({
       kind: 'picked',
       photo: { uri: MOCK_SAVED_URI, base64: MOCK_JPEG_BASE64 },
     });
-    expect(picker.requestMediaLibraryPermissionsAsync).toHaveBeenCalled();
+    expect(picker.requestMediaLibraryPermissionsAsync).not.toHaveBeenCalled();
     expect(picker.launchImageLibraryAsync).toHaveBeenCalledWith({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 });
     expect(mockManipulations).toEqual([
       {
@@ -64,8 +64,8 @@ describe('pickPhoto (6.3-J, L, M)', () => {
     expect(picker.launchImageLibraryAsync).toHaveBeenCalledWith(expect.objectContaining({ allowsEditing: false }));
   });
 
-  it('iOS library: opens without asking, even when library access was refused', async () => {
-    Platform.OS = 'ios';
+  it('Android library: opens without asking, even when library access was refused', async () => {
+    Platform.OS = 'android';
     picker.requestMediaLibraryPermissionsAsync.mockResolvedValue(denied(false) as never);
     await expect(pickPhoto('library')).resolves.toMatchObject({ kind: 'picked' });
     expect(picker.requestMediaLibraryPermissionsAsync).not.toHaveBeenCalled();
@@ -73,8 +73,6 @@ describe('pickPhoto (6.3-J, L, M)', () => {
 
   it('permission denied: says whether it can be asked again, opens nothing', async () => {
     Platform.OS = 'android';
-    picker.requestMediaLibraryPermissionsAsync.mockResolvedValue(denied(false) as never);
-    await expect(pickPhoto('library')).resolves.toEqual({ kind: 'denied', source: 'library', canAskAgain: false });
     picker.requestCameraPermissionsAsync.mockResolvedValue(denied(true) as never);
     await expect(pickPhoto('camera')).resolves.toEqual({ kind: 'denied', source: 'camera', canAskAgain: true });
     expect(picker.launchImageLibraryAsync).not.toHaveBeenCalled();
