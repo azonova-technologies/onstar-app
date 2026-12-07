@@ -72,7 +72,7 @@ export function ContentRail<T>({ title, items, keyOf, renderItem, onViewAll, gut
 }
 
 const styles = StyleSheet.create({
-  arrow: { position: 'absolute', top: '35%', zIndex: 2, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.dark.videoControlBg, borderWidth: 1, borderColor: Colors.dark.border },
+  arrow: { position: 'absolute', top: '35%', zIndex: 2, width: Layout.minTouchTarget, height: Layout.minTouchTarget, borderRadius: Layout.minTouchTarget / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.dark.videoControlBg, borderWidth: 1, borderColor: Colors.dark.border },
   arrowLeft: { left: 8 },
   arrowRight: { right: 8 },
   rail: { gap: Spacing.three },

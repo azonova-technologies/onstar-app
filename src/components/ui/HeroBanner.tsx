@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   play: { alignSelf: 'flex-start', minWidth: 160, marginTop: Spacing.two, minHeight: Layout.minTouchTarget + 8 },
   dots: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center' },
   // The dot is small; its target is a full touch-target high and wide enough to stay clear of its neighbours.
-  dotHit: { minWidth: Layout.minTouchTarget * 0.6, height: Layout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
+  dotHit: { minWidth: Layout.minTouchTarget, height: Layout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 6, height: 6, borderRadius: Radius.pill, backgroundColor: Colors.dark.borderStrong },
   dotOn: { width: 20, backgroundColor: Colors.dark.onVideo },
 });
