@@ -44,7 +44,7 @@ jest.mock('@/features/settings/settings-actions', () => ({
   logOut: jest.fn(),
 }));
 jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
-jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'light') }));
+jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'dark') }));
 
 const layout = jest.mocked(useLayoutMetrics);
 const save = jest.mocked(saveProfileSetting);
@@ -86,7 +86,7 @@ describe('Settings (6.2)', () => {
     client = createQueryClient();
     client.setDefaultOptions({ queries: { retry: false, gcTime: Infinity } });
     layout.mockReturnValue(PHONE);
-    jest.mocked(useColorScheme).mockReturnValue('light');
+    jest.mocked(useColorScheme).mockReturnValue('dark');
     useAuthStore.setState({ session: google, status: 'ready' });
     useSettingsStore.setState({ values: { ...SETTINGS_DEFAULTS }, saving: {} });
     client.setQueryData(profilePreferencesQueryKey(USER_ID), { genres: ['romance', 'family', 'comedy'], languages: ['hindi', 'english'] });
@@ -151,7 +151,7 @@ describe('Settings (6.2)', () => {
       const label = within(screen.getByTestId('settings-deleteAccount')).getByText(SETTINGS_COPY.deleteAccount, {
         includeHiddenElements: true,
       });
-      expect(flat(label).color).toBe(SETTINGS_COLORS.dangerLight);
+      expect(flat(label).color).toBe(SETTINGS_COLORS.danger);
     });
 
     it('dark theme colours', async () => {
@@ -162,7 +162,7 @@ describe('Settings (6.2)', () => {
       const label = within(screen.getByTestId('settings-deleteAccount')).getByText(SETTINGS_COPY.deleteAccount, {
         includeHiddenElements: true,
       });
-      expect(flat(label).color).toBe(SETTINGS_COLORS.dangerDark);
+      expect(flat(label).color).toBe(SETTINGS_COLORS.danger);
     });
 
     it('desktop: breadcrumb Home › Profile › Settings, 32 px title, 720 px column, rows 12 px inside', async () => {

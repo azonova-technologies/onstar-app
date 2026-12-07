@@ -1,3 +1,4 @@
+import { Colors } from '@/constants/theme';
 /** History (5.2): the second My List segment. */
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
@@ -57,10 +58,10 @@ export const HISTORY_TIMING = {
   swipeClickGuardMs: 350,
 } as const;
 
-/** Swipe red (white text 4.6:1); the same in light and dark. */
+/** Swipe-to-remove action (white on the fill is 5.9 : 1). */
 export const HISTORY_COLORS = {
-  remove: '#D93036',
-  removeText: '#FFFFFF',
+  remove: Colors.dark.dangerFill,
+  removeText: Colors.dark.onVideo,
 } as const;
 
 export const HISTORY_LAYOUT = {

@@ -41,7 +41,7 @@ jest.mock('expo-router', () => {
 });
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
-jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'light') }));
+jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'dark') }));
 
 const layout = jest.mocked(useLayoutMetrics);
 const PHONE: LayoutMetrics = { isWide: false, contentWidth: 375 };
@@ -84,7 +84,7 @@ describe('History (5.2)', () => {
     useSavesStore.setState({ savedIds: { ...SAMPLE_IDS }, savedMeta: { ...MOCK_SAVED_SERIES } });
     useWatchProgressStore.setState({ records: {}, hidden: {} });
     useAuthStore.setState({ session: null, status: 'ready' });
-    jest.mocked(useColorScheme).mockReturnValue('light');
+    jest.mocked(useColorScheme).mockReturnValue('dark');
   });
 
   afterEach(async () => {
@@ -139,9 +139,9 @@ describe('History (5.2)', () => {
 
     it('light and dark colours', async () => {
       await renderHistory();
-      expect(flat(screen.getByText(title(CEO), { includeHiddenElements: true })).color).toBe(Colors.light.text);
-      expect(flat(screen.getByText('EP 12 · 2 h ago', { includeHiddenElements: true })).color).toBe(Colors.light.textSecondary);
-      expect(flat(screen.getByTestId(`history-row-slide-${CEO}`)).backgroundColor).toBe(Colors.light.background);
+      expect(flat(screen.getByText(title(CEO), { includeHiddenElements: true })).color).toBe(Colors.dark.text);
+      expect(flat(screen.getByText('EP 12 · 2 h ago', { includeHiddenElements: true })).color).toBe(Colors.dark.textSecondary);
+      expect(flat(screen.getByTestId(`history-row-slide-${CEO}`)).backgroundColor).toBe(Colors.dark.background);
     });
 
     it('dark theme', async () => {

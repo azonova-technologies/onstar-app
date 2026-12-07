@@ -1,38 +1,119 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
+ * OnStar design tokens: the single source for colour, gradient, spacing, radius, type and motion.
+ * The app is dark only. Screens read colours through `useTheme()` / `Colors`, never as literals.
+ * Accent: violet (option A, chosen 2026-12-07). Contrast ratios are in DESIGN.md.
  */
 
 import { Platform } from 'react-native';
 
+/** Near-black layers, darkest to lightest, plus text and the one brand accent. */
 export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    // Legacy keys (kept so existing screens keep working): background layers and text.
+    text: '#F5F5FA',
+    background: '#0A0A10',
+    backgroundElement: '#13131C',
+    backgroundSelected: '#1D1D29',
+    textSecondary: '#A9A9BC',
+
+    // Extra layers and text.
+    surfaceRaised: '#262634',
+    textTertiary: '#8B8BA3',
+    textDisabled: '#5E5E73',
+    border: '#2B2B3A',
+    borderStrong: '#3D3D52',
+    overlay: 'rgba(5, 5, 9, 0.72)',
+    scrim: 'rgba(5, 5, 9, 0.55)',
+    pressedOverlay: 'rgba(255, 255, 255, 0.08)',
+
+    // Brand accent (violet).
+    accent: '#7352F7',
+    accentPressed: '#6340E8',
+    /** Accent for text and icons on the dark layers (the base accent is too dim for small text). */
+    accentText: '#A18FFF',
+    accentSoft: 'rgba(115, 82, 247, 0.16)',
+    onAccent: '#FFFFFF',
+
+    // Status.
+    success: '#3DDC97',
+    warning: '#F5B83D',
+    danger: '#FF7A8A',
+    /** Fill behind white text for destructive buttons and the bell badge (white on it is 5.9 : 1). */
+    dangerFill: '#C62A2F',
+    /** Heart when liked. Pink, deliberately not the red-on-black look. */
+    like: '#FF5C8A',
+    dangerSoft: 'rgba(255, 122, 138, 0.14)',
+    onLight: '#0A0A10',
+
+    // Fixed light-on-dark pairs for video overlays (player, For You), which sit on moving imagery.
+    onVideo: '#FFFFFF',
+    onVideoMuted: 'rgba(255, 255, 255, 0.78)',
+    videoControlBg: 'rgba(10, 10, 16, 0.55)',
+    videoTrack: 'rgba(255, 255, 255, 0.3)',
+    videoBorder: 'rgba(255, 255, 255, 0.7)',
+    toast: 'rgba(19, 19, 28, 0.94)',
+    textShadow: 'rgba(0, 0, 0, 0.6)',
+    transparent: 'transparent',
   },
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export type ThemeColor = keyof typeof Colors.dark;
+
+type GradientStops = readonly [string, string, ...string[]];
+export type Gradient = { colors: GradientStops; locations?: readonly [number, number, ...number[]] };
+
+/** Scrim stops over video and artwork, top to bottom, so light text stays readable on bright frames. */
+export const Scrims = {
+  videoBottom: ['rgba(0,0,0,0)', 'rgba(0,0,0,0.35)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.78)'],
+  videoTop: ['rgba(0,0,0,0.5)', 'rgba(0,0,0,0)'],
+  heroPhone: ['rgba(0,0,0,0)', 'rgba(0,0,0,0.15)', 'rgba(0,0,0,0.8)'],
+} as const;
+
+/** Gradients. Directions are set by the component that draws them. */
+export const Gradients = {
+  /** Page background: near-black with a faint violet bloom. */
+  screen: { colors: ['#0A0A10', '#120F22'] },
+  /** Bottom scrim over hero artwork, fades into the page background. */
+  bannerScrim: {
+    colors: ['rgba(10, 10, 16, 0)', 'rgba(10, 10, 16, 0.72)', '#0A0A10'],
+    locations: [0, 0.6, 1],
+  },
+  /** Large rank numbers on "Trending now". */
+  rank: { colors: ['#D4C9FF', '#7352F7', '#3A2A9C'], locations: [0, 0.55, 1] },
+  /** VIP: icon, plan cards, badges. Gold, so it never reads as the brand accent. */
+  vip: { colors: ['#FFE7A3', '#F5B83D', '#B9791A'], locations: [0, 0.5, 1] },
+  /** Primary button and active states. */
+  accent: { colors: ['#7352F7', '#5F3DE0'] },
+  /** Closing "OnStar" wordmark block on Home. */
+  wordmark: { colors: ['#0A0A10', '#1E1650', '#4B34C7'], locations: [0, 0.55, 1] },
+  /** Poster placeholders and onboarding art. Each pair is used as a diagonal gradient. */
+  poster: [
+    { colors: ['#4B34C7', '#13131C'] },
+    { colors: ['#B33F8C', '#1A0F24'] },
+    { colors: ['#1F6F8B', '#0E1A24'] },
+    { colors: ['#B9791A', '#1D1508'] },
+    { colors: ['#2E8B6A', '#0C1D17'] },
+    { colors: ['#5C3AA8', '#0E0B1F'] },
+  ],
+  /** Genre tiles and taste-picker choices, assigned by a stable hash of the genre id. */
+  genre: [
+    { colors: ['#7C5CFF', '#2A1B7A'] },
+    { colors: ['#E0559C', '#6E1D4A'] },
+    { colors: ['#2FA6C9', '#124A5E'] },
+    { colors: ['#F5B83D', '#7A4B0C'] },
+    { colors: ['#3DC48F', '#12513B'] },
+    { colors: ['#8F6BFF', '#3B1E8C'] },
+    { colors: ['#F08A5D', '#7A2F12'] },
+    { colors: ['#5B8DEF', '#1D3E86'] },
+  ],
+} as const satisfies Record<string, Gradient | readonly Gradient[]>;
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
+    /** System font: used by screens that have not moved to the type scale yet. */
     sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
   },
   default: {
@@ -49,6 +130,35 @@ export const Fonts = Platform.select({
   },
 });
 
+/**
+ * Bundled families (SIL OFL): Plus Jakarta Sans for display, Inter for text. One family name per
+ * weight, because React Native does not pick weights inside a custom family on Android.
+ * Names match the `@expo-google-fonts` exports loaded in `src/lib/fonts.ts`.
+ */
+export const FontFamily = {
+  displayBold: 'PlusJakartaSans_700Bold',
+  displayExtraBold: 'PlusJakartaSans_800ExtraBold',
+  textRegular: 'Inter_400Regular',
+  textMedium: 'Inter_500Medium',
+  textSemiBold: 'Inter_600SemiBold',
+  textBold: 'Inter_700Bold',
+} as const;
+
+/** Type scale. Sizes are in dp/pt; line heights are absolute. Use with `<Text style={Type.body}>`. */
+export const Type = {
+  display: { fontFamily: FontFamily.displayExtraBold, fontSize: 34, lineHeight: 40, letterSpacing: -0.5 },
+  title1: { fontFamily: FontFamily.displayBold, fontSize: 26, lineHeight: 32, letterSpacing: -0.3 },
+  title2: { fontFamily: FontFamily.displayBold, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
+  title3: { fontFamily: FontFamily.textSemiBold, fontSize: 17, lineHeight: 22, letterSpacing: 0 },
+  body: { fontFamily: FontFamily.textRegular, fontSize: 15, lineHeight: 22, letterSpacing: 0 },
+  bodyStrong: { fontFamily: FontFamily.textSemiBold, fontSize: 15, lineHeight: 22, letterSpacing: 0 },
+  caption: { fontFamily: FontFamily.textMedium, fontSize: 13, lineHeight: 18, letterSpacing: 0.1 },
+  micro: { fontFamily: FontFamily.textSemiBold, fontSize: 11, lineHeight: 14, letterSpacing: 0.3 },
+  button: { fontFamily: FontFamily.textSemiBold, fontSize: 16, lineHeight: 20, letterSpacing: 0.1 },
+  /** Giant gradient rank numerals (1 to 10). Drawn by `RankNumber`; size set there. */
+  rank: { fontFamily: FontFamily.displayExtraBold, fontSize: 120, lineHeight: 120, letterSpacing: -6 },
+} as const;
+
 export const Spacing = {
   half: 2,
   one: 4,
@@ -57,6 +167,34 @@ export const Spacing = {
   four: 24,
   five: 32,
   six: 64,
+} as const;
+
+export const Radius = {
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  pill: 999,
+} as const;
+
+/** Motion durations in ms. Components pass 0 when reduced motion is on. */
+export const Motion = {
+  instant: 90,
+  fast: 160,
+  base: 240,
+  slow: 380,
+  /** Hero and onboarding auto-advance interval. */
+  carouselInterval: 5000,
+} as const;
+
+/** Sizes shared by several components. Touch targets: 44pt on iOS, 48dp on Android. */
+export const Layout = {
+  minTouchTarget: Platform.OS === 'android' ? 48 : 44,
+  posterAspectRatio: 2 / 3,
+  /** Window widths (dp/px). Phone layout below `tablet`; desktop layout from `tablet` up. */
+  breakpoints: { tablet: 768, desktop: 1024 },
+  /** Poster rails show about this many cards on a phone, so the next one peeks in. */
+  phoneRailCards: 3.3,
 } as const;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;

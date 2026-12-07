@@ -46,7 +46,7 @@ jest.mock('@/lib/share-link', () => ({
   shareLink: jest.fn(),
 }));
 jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
-jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'light') }));
+jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'dark') }));
 
 const layout = jest.mocked(useLayoutMetrics);
 const share = jest.mocked(shareLink);
@@ -95,7 +95,7 @@ describe('Profile (6.1)', () => {
     useNotificationsStore.setState({ items: sampleNotifications(), retiredIds: [] });
     useAuthStore.setState({ session: googleUser(), status: 'ready' });
     setLanguages(['hindi', 'english']);
-    jest.mocked(useColorScheme).mockReturnValue('light');
+    jest.mocked(useColorScheme).mockReturnValue('dark');
   });
 
   afterEach(async () => {

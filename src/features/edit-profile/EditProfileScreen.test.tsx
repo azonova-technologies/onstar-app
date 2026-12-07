@@ -49,7 +49,7 @@ jest.mock('@/lib/supabase', () => {
 });
 jest.mock('@/features/profile/use-profile', () => ({ returnToProfile: jest.fn() }));
 jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
-jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'light') }));
+jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'dark') }));
 
 const fake = jest.requireMock<ReturnType<typeof import('@/test-support/profile-supabase-fake').createProfileSupabaseFake>>(
   '@/lib/supabase',
@@ -115,7 +115,7 @@ describe('Edit profile (6.3)', () => {
     // Mutations too: their default 5-minute clean-up timer would keep Jest running (as the Taste picker suites).
     client.setDefaultOptions({ queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } });
     layout.mockReturnValue(PHONE);
-    jest.mocked(useColorScheme).mockReturnValue('light');
+    jest.mocked(useColorScheme).mockReturnValue('dark');
     useAuthStore.setState({ session: google, status: 'ready' });
     picker.requestMediaLibraryPermissionsAsync.mockResolvedValue(granted() as never);
     picker.requestCameraPermissionsAsync.mockResolvedValue(granted() as never);
@@ -165,7 +165,7 @@ describe('Edit profile (6.3)', () => {
     it('the mobile box is greyed and read-only: a toast says it is coming soon', async () => {
       await renderEdit();
       const box = screen.getByTestId('edit-profile-mobile');
-      expect(flat(box).backgroundColor).toBe(Colors.light.backgroundElement);
+      expect(flat(box).backgroundColor).toBe(Colors.dark.backgroundElement);
       expect(within(box).queryByLabelText(/./)).toBeNull();
       await press(box);
       expect(live()).toHaveTextContent(EDIT_PROFILE_COPY.mobileSoon);
@@ -182,8 +182,8 @@ describe('Edit profile (6.3)', () => {
       expect(flat(screen.getByText(EDIT_PROFILE_COPY.emailHelp)).color).toBe(Colors.dark.textSecondary);
       await type('Name', '');
       await blur('Name');
-      expect(flat(screen.getByText(EDIT_PROFILE_COPY.nameRequired)).color).toBe(SETTINGS_COLORS.dangerDark);
-      expect(flat(field('Name')).borderColor).toBe(SETTINGS_COLORS.dangerDark);
+      expect(flat(screen.getByText(EDIT_PROFILE_COPY.nameRequired)).color).toBe(SETTINGS_COLORS.danger);
+      expect(flat(field('Name')).borderColor).toBe(SETTINGS_COLORS.danger);
     });
 
     it('desktop: top bar, Home › Profile › Edit profile, 32 px title, 480 px column, Save at the end', async () => {

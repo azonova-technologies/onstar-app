@@ -1,5 +1,5 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { StyleSheet, useColorScheme, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ONBOARDING_INTERACTION, ONBOARDING_LAYOUT } from '@/constants/onboarding';
 
@@ -11,7 +11,6 @@ type AppleSignInButtonProps = {
 
 /** Apple's own button, as its guidelines require. It has no disabled state, so the wrapper does that. */
 export function AppleSignInButton({ onPress, disabled, busy }: AppleSignInButtonProps) {
-  const isDark = useColorScheme() === 'dark';
   const { AppleAuthenticationButtonStyle: Style, AppleAuthenticationButtonType: Type } = AppleAuthentication;
 
   return (
@@ -23,7 +22,7 @@ export function AppleSignInButton({ onPress, disabled, busy }: AppleSignInButton
       style={{ opacity: disabled ? ONBOARDING_INTERACTION.disabledOpacity : 1 }}>
       <AppleAuthentication.AppleAuthenticationButton
         buttonType={Type.CONTINUE}
-        buttonStyle={isDark ? Style.WHITE : Style.BLACK}
+        buttonStyle={Style.WHITE}
         cornerRadius={ONBOARDING_LAYOUT.buttonRadius}
         style={styles.button}
         onPress={onPress}

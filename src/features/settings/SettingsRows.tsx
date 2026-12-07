@@ -4,7 +4,6 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ChevronIcon } from '@/components/icons/ChevronIcon';
 import { SETTINGS_COLORS, SETTINGS_LAYOUT } from '@/constants/settings';
 import { Fonts, Spacing } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import type { PressableInteractionState } from '@/types/onboarding';
@@ -75,9 +74,8 @@ export const SettingsRow = memo(function SettingsRow({
   rowRef,
 }: RowProps) {
   const theme = useTheme();
-  const scheme = useColorScheme();
   const { hoverProps, style } = useRowStyle(padding);
-  const labelColor = danger ? (scheme === 'dark' ? SETTINGS_COLORS.dangerDark : SETTINGS_COLORS.dangerLight) : theme.text;
+  const labelColor = danger ? SETTINGS_COLORS.danger : theme.text;
 
   return (
     <Pressable

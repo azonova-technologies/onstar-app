@@ -1,4 +1,5 @@
 import { SIGN_IN_PROVIDERS } from '@/constants/auth';
+import { Colors } from '@/constants/theme';
 
 /** Feature 6.5 Delete account: copy, the confirm word, colours and layout. */
 
@@ -52,8 +53,8 @@ export const DELETE_ACCOUNT_COPY = {
  * The icon and its circle use the theme's error red (useErrorColor).
  */
 export const DELETE_ACCOUNT_COLORS = {
-  buttonFill: '#C62A2F',
-  buttonText: '#FFFFFF',
+  buttonFill: Colors.dark.dangerFill,
+  buttonText: Colors.dark.onVideo,
 } as const;
 
 export const DELETE_ACCOUNT_LAYOUT = {

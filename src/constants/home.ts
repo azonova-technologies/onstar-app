@@ -1,4 +1,5 @@
 import { ROUTES } from '@/constants/routes';
+import { Scrims } from '@/constants/theme';
 import type { SeriesStatus } from '@/types/home';
 
 export const HOME_COPY = {
@@ -59,7 +60,7 @@ export const HERO_CAROUSEL = {
   /** Wide banner: share of the card the poster artwork covers, from the right edge. */
   widePosterFraction: 0.6,
   /** Phone banner with artwork: dark gradient under the title (top → bottom). */
-  phoneScrim: ['rgba(0,0,0,0)', 'rgba(0,0,0,0.15)', 'rgba(0,0,0,0.8)'],
+  phoneScrim: Scrims.heroPhone,
 } as const;
 
 export const HOME_LAYOUT = {

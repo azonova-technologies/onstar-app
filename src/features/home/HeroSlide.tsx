@@ -46,8 +46,8 @@ export function HeroSlide({ banner, width, isWide, onOpenSeries, onInteractionCh
 
   const posterUrl = series.posterUrl;
   const badge = (onArt: boolean) => (
-    <View style={[styles.badge, { backgroundColor: onArt ? '#ffffff' : theme.text }]}>
-      <Text style={[styles.badgeLabel, { color: onArt ? '#000000' : theme.background }]}>{HOME_COPY.featuredBadge}</Text>
+    <View style={[styles.badge, { backgroundColor: onArt ? theme.onVideo : theme.text }]}>
+      <Text style={[styles.badgeLabel, { color: onArt ? theme.onLight : theme.background }]}>{HOME_COPY.featuredBadge}</Text>
     </View>
   );
 
@@ -75,10 +75,10 @@ export function HeroSlide({ banner, width, isWide, onOpenSeries, onInteractionCh
           </>
         ) : null}
         {badge(onArt)}
-        <Text aria-hidden numberOfLines={2} style={[styles.mobileTitle, { color: onArt ? '#ffffff' : theme.text }]}>
+        <Text aria-hidden numberOfLines={2} style={[styles.mobileTitle, { color: onArt ? theme.onVideo : theme.text }]}>
           {series.title}
         </Text>
-        <Text aria-hidden numberOfLines={1} style={[styles.meta, { color: onArt ? 'rgba(255,255,255,0.85)' : theme.textSecondary }]}>
+        <Text aria-hidden numberOfLines={1} style={[styles.meta, { color: onArt ? theme.onVideoMuted : theme.textSecondary }]}>
           {meta}
         </Text>
       </Pressable>

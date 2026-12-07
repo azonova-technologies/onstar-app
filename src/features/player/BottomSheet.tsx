@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComingSoonToast } from '@/components/ComingSoonToast';
 import { PLAYER_LAYOUT, PLAYER_TIMING, SHEET_COPY } from '@/constants/player';
 import { SERIES_LAYOUT } from '@/constants/series';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Toast } from '@/hooks/use-toast';
 import { focusWhenReady, moveFocus } from '@/lib/move-focus';
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: Colors.dark.overlay,
   },
   panel: {
     gap: Spacing.three,

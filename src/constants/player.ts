@@ -1,3 +1,4 @@
+import { Colors } from '@/constants/theme';
 /** Phone Player (3.2), Unlock sheet and the overflow menu. Shared player copy stays in `series.ts` (`PLAYER_COPY`). */
 
 export const PHONE_PLAYER_COPY = {
@@ -120,7 +121,7 @@ export const UP_NEXT_TIMING = {
 
 export const UP_NEXT_LAYOUT = {
   /** Dims the finished episode's last frame. */
-  scrim: 'rgba(0,0,0,0.6)',
+  scrim: Colors.dark.scrim,
   cardRadius: 14,
   thumbnailWidth: 56,
   buttonHeight: 52,

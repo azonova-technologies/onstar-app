@@ -7,3 +7,9 @@
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
+
+/* Visible keyboard focus on every platform-web control (WCAG 2.4.7). */
+:focus-visible {
+  outline: 2px solid #a18fff;
+  outline-offset: 2px;
+}

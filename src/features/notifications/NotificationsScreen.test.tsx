@@ -41,7 +41,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
-jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'light') }));
+jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'dark') }));
 
 const layout = jest.mocked(useLayoutMetrics);
 const PHONE: LayoutMetrics = { isWide: false, contentWidth: 375 };
@@ -80,7 +80,7 @@ describe('Notifications (5.3)', () => {
     useWatchProgressStore.setState({ records: {}, hidden: {} });
     useNotificationsStore.setState({ items: sampleNotifications(), retiredIds: [] });
     useAuthStore.setState({ session: null, status: 'ready' });
-    jest.mocked(useColorScheme).mockReturnValue('light');
+    jest.mocked(useColorScheme).mockReturnValue('dark');
   });
 
   afterEach(async () => {
@@ -224,8 +224,8 @@ describe('Notifications (5.3)', () => {
       const style = flat(row(NEW_EPS));
       expect(style.paddingHorizontal).toBe(16);
       expect(style.minHeight).toBeGreaterThanOrEqual(44);
-      expect(style.backgroundColor).toBe(Colors.light.background);
-      expect(style.borderBottomColor).toBe(Colors.light.backgroundSelected);
+      expect(style.backgroundColor).toBe(Colors.dark.background);
+      expect(style.borderBottomColor).toBe(Colors.dark.backgroundSelected);
       expect(flat(markAll()).minHeight).toBeGreaterThanOrEqual(NOTIFICATIONS_LAYOUT.minTouchTarget);
       expect(screen.queryByTestId('app-top-nav')).toBeNull();
     });
