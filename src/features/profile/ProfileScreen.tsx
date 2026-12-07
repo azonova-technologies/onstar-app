@@ -1,8 +1,8 @@
+import { Settings } from 'lucide-react-native';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ComingSoonToast } from '@/components/ComingSoonToast';
-import { SlidersIcon } from '@/components/icons/SlidersIcon';
 import { HOME_LAYOUT } from '@/constants/home';
 import { PROFILE_COPY, PROFILE_LAYOUT, PROFILE_ROWS } from '@/constants/profile-screen';
 import { Fonts, Spacing } from '@/constants/theme';
@@ -63,7 +63,7 @@ export function ProfileScreen() {
         aria-label={PROFILE_COPY.settings}
         onPress={openSettings}
         style={(state: PressableInteractionState) => [styles.iconButton, { opacity: pressableOpacity(state) }]}>
-        <SlidersIcon color={theme.text} size={PROFILE_LAYOUT.iconSize} />
+        <Settings color={theme.text} size={PROFILE_LAYOUT.iconSize} aria-hidden />
       </Pressable>
     </View>
   );

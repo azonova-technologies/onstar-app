@@ -9,6 +9,9 @@ export const MY_LIST_COPY = {
   tabsLabel: 'My List sections',
   saved: 'Saved',
   history: 'History',
+  liked: 'Liked',
+  likedEmptyTitle: 'Nothing liked yet',
+  likedEmptyBody: 'Tap the heart on a series you love and it will show up here.',
   loading: 'Loading My List',
   // Status lines (wireframe 5.1).
   episodeProgress: (episode: number, total: number) => `EP ${episode} / ${total}`,

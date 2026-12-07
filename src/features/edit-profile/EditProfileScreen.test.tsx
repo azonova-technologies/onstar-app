@@ -437,15 +437,15 @@ describe('Edit profile (6.3)', () => {
     });
 
     it('permission denied for good: message and Open settings', async () => {
-      // Android asks before opening the library; iOS doesn't (pick-photo.test.ts).
+      // Only the camera asks; the library picker needs no permission (R23, pick-photo.test.ts).
       const os = jest.replaceProperty(Platform, 'OS', 'android');
       const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
-      picker.requestMediaLibraryPermissionsAsync.mockResolvedValue(denied(false) as never);
+      picker.requestCameraPermissionsAsync.mockResolvedValue(denied(false) as never);
       await renderEdit();
       await press(screen.getByRole('button', { name: EDIT_PROFILE_COPY.changePhoto }));
-      await press(screen.getByRole('button', { name: EDIT_PROFILE_COPY.chooseFromLibrary }));
-      expect(await screen.findByTestId('edit-profile-photo-notice')).toHaveTextContent(EDIT_PROFILE_COPY.photoDenied, { exact: false });
-      expect(live()).toHaveTextContent(EDIT_PROFILE_COPY.photoDenied, { exact: false });
+      await press(screen.getByRole('button', { name: EDIT_PROFILE_COPY.takePhoto }));
+      expect(await screen.findByTestId('edit-profile-photo-notice')).toHaveTextContent(EDIT_PROFILE_COPY.cameraDenied, { exact: false });
+      expect(live()).toHaveTextContent(EDIT_PROFILE_COPY.cameraDenied, { exact: false });
       await press(screen.getByRole('button', { name: EDIT_PROFILE_COPY.openSettings }));
       expect(openSettings).toHaveBeenCalled();
       expect(isDisabled(saveButton())).toBe(true);

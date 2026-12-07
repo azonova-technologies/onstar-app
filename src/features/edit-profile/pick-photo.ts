@@ -41,8 +41,9 @@ async function askPermission(source: PhotoSource) {
  * browser's file dialog opens (it must be called straight from the click; permissions don't apply).
  */
 export async function pickPhoto(source: PhotoSource): Promise<PickPhotoResult> {
-  // The iOS library picker needs no permission for images; asking would let a "no" block it.
-  const needsPermission = Platform.OS !== 'web' && !(Platform.OS === 'ios' && source === 'library');
+  // Only the camera needs permission. The library picker needs none (Expo docs), and on Android 13+ the
+  // legacy storage permission is never granted, so asking first made "Choose from library" fail (R23).
+  const needsPermission = Platform.OS !== 'web' && source === 'camera';
   if (needsPermission) {
     const permission = await askPermission(source);
     if (!permission.granted) return { kind: 'denied', source, canAskAgain: permission.canAskAgain };

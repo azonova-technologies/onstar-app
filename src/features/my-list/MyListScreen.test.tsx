@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { AccessibilityInfo, BackHandler, StyleSheet } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import { useLikesStore } from '@/features/for-you/use-series-likes';
 import { MY_LIST_COPY } from '@/constants/my-list';
 import { playerHref, resumeHref, ROUTES, seriesHref } from '@/constants/routes';
 import { MOCK_SAVED_SERIES } from '@/data/mock-my-list';
@@ -103,7 +104,8 @@ describe('MyListScreen (5.1)', () => {
       expect(screen.getByRole('heading', { name: MY_LIST_COPY.title })).toHaveProp('aria-level', 1);
       expect(screen.getByRole('button', { name: MY_LIST_COPY.editLabel })).toBeTruthy();
       expect(screen.getByTestId('my-list-tab-saved')).toBeSelected();
-      expect(screen.getByTestId('my-list-tab-history')).not.toBeSelected();
+      expect(screen.getByTestId('my-list-tab-liked')).not.toBeSelected();
+      expect(screen.queryByTestId('my-list-tab-history')).toBeNull();
 
       expect(cardIds()).toEqual(['ceo-secret-bride', 'monsoon-hearts', 'badla-second-wife', 'reborn-queen', 'bengaluru-roommates', 'ghar-wapsi']);
       expect(screen.getAllByRole('link').map(nameOf)).toEqual([
@@ -362,15 +364,18 @@ describe('MyListScreen (5.1)', () => {
     });
   });
 
-  describe('History segment and sync', () => {
-    it('History (5.2) replaces the placeholder, hides Edit and leaves Edit mode', async () => {
+  describe('Liked segment and sync', () => {
+    it('Liked (R20) replaces the grid, hides Edit and leaves Edit mode; it is empty until a series is liked', async () => {
       await renderMyList();
       await fireEvent.press(screen.getByTestId('my-list-edit'));
-      await fireEvent.press(screen.getByTestId('my-list-tab-history'));
-      expect(screen.getByTestId('my-list-tab-history')).toBeSelected();
-      expect(await screen.findByTestId('history-list')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('my-list-tab-liked'));
+      expect(screen.getByTestId('my-list-tab-liked')).toBeSelected();
+      expect(await screen.findByTestId('liked-empty')).toBeTruthy();
       expect(screen.queryByTestId('my-list-edit')).toBeNull();
       expect(screen.queryByTestId('my-list-edit-bar')).toBeNull();
+      await act(async () => useLikesStore.getState().like('ceo-secret-bride'));
+      expect(screen.queryByTestId('liked-empty')).toBeNull();
+      expect(screen.getByRole('link', { name: /CEO/ })).toBeTruthy();
       await fireEvent.press(screen.getByTestId('my-list-tab-saved'));
       expect(cardIds()).toHaveLength(6);
     });

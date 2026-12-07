@@ -5,16 +5,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ComingSoonToast } from '@/components/ComingSoonToast';
 import { GENRE_LAYOUT } from '@/constants/genre';
-import { HISTORY_COPY } from '@/constants/history';
 import { HOME_COPY, HOME_LAYOUT } from '@/constants/home';
 import { MY_LIST_COPY, MY_LIST_LAYOUT } from '@/constants/my-list';
 import { Fonts, Spacing } from '@/constants/theme';
 import { gridColumns } from '@/features/genre/SeriesGridScreen';
-import { tabFromParam } from '@/features/history/history';
-import { HistoryList } from '@/features/history/HistoryList';
-import { useHistory } from '@/features/history/use-history';
 import { MyListCard } from '@/features/my-list/MyListCard';
 import { MyListEditBar } from '@/features/my-list/MyListEditBar';
+import { LikedGrid } from '@/features/my-list/LikedGrid';
 import { MyListEmpty } from '@/features/my-list/MyListEmpty';
 import { MyListSegments } from '@/features/my-list/MyListSegments';
 import { MyListUndoToast } from '@/features/my-list/MyListUndoToast';
@@ -27,7 +24,7 @@ import type { MyListTab } from '@/types/my-list';
 import type { PressableInteractionState } from '@/types/onboarding';
 
 /**
- * Wireframe 5.1 My List / 5.2 History (phone) and the proposed desktop page (5.1-L, 5.2-K) under the
+ * Wireframe 5.1 My List (phone; R20: Saved and Liked, no History tab) and the proposed desktop page (5.1-L, 5.2-K) under the
  * shared top bar. Header (My List · Edit on Saved, Clear on History) → Saved | History → the grid
  * (+ edit bar in Edit mode) or the History list. `/my-list?tab=history` opens History (5.2-J).
  */
@@ -43,9 +40,8 @@ export function MyListScreen() {
     setSeenParam(params.tab);
     setChosenTab(null);
   }
-  const tab = chosenTab ?? tabFromParam(params.tab);
+  const tab = chosenTab ?? (params.tab === 'liked' ? 'liked' : 'saved');
   const list = useMyList();
-  const history = useHistory(tab === 'history');
 
   if (contentWidth === null) {
     return (
@@ -62,17 +58,16 @@ export function MyListScreen() {
   const onSaved = tab === 'saved';
   const showEdit = onSaved && !list.isPending && list.items.length > 0;
   const editBarShown = onSaved && list.editing;
-  const showClear = !onSaved && !history.isPending && history.items.length > 0;
-  // Leaving History closes its open row and Undo through `useHistory(active)` (5.2-I).
-  const undo = onSaved
-    ? list.undo && {
+  const undo =
+    onSaved && list.undo
+      ? {
         id: list.undo.id,
         message: MY_LIST_COPY.removed(list.undo.count),
         label: MY_LIST_COPY.undoLabel(list.undo.count),
         run: list.undo.run,
         hold: list.undo.hold,
       }
-    : history.undo;
+      : null;
 
   const changeTab = (next: MyListTab) => {
     if (next !== 'saved') list.stopEditing();
@@ -150,16 +145,6 @@ export function MyListScreen() {
               </Text>
             </Pressable>
           ) : null}
-          {showClear ? (
-            <Pressable
-              role="button"
-              testID="history-clear"
-              aria-label={HISTORY_COPY.clearLabel}
-              onPress={history.clear}
-              style={(state: PressableInteractionState) => [styles.headerAction, { opacity: pressableOpacity(state) }]}>
-              <Text style={[styles.headerActionLabel, { color: theme.text }]}>{HISTORY_COPY.clear}</Text>
-            </Pressable>
-          ) : null}
         </View>
         <MyListSegments
           active={tab}
@@ -169,11 +154,7 @@ export function MyListScreen() {
       </View>
 
       <View style={styles.body}>
-        {onSaved ? (
-          renderSaved()
-        ) : (
-          <HistoryList history={history} contentWidth={contentWidth} gutter={gutter} wide={isWide} />
-        )}
+        {onSaved ? renderSaved() : <LikedGrid columns={columns} cardWidth={cardWidth} contentWidth={contentWidth} gutter={gutter} />}
       </View>
 
       {editBarShown ? (
@@ -200,7 +181,7 @@ export function MyListScreen() {
         />
       ) : null}
       {/* Screen-reader announcements ("2 series removed", "Removed from history"); always mounted. */}
-      <ComingSoonToast toast={onSaved ? list.toast : history.toast} />
+      <ComingSoonToast toast={list.toast} />
     </SafeAreaView>
   );
 }
