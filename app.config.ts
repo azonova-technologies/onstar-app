@@ -1,3 +1,4 @@
+import { withXcodeProject } from '@expo/config-plugins';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 const VARIANTS = {
@@ -15,6 +16,23 @@ function readVariant() {
   return VARIANTS[value as keyof typeof VARIANTS];
 }
 
+// Silence Xcode's "ambiguous dependencies" warning on the dev-launcher strip script by explicitly
+// marking it as always-run (alwaysOutOfDate = 1). Without this, Xcode warns every build because
+// the script has no declared input/output files.
+function withDevLauncherScriptAlwaysRun(config: ExpoConfig): ExpoConfig {
+  return withXcodeProject(config, (c) => {
+    const phases = c.modResults.hash.project.objects['PBXShellScriptBuildPhase'] ?? {};
+    for (const [key, phase] of Object.entries(phases)) {
+      if (key.endsWith('_comment')) continue;
+      const p = phase as Record<string, unknown>;
+      if (p['name'] === '"[Expo Dev Launcher] Strip Local Network Keys for Release"') {
+        p['alwaysOutOfDate'] = 1;
+      }
+    }
+    return c;
+  });
+}
+
 // With APP_VARIANT unset, name, scheme and Android stay as app.json has them: the Gradle APK and web builds rely on that.
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = readVariant();
@@ -30,7 +48,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...(basePlugins ?? []),
     ['expo-build-properties', { ios: { enableSceneSupport: true, deploymentTarget: '17.0' } }],
   ];
-  return {
+  return withDevLauncherScriptAlwaysRun({
     ...(config as ExpoConfig),
     ...(variant && { name: variant.name, scheme: variant.scheme }),
     plugins,
@@ -40,5 +58,5 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       supportsTablet: false,
       config: { ...config.ios?.config, usesNonExemptEncryption: false },
     },
-  };
+  });
 };
