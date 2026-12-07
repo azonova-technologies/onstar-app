@@ -18,7 +18,6 @@ import {
   sortParam,
 } from '@/features/genre/genre-catalogue';
 import { makeCatalogue, makeSeries } from '@/test-utils/series';
-import type { GenreId } from '@/types/taste-picker';
 
 const ids = (list: readonly { id: string }[]) => list.map((item) => item.id);
 
@@ -113,7 +112,7 @@ describe('genrePageFrom (paging over a 70-series genre)', () => {
 
   it('throws for an unknown genre', () => {
     expect(() =>
-      genrePageFrom(catalogue, { genreId: 'nope' as GenreId, sort: 'popular', cursor: null }),
+      genrePageFrom(catalogue, { genreId: '', sort: 'popular', cursor: null }),
     ).toThrow('Unknown genre');
   });
 });
@@ -170,9 +169,9 @@ describe('collections (See all)', () => {
 });
 
 describe('ids, cards, chips and URL', () => {
-  it('knows the 8 genres and the 3 rails', () => {
+  it('accepts any genre slug, and knows the and the 3 rails', () => {
     expect(GENRES.every((genre) => isGenreId(genre.id))).toBe(true);
-    expect([isGenreId('nope'), isGenreId(undefined), isGenreId('Romance')]).toEqual([false, false, false]);
+    expect([isGenreId(''), isGenreId(undefined), isGenreId('sci-fi')]).toEqual([false, false, true]);
     expect(Object.values(HOME_RAIL_IDS).every(isCollectionId)).toBe(true);
     expect(isCollectionId('romance')).toBe(false);
   });

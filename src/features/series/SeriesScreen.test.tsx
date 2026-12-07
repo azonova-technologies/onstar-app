@@ -1,7 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
-import { APP_NAV_COPY } from '@/constants/app-nav';
 import { UP_NEXT_TIMING } from '@/constants/player';
 import { genreHref, playerHref, ROUTES, seriesHref } from '@/constants/routes';
 import { PLAYER_COPY, SERIES_COPY } from '@/constants/series';
@@ -536,13 +535,11 @@ describe('SeriesScreen — desktop (page 8)', () => {
     expect(keyboard.mock.calls.at(-1)?.[0]).toBe(false);
   });
 
-  it('CC and Auto show their own coming-soon messages', async () => {
+  it('has no captions or quality buttons (R19)', async () => {
     await renderSeries({ id: RETURNING }, DESKTOP);
     await loaded();
-    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.captionsLabel }));
-    expect(toastText()).toHaveTextContent(SERIES_COPY.captionsSoon);
-    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.qualityLabel }));
-    expect(toastText()).toHaveTextContent(SERIES_COPY.qualitySoon);
+    expect(screen.queryByRole('button', { name: PLAYER_COPY.captionsLabel })).toBeNull();
+    expect(screen.queryByRole('button', { name: PLAYER_COPY.qualityLabel })).toBeNull();
   });
 
   it('More like this: 6 posters, each opening its series', async () => {
@@ -555,10 +552,10 @@ describe('SeriesScreen — desktop (page 8)', () => {
     expect(mockRouter.push).toHaveBeenCalledWith(seriesHref(NEW_VIEWER));
   });
 
-  it('keeps the coin pill and Get coins as they were', async () => {
+  it('shows the VIP button in the top nav', async () => {
     await renderSeries({ id: RETURNING }, DESKTOP);
     await loaded();
-    expect(screen.getByRole('button', { name: APP_NAV_COPY.comingSoonLabel(APP_NAV_COPY.getCoins) })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'VIP subscriptions' })).toBeTruthy();
   });
 });
 

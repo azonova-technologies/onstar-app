@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { APP_NAV_LAYOUT } from '@/constants/app-nav';
 import { FOR_YOU_COLORS, FOR_YOU_COPY, FOR_YOU_LAYOUT, FOR_YOU_TIMING } from '@/constants/for-you';
-import { playerHref, ROUTES, seriesHref } from '@/constants/routes';
-import { Fonts, Spacing } from '@/constants/theme';
+import { playerHref, ROUTES } from '@/constants/routes';
+import { Fonts, Layout, Spacing } from '@/constants/theme';
 import { ActionRail } from '@/features/for-you/ActionRail';
 import {
   clampIndex,
@@ -17,6 +17,7 @@ import {
   toggledIntent,
 } from '@/features/for-you/feed-navigation';
 import { FeedEndCard } from '@/features/for-you/FeedEndCard';
+import { EpisodesPanel } from '@/features/for-you/EpisodesPanel';
 import { ForYouCard } from '@/features/for-you/ForYouCard';
 import { ForYouDesktopStage } from '@/features/for-you/ForYouDesktopStage';
 import { ForYouFeedList } from '@/features/for-you/ForYouFeedList';
@@ -26,9 +27,11 @@ import { useFeedKeyboard } from '@/features/for-you/use-feed-keyboard';
 import { useForYouFeed } from '@/features/for-you/use-for-you-feed';
 import { useScreenVisible } from '@/features/for-you/use-screen-visible';
 import { useLikesStore } from '@/features/for-you/use-series-likes';
+import { useLoopAdvance } from '@/features/for-you/use-loop-advance';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
+import type { Series } from '@/types/home';
 import type { FeedFooterState, FeedKeyAction, ForYouItem, PlayIntent } from '@/types/for-you';
 
 const NO_ITEMS: readonly ForYouItem[] = [];
@@ -50,6 +53,7 @@ export function ForYouScreen() {
   const [muted, setMuted] = useState(false);
   const [mutedByBrowser, setMutedByBrowser] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [episodesFor, setEpisodesFor] = useState<Series | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const announcementTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -99,6 +103,14 @@ export function ForYouScreen() {
   };
   const step = (delta: -1 | 1) => goTo(activeIndex + delta);
 
+  // After 5 plays in a row of the same episode, move on to the next item (R14).
+  useLoopAdvance({
+    episodeKey: activeItem ? `${activeItem.series.id}:${activeItem.episode.number}` : null,
+    progress,
+    enabled: isVisible && wantsPlay && activeItem !== null,
+    onAdvance: () => step(1),
+  });
+
   const togglePlay = () => {
     if (!activeItem) return;
     setIntent(toggledIntent(wantsPlay));
@@ -124,7 +136,7 @@ export function ForYouScreen() {
     if (result === 'failed') announce(FOR_YOU_COPY.shareFailed);
   };
 
-  const openEpisodes = (item: ForYouItem) => router.push(seriesHref(item.series.id));
+  const openEpisodes = (item: ForYouItem) => setEpisodesFor(item.series);
   const openPlayer = (item: ForYouItem) => router.push(playerHref(item.series.id, item.episode.number));
 
   const onKey = (action: FeedKeyAction) => {
@@ -261,6 +273,16 @@ export function ForYouScreen() {
       style={[styles.screen, { backgroundColor: isWide ? theme.background : FOR_YOU_COLORS.stage }]}
       testID="for-you-screen">
       {renderBody()}
+
+      <EpisodesPanel
+        series={episodesFor}
+        wide={windowSize.width >= Layout.breakpoints.desktop}
+        onClose={() => setEpisodesFor(null)}
+        onSelect={(id, n) => {
+          setEpisodesFor(null);
+          router.push(playerHref(id, n));
+        }}
+      />
 
       {/* Phone: "For You" over the video (wireframe). Desktop: the top bar is shared, so name the page for screen readers. */}
       <View style={[styles.titleBar, { top: insets.top + Spacing.two }]}>

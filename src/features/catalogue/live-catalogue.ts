@@ -1,7 +1,7 @@
-import { GENRES, LANGUAGES } from '@/constants/taste-picker';
+import { LANGUAGES } from '@/constants/taste-picker';
 import type { HomeBanner, Series } from '@/types/home';
 import type { EpisodeDetails } from '@/types/series';
-import type { GenreId, LanguageId } from '@/types/taste-picker';
+import type { LanguageId } from '@/types/taste-picker';
 
 /** Columns read from `public.series` (live series only; RLS also hides drafts from viewers). */
 export type LiveSeriesRow = {
@@ -46,7 +46,6 @@ export type LiveCatalogue = {
 /** Series published within this many days count as "New" (Search filter, Home's New releases). */
 export const NEW_RELEASE_DAYS = 14;
 
-const GENRE_IDS: ReadonlySet<string> = new Set(GENRES.map((genre) => genre.id));
 const LANGUAGE_IDS: ReadonlySet<string> = new Set(LANGUAGES.map((language) => language.id));
 
 /**
@@ -89,16 +88,17 @@ export function buildLiveCatalogue(
 
   for (const row of seriesRows) {
     const run = playableRun(episodesBySeries.get(row.id) ?? []);
-    // Nothing watchable yet, or a genre / language the app has no tab for: not shown.
+    // Nothing watchable yet, or no genre / a language the app has no tab for: not shown. Any genre slug is allowed.
     if (run.length === 0) continue;
-    if (!row.genre || !GENRE_IDS.has(row.genre) || !row.language || !LANGUAGE_IDS.has(row.language)) continue;
+    const genre = row.genre?.trim().toLowerCase();
+    if (!genre || !row.language || !LANGUAGE_IDS.has(row.language)) continue;
 
     const publishedAt = dateOnly(row.published_at, now);
     const ageDays = (now.getTime() - new Date(publishedAt).getTime()) / 86_400_000;
     catalogue.push({
       id: row.id,
       title: row.title,
-      genre: row.genre as GenreId,
+      genre,
       language: row.language as LanguageId,
       episodeCount: Math.max(row.planned_episodes ?? 0, run.length),
       releasedEpisodeCount: run.length,

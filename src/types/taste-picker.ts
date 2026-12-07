@@ -1,13 +1,9 @@
-/** Stored in `profiles.genres` as these lowercase slugs; labels live in constants. */
-export type GenreId =
-  | 'romance'
-  | 'revenge'
-  | 'family'
-  | 'thriller'
-  | 'fantasy'
-  | 'comedy'
-  | 'crime'
-  | 'historical';
+/**
+ * A genre slug (lowercase), as stored in `series.genre` and `profiles.genres`. Any slug the admin
+ * publishes is valid, so a new genre appears with no code change; `GENRES` in constants only
+ * supplies the preferred order and labels for the well-known ones.
+ */
+export type GenreId = string;
 
 /** Stored in `profiles.languages` as these lowercase slugs. */
 export type LanguageId = 'hindi' | 'english' | 'tamil' | 'telugu' | 'kannada' | 'bengali' | 'marathi';

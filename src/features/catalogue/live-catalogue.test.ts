@@ -89,14 +89,13 @@ describe('buildLiveCatalogue', () => {
     expect(catalogue[0]?.status).toBe('completed');
   });
 
-  it('leaves out a series with nothing watchable, or with a genre or language the app does not know', () => {
+  it('leaves out a series with nothing watchable, or with a language the app does not know', () => {
     const rows = [
       series({ id: 'none' }),
-      series({ id: 'bad-genre', genre: 'sci-fi' }),
-      series({ id: 'bad-lang', language: 'klingon' }),
+            series({ id: 'bad-lang', language: 'klingon' }),
       series({ id: 'ok' }),
     ];
-    const episodes = ['none', 'bad-genre', 'bad-lang', 'ok'].flatMap((id) => (id === 'none' ? [] : [episode(1, { series_id: id })]));
+    const episodes = ['none', 'bad-lang', 'ok'].flatMap((id) => (id === 'none' ? [] : [episode(1, { series_id: id })]));
     expect(buildLiveCatalogue(rows, episodes, NOW).catalogue.map((entry) => entry.id)).toEqual(['ok']);
   });
 

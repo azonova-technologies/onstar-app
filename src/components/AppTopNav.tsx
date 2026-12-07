@@ -1,15 +1,16 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Search } from 'lucide-react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { CoinPill } from '@/components/CoinPill';
-import { ComingSoonButton } from '@/components/ComingSoonButton';
 import { TopNavAvatar } from '@/components/TopNavAvatar';
-import { SearchIcon } from '@/components/icons/SearchIcon';
-import { APP_NAV_COPY, APP_NAV_LAYOUT, ICON_SIZE, TOP_NAV_LINKS } from '@/constants/app-nav';
+import { VipButton } from '@/components/ui/VipButton';
+import { Wordmark } from '@/components/ui/Wordmark';
+import { APP_NAV_COPY, APP_NAV_LAYOUT, TOP_NAV_LINKS } from '@/constants/app-nav';
 import { ROUTES } from '@/constants/routes';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Layout, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
+import { useNavChrome } from '@/store/nav-chrome';
 import type { TopNavId } from '@/types/app-nav';
 import type { PressableInteractionState } from '@/types/onboarding';
 
@@ -17,14 +18,21 @@ type AppTopNavProps = {
   /** The tab on screen, `browse` on the Search page, or null when no link is current (Series page). */
   active: TopNavId | null;
   topInset: number;
+  /** Transparent over the Home hero until the page scrolls (then solid). Other pages are always solid. */
+  overlay?: boolean;
   /** Search field press. Defaults to opening Search; the Search page passes "focus my field". */
   onSearch?: () => void;
 };
 
 /** Desktop / tablet web bar (≥ 768 px): replaces the bottom tabs, and tops the Search page. */
-export function AppTopNav({ active, topInset, onSearch }: AppTopNavProps) {
+export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTopNavProps) {
   const theme = useTheme();
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const solidAfterScroll = useNavChrome((state) => state.solid);
+  const transparent = overlay && !solidAfterScroll;
+  // Tablet widths: search collapses to an icon so the links, VIP and avatar all fit.
+  const compact = width < Layout.breakpoints.desktop;
 
   return (
     <View
@@ -33,10 +41,15 @@ export function AppTopNav({ active, topInset, onSearch }: AppTopNavProps) {
       aria-label={APP_NAV_COPY.mainNavLabel}
       style={[
         styles.bar,
-        { backgroundColor: theme.background, borderBottomColor: theme.backgroundSelected, paddingTop: topInset },
+        overlay ? styles.overlay : null,
+        {
+          backgroundColor: transparent ? Colors.dark.scrim : theme.background,
+          borderBottomColor: transparent ? 'transparent' : theme.border,
+          paddingTop: topInset,
+        },
       ]}>
       <View style={styles.row}>
-        <Text style={[styles.brand, { color: theme.text }]}>{APP_NAV_COPY.brand}</Text>
+        <Wordmark heading={false} size={APP_NAV_LAYOUT.brandFontSize} />
 
         <View role="tablist" aria-label={APP_NAV_COPY.tabsLabel} style={styles.links}>
           {TOP_NAV_LINKS.map((link) => {
@@ -69,16 +82,17 @@ export function AppTopNav({ active, topInset, onSearch }: AppTopNavProps) {
             aria-label={APP_NAV_COPY.search}
             onPress={onSearch ?? (() => router.push(ROUTES.search))}
             style={(state: PressableInteractionState) => [
-              styles.search,
-              { borderColor: theme.text, opacity: pressableOpacity(state) },
+              compact ? styles.searchIcon : styles.search,
+              { borderColor: theme.borderStrong, opacity: pressableOpacity(state) },
             ]}>
-            <SearchIcon color={theme.textSecondary} size={ICON_SIZE * 0.75} />
-            <Text aria-hidden numberOfLines={1} style={[styles.searchPlaceholder, { color: theme.textSecondary }]}>
-              {APP_NAV_COPY.searchPlaceholder}
-            </Text>
+            <Search size={18} color={theme.textSecondary} aria-hidden />
+            {compact ? null : (
+              <Text aria-hidden numberOfLines={1} style={[styles.searchPlaceholder, { color: theme.textSecondary }]}>
+                {APP_NAV_COPY.searchPlaceholder}
+              </Text>
+            )}
           </Pressable>
-          <CoinPill />
-          <ComingSoonButton label={APP_NAV_COPY.getCoins} variant="primary" />
+          <VipButton />
           <Pressable
             role="button"
             aria-label={APP_NAV_COPY.profile}
@@ -86,7 +100,7 @@ export function AppTopNav({ active, topInset, onSearch }: AppTopNavProps) {
             style={(state: PressableInteractionState) => [
               styles.avatar,
               {
-                borderColor: theme.text,
+                borderColor: theme.borderStrong,
                 backgroundColor: active === 'profile' ? theme.backgroundSelected : theme.backgroundElement,
                 opacity: pressableOpacity(state),
               },
@@ -104,13 +118,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
+  searchIcon: { width: Layout.minTouchTarget, height: Layout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
   row: {
     width: '100%',
-    maxWidth: APP_NAV_LAYOUT.topNavMaxWidth,
+    maxWidth: 1440,
     minHeight: APP_NAV_LAYOUT.topNavHeight,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.four,
+    gap: Spacing.three,
     paddingHorizontal: Spacing.four,
   },
   brand: {

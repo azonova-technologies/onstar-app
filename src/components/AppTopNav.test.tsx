@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { AppTopNav } from '@/components/AppTopNav';
-import { APP_NAV_COPY, DUMMY_COIN_BALANCE } from '@/constants/app-nav';
+import { APP_NAV_COPY } from '@/constants/app-nav';
 import { ROUTES } from '@/constants/routes';
 
 const mockRouter = { navigate: jest.fn(), push: jest.fn() };
@@ -20,7 +20,7 @@ describe('AppTopNav', () => {
     expect(screen.getAllByRole('tab')).toHaveLength(5);
     expect(screen.getByRole('tab', { name: 'My List' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Home' })).not.toBeSelected();
-    expect(screen.getByRole('tab', { name: 'Browse' })).not.toBeSelected();
+    expect(screen.getByRole('tab', { name: 'Categories' })).not.toBeSelected();
   });
 
   it('can show no link as current (Series page, 3.1-P)', async () => {
@@ -37,7 +37,7 @@ describe('AppTopNav', () => {
     await fireEvent.press(screen.getByRole('tab', { name: 'For You' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.forYou);
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Browse' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Categories' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.search);
 
     await fireEvent.press(screen.getByRole('button', { name: APP_NAV_COPY.search }));
@@ -51,7 +51,7 @@ describe('AppTopNav', () => {
     const onSearch = jest.fn();
     await render(<AppTopNav active="browse" topInset={0} onSearch={onSearch} />);
 
-    expect(screen.getByRole('tab', { name: 'Browse' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: 'Categories' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Home' })).not.toBeSelected();
 
     await fireEvent.press(screen.getByRole('button', { name: APP_NAV_COPY.search }));
@@ -59,13 +59,10 @@ describe('AppTopNav', () => {
     expect(mockRouter.push).not.toHaveBeenCalled();
   });
 
-  it('shows the visual-only coin balance and Get coins', async () => {
+  it('shows the VIP button, which opens Subscriptions', async () => {
     await render(<AppTopNav active="home" topInset={0} />);
 
-    expect(screen.getByRole('img', { name: APP_NAV_COPY.coinBalanceLabel(DUMMY_COIN_BALANCE) })).toBeTruthy();
-    const getCoins = screen.getByRole('button', { name: APP_NAV_COPY.comingSoonLabel(APP_NAV_COPY.getCoins) });
-    await fireEvent.press(getCoins);
-    expect(mockRouter.navigate).not.toHaveBeenCalled();
-    expect(mockRouter.push).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'VIP subscriptions' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.rewards);
   });
 });

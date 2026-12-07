@@ -65,3 +65,6 @@ Claude outputs/
 
 # Wrangler local state
 .wrangler/
+
+# Reference videos are never committed (licence unknown); served locally by scripts/serve-videos.mjs
+assets/videos/

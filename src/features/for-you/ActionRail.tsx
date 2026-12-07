@@ -1,16 +1,15 @@
-import type { ReactNode, RefObject } from 'react';
+import { Bookmark, Heart, List, Share2, type LucideIcon } from 'lucide-react-native';
+import { useEffect, useRef, type RefObject } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-
-import { BookmarkIcon } from '@/components/icons/BookmarkIcon';
-import { HeartIcon } from '@/components/icons/HeartIcon';
-import { ListIcon } from '@/components/icons/ListIcon';
-import { ShareIcon } from '@/components/icons/ShareIcon';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { FOR_YOU_COLORS, FOR_YOU_COPY, FOR_YOU_LAYOUT } from '@/constants/for-you';
-import { Fonts } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 import { formatCount } from '@/features/for-you/for-you-feed';
 import { useSeriesLike } from '@/features/for-you/use-series-likes';
 import { useSeriesSave } from '@/features/for-you/use-series-saves';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
+import { tapHaptic } from '@/lib/haptics';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import type { Series } from '@/types/home';
 
@@ -25,7 +24,9 @@ type ActionRailProps = {
 };
 
 type RailButtonProps = {
-  icon: (color: string) => ReactNode;
+  Icon: LucideIcon;
+  /** Fill colour when `pressed` (liked / saved). */
+  activeColor?: string;
   caption: string;
   accessibilityLabel: string;
   color: string;
@@ -38,7 +39,8 @@ type RailButtonProps = {
 };
 
 function RailButton({
-  icon,
+  Icon,
+  activeColor,
   caption,
   accessibilityLabel,
   color,
@@ -49,6 +51,17 @@ function RailButton({
   testID,
   buttonRef,
 }: RailButtonProps) {
+  const reduced = useReducedMotion();
+  const scale = useSharedValue(1);
+  const wasPressed = useRef(pressed);
+  // Short pop when the state flips (save / like), none with reduced motion.
+  useEffect(() => {
+    if (wasPressed.current === pressed) return;
+    wasPressed.current = pressed;
+    if (pressed !== undefined && reduced === false) scale.set(withSequence(withTiming(1.3, { duration: 90 }), withSpring(1, { damping: 8, stiffness: 220 })));
+  }, [pressed, reduced, scale]);
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  const iconColor = pressed && activeColor ? activeColor : color;
   return (
     <Pressable
       ref={buttonRef}
@@ -57,10 +70,15 @@ function RailButton({
       aria-pressed={pressed}
       aria-disabled={comingSoon || undefined}
       accessibilityState={pressed === undefined ? undefined : { selected: pressed }}
-      onPress={comingSoon ? undefined : onPress}
+      onPress={comingSoon ? undefined : () => {
+        if (pressed !== undefined) tapHaptic();
+        onPress?.();
+      }}
       testID={testID}
       style={(state) => [styles.button, { opacity: pressableOpacity(state) }]}>
-      {icon(color)}
+      <Animated.View style={popStyle}>
+        <Icon size={FOR_YOU_LAYOUT.railIconSize} color={iconColor} fill={pressed && activeColor ? activeColor : 'none'} aria-hidden />
+      </Animated.View>
       <Text
         aria-hidden
         style={[styles.caption, { color }, tone === 'overlay' ? styles.captionShadow : null]}
@@ -85,9 +103,8 @@ export function ActionRail({ series, tone, onEpisodes, onShare, episodesRef }: A
       <RailButton
         tone={tone}
         color={color}
-        icon={(iconColor) => (
-          <HeartIcon color={like.isLiked ? FOR_YOU_COLORS.liked : iconColor} size={FOR_YOU_LAYOUT.railIconSize} />
-        )}
+        Icon={Heart}
+        activeColor={FOR_YOU_COLORS.liked}
         caption={count}
         accessibilityLabel={FOR_YOU_COPY.likeLabel(count)}
         pressed={like.isLiked}
@@ -97,7 +114,8 @@ export function ActionRail({ series, tone, onEpisodes, onShare, episodesRef }: A
       <RailButton
         tone={tone}
         color={color}
-        icon={(iconColor) => <BookmarkIcon color={iconColor} size={FOR_YOU_LAYOUT.railIconSize} />}
+        Icon={Bookmark}
+        activeColor={Colors.dark.accentText}
         caption={save.isSaved ? FOR_YOU_COPY.saved : FOR_YOU_COPY.save}
         accessibilityLabel={FOR_YOU_COPY.saveLabel(series.title)}
         pressed={save.isSaved}
@@ -107,7 +125,7 @@ export function ActionRail({ series, tone, onEpisodes, onShare, episodesRef }: A
       <RailButton
         tone={tone}
         color={color}
-        icon={(iconColor) => <ListIcon color={iconColor} size={FOR_YOU_LAYOUT.railIconSize} />}
+        Icon={List}
         caption={FOR_YOU_COPY.episodes}
         accessibilityLabel={FOR_YOU_COPY.episodesLabel(series.title)}
         onPress={onEpisodes}
@@ -117,7 +135,7 @@ export function ActionRail({ series, tone, onEpisodes, onShare, episodesRef }: A
       <RailButton
         tone={tone}
         color={color}
-        icon={(iconColor) => <ShareIcon color={iconColor} size={FOR_YOU_LAYOUT.railIconSize} />}
+        Icon={Share2}
         caption={FOR_YOU_COPY.share}
         accessibilityLabel={FOR_YOU_COPY.shareLabel(series.title)}
         onPress={onShare}

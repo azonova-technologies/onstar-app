@@ -5,7 +5,6 @@ import { AccessibilityInfo, FlatList } from 'react-native';
 import {
   EPISODES_SHEET_COPY,
   PHONE_PLAYER_COPY,
-  PLAYER_MENU_COPY,
   SHEET_COPY,
   UNLOCK_COPY,
   UP_NEXT_TIMING,
@@ -162,8 +161,14 @@ afterEach(async () => {
   });
 });
 
+/** A tap on the video pauses it once the double-tap window (250 ms) has passed. */
+async function tapToPause() {
+  await fireEvent.press(screen.getByTestId('player-tap-surface'));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+}
+
 describe('PlayerScreen — layout (wireframe 3.2)', () => {
-  it('plays ?ep= full screen: h1, Next line, rail, speed / CC / Auto, ⋯', async () => {
+  it('plays ?ep= full screen: h1, rail, floating back, only the duration slider (R15–R19)', async () => {
     await renderPlayer({ id: BRIDE, ep: '3' });
     expect(await heading(3)).toHaveProp('aria-level', 1);
 
@@ -172,73 +177,21 @@ describe('PlayerScreen — layout (wireframe 3.2)', () => {
     expect(player.play).toHaveBeenCalled();
     // The player group (the stage's tap surface carries the same name for VoiceOver / TalkBack).
     expect(screen.getAllByLabelText(PLAYER_COPY.region(BRIDE_TITLE, 3)).some((node) => node.props.role === 'group')).toBe(true);
-    expect(screen.getByTestId('player-caption')).toHaveTextContent('EP 3 / 60 · Next: EP 4');
-    expect(screen.getByTestId('player-caption')).toHaveProp('aria-label', 'Episode 3 of 60. Next: episode 4');
     expect(screen.getByTestId('player-scrubber')).toHaveProp('aria-label', PLAYER_COPY.progress);
-    expect(screen.getByTestId('player-speed')).toHaveTextContent('1.0×');
-    expect(screen.getByRole('button', { name: PLAYER_COPY.captionsLabel })).toBeTruthy();
-    expect(screen.getByRole('button', { name: PLAYER_COPY.qualityLabel })).toBeTruthy();
+    expect(screen.getByRole('button', { name: SERIES_COPY.back })).toBeTruthy();
     expect(screen.getByTestId('like-button')).toBeTruthy();
-    expect(screen.getByRole('button', { name: PHONE_PLAYER_COPY.more })).toBeTruthy();
-    // Phones have no full screen button: the page already is.
-    expect(screen.queryByTestId('player-fullscreen')).toBeNull();
+    for (const gone of ['player-caption', 'player-speed', 'player-quality', 'player-play-pause', 'player-fullscreen']) {
+      expect(screen.queryByTestId(gone)).toBeNull();
+    }
+    expect(screen.queryByRole('button', { name: PLAYER_COPY.captionsLabel })).toBeNull();
+    expect(screen.queryByRole('button', { name: PHONE_PLAYER_COPY.more })).toBeNull();
   });
 
-  it('EP 12: "Next: EP 13 (locked)", read as "Next: episode 13, locked"', async () => {
-    await renderPlayer({ id: BRIDE, ep: '12' });
-    await heading(12);
-    expect(screen.getByTestId('player-caption')).toHaveTextContent('EP 12 / 60 · Next: EP 13 (locked)');
-    expect(screen.getByTestId('player-caption')).toHaveProp('aria-label', 'Episode 12 of 60. Next: episode 13, locked');
-  });
-
-  it('CC / Auto / ⋯ items show their coming-soon messages; Share copies the link', async () => {
+  it('Share copies the link', async () => {
     await renderPlayer({ id: BRIDE, ep: '3' });
     await heading(3);
-    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.captionsLabel }));
-    expect(liveRegion()).toHaveTextContent(SERIES_COPY.captionsSoon);
-    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.qualityLabel }));
-    expect(liveRegion()).toHaveTextContent(SERIES_COPY.qualitySoon);
     await fireEvent.press(screen.getByRole('button', { name: `Share ${BRIDE_TITLE}` }));
     await waitFor(() => expect(liveRegion()).toHaveTextContent(SERIES_COPY.linkCopied));
-
-    await fireEvent.press(screen.getByRole('button', { name: PHONE_PLAYER_COPY.more }));
-    await fireEvent.press(screen.getByRole('menuitem', { name: PLAYER_MENU_COPY.report }));
-    expect(liveRegion()).toHaveTextContent(PLAYER_MENU_COPY.reportSoon);
-    await fireEvent.press(screen.getByRole('button', { name: PHONE_PLAYER_COPY.more }));
-    await fireEvent.press(screen.getByRole('menuitem', { name: PLAYER_MENU_COPY.goToSeries }));
-    expect(mockRouter.push).toHaveBeenCalledWith(seriesHref(BRIDE));
-  });
-
-  it('⋯ Autoplay settings opens Settings (6.2-C)', async () => {
-    await renderPlayer({ id: BRIDE, ep: '3' });
-    await heading(3);
-    await fireEvent.press(screen.getByRole('button', { name: PHONE_PLAYER_COPY.more }));
-    await fireEvent.press(screen.getByRole('menuitem', { name: PLAYER_MENU_COPY.autoplaySettings }));
-
-    expect(mockRouter.push).toHaveBeenCalledWith(ROUTES.settings);
-  });
-
-  it('the quality chip shows the Settings choice, capped by Data saver on mobile data (6.2-D, E)', async () => {
-    useSettingsStore.setState({ values: { ...SETTINGS_DEFAULTS, videoQuality: '720p' } });
-    await renderPlayer({ id: BRIDE, ep: '3' });
-    await heading(3);
-    expect(screen.getAllByRole('button', { name: PLAYER_COPY.qualityValueLabel('720p') }).length).toBeGreaterThan(0);
-
-    mockNetwork.state = { type: NetworkStateType.CELLULAR };
-    await act(async () => useSettingsStore.setState({ values: { ...SETTINGS_DEFAULTS, dataSaver: true } }));
-    expect(screen.getAllByRole('button', { name: PLAYER_COPY.qualityValueLabel('480p') }).length).toBeGreaterThan(0);
-
-    await act(async () => useSettingsStore.setState({ values: { ...SETTINGS_DEFAULTS } }));
-    expect(screen.getAllByRole('button', { name: PLAYER_COPY.qualityLabel }).length).toBeGreaterThan(0);
-  });
-
-  it('speed cycles and carries to the next episode', async () => {
-    await renderPlayer({ id: BRIDE, ep: '3' });
-    await heading(3);
-    await fireEvent.press(screen.getByTestId('player-speed'));
-    expect(activePlayer().playbackRate).toBe(1.25);
-    await swipeTo(4);
-    expect(activePlayer().playbackRate).toBe(1.25);
   });
 });
 
@@ -445,20 +398,6 @@ describe('PlayerScreen — Up next (3.5)', () => {
     expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '4' });
   });
 
-  it('the ⋯ menu holds the countdown; closing it resumes', async () => {
-    await renderPlayer({ id: BRIDE, ep: '3' });
-    await heading(3);
-    await endEpisode(activePlayer());
-    await fireEvent.press(screen.getByRole('button', { name: PHONE_PLAYER_COPY.more }));
-    setTick(FAST_TICK);
-    const held = label().props.children;
-    await wait(150);
-    expect(label().props.children).toBe(held);
-    expect(mockRouter.setParams).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('menuitem', { name: PLAYER_MENU_COPY.close }));
-    await waitFor(() => expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '4' }));
-  });
-
   it('a swipe during Up next drops it and goes where the swipe went', async () => {
     // The card stays up without a countdown, so the swipe can't race it (the timed case: use-up-next.test).
     jest.mocked(useAutoplayNextSetting).mockReturnValue(false);
@@ -557,7 +496,6 @@ describe('PlayerScreen — Up next (3.5)', () => {
       fetchMock.mockResolvedValue(seriesDetailFrom([ongoing, ...others], [], { seriesId: BRIDE }));
       await renderPlayer({ id: BRIDE, ep: '3' });
       await heading(3, 'Ongoing');
-      expect(screen.getByTestId('player-caption')).toHaveTextContent('EP 3 / 50 · Latest episode');
       await endEpisode(activePlayer());
       expect(screen.getByRole('heading', { name: 'You’re all caught up' })).toBeTruthy();
       expect(screen.getByTestId('up-next-finished-body')).toHaveTextContent('EP 4 of 50 is coming soon. Until then, try these:');
@@ -592,7 +530,7 @@ describe('PlayerScreen — progress (rule 3)', () => {
     const three = activePlayer();
     three.duration = 60;
     await act(async () => three.emit('timeUpdate', { currentTime: 20 }));
-    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.pause }));
+    await tapToPause();
     await waitFor(() => expect(useWatchProgressStore.getState().records[BRIDE]).toMatchObject({ episodeNumber: 3, positionSeconds: 20 }));
     await settle();
 
@@ -612,7 +550,7 @@ describe('PlayerScreen — progress (rule 3)', () => {
     await heading(12);
     const player = activePlayer();
     await act(async () => player.emit('timeUpdate', { currentTime: 0 }));
-    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.pause }));
+    await tapToPause();
     await act(flushNotifications);
     expect(useWatchProgressStore.getState().records[BRIDE]).toBeUndefined();
   });
@@ -864,7 +802,7 @@ describe('PlayerScreen — Episodes sheet (3.3)', () => {
     await renderPlayer({ id: BRIDE, ep: '12' });
     await heading(12);
     const twelve = activePlayer();
-    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.pause }));
+    await tapToPause();
     await openSheet();
     twelve.play.mockClear();
     await fireEvent.press(screen.getByRole('button', { name: SHEET_COPY.close }));
