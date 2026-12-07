@@ -19,12 +19,17 @@ function readVariant() {
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = readVariant();
   // Only the dev client needs the extra exp+onstar scheme; app.json keeps it off for every other build.
-  const plugins =
+  const basePlugins =
     variant === VARIANTS.development
       ? config.plugins?.map((plugin): NonNullable<ExpoConfig['plugins']>[number] =>
           Array.isArray(plugin) && plugin[0] === 'expo-dev-client' ? [plugin[0], { addGeneratedScheme: true }] : plugin,
         )
       : config.plugins;
+  // iOS 27 SDK requires the UIKit scene life cycle; expo-build-properties enables it.
+  const plugins: ExpoConfig['plugins'] = [
+    ...(basePlugins ?? []),
+    ['expo-build-properties', { ios: { enableSceneSupport: true } }],
+  ];
   return {
     ...(config as ExpoConfig),
     ...(variant && { name: variant.name, scheme: variant.scheme }),

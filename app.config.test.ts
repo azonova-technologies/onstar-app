@@ -18,9 +18,9 @@ describe('app.config', () => {
     else process.env.APP_VARIANT = original;
   });
 
-  it('changes nothing outside ios when APP_VARIANT is unset', () => {
-    const { ios, ...rest } = resolve();
-    const { ios: baseIos, ...baseRest } = base;
+  it('changes nothing outside ios and plugins when APP_VARIANT is unset', () => {
+    const { ios, plugins, ...rest } = resolve();
+    const { ios: baseIos, plugins: _basePl, ...baseRest } = base;
     expect(rest).toEqual(baseRest);
     expect(ios).toEqual({
       ...baseIos,
@@ -28,6 +28,7 @@ describe('app.config', () => {
       supportsTablet: false,
       config: { usesNonExemptEncryption: false },
     });
+    expect(plugins).toContainEqual(['expo-build-properties', { ios: { enableSceneSupport: true } }]);
   });
 
   it.each([
@@ -42,9 +43,9 @@ describe('app.config', () => {
     expect(config.android).toEqual(base.android);
     const devClient = ['expo-dev-client', { addGeneratedScheme: variant === 'development' }];
     expect(config.plugins).toContainEqual(devClient);
-    expect(config.plugins?.filter((p) => p[0] !== 'expo-dev-client')).toEqual(
-      base.plugins?.filter((p) => p[0] !== 'expo-dev-client'),
-    );
+    expect(config.plugins).toContainEqual(['expo-build-properties', { ios: { enableSceneSupport: true } }]);
+    const skipPlugins = (p: unknown) => !Array.isArray(p) || (p[0] !== 'expo-dev-client' && p[0] !== 'expo-build-properties');
+    expect(config.plugins?.filter(skipPlugins)).toEqual(base.plugins?.filter(skipPlugins));
   });
 
   it('rejects a mistyped variant instead of falling back to production', () => {
