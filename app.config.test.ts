@@ -19,7 +19,7 @@ describe('app.config', () => {
   });
 
   it('changes nothing outside ios and plugins when APP_VARIANT is unset', () => {
-    const { ios, plugins, mods: _mods, ...rest } = resolve();
+    const { ios, plugins, mods: _mods, ...rest } = resolve() as ExpoConfig & { mods?: unknown }; // withXcodeProject adds `mods`, not in ExpoConfig
     const { ios: baseIos, plugins: _basePl, ...baseRest } = base;
     expect(rest).toEqual(baseRest);
     expect(ios).toEqual({
