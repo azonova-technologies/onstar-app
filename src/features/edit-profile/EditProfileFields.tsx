@@ -14,16 +14,15 @@ import {
 import { EDIT_PROFILE_COPY, EDIT_PROFILE_LAYOUT } from '@/constants/edit-profile';
 import { SETTINGS_COLORS } from '@/constants/settings';
 import { Fonts, Spacing } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import type { PressableInteractionState } from '@/types/onboarding';
 
 const IS_WEB = Platform.OS === 'web';
 
-/** Error red with enough contrast in both themes (6.2's red: 5.6 : 1 light, 7.2 : 1 dark). */
+/** Error red on the dark layers (7 : 1 or more). */
 export function useErrorColor(): string {
-  return useColorScheme() === 'dark' ? SETTINGS_COLORS.dangerDark : SETTINGS_COLORS.dangerLight;
+  return SETTINGS_COLORS.danger;
 }
 
 type PhotoPickerProps = {

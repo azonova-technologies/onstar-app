@@ -1,3 +1,4 @@
+import { Colors, Scrims } from '@/constants/theme';
 export const FOR_YOU_COPY = {
   title: 'For You',
   loading: 'Loading For You',
@@ -78,22 +79,22 @@ export const FOR_YOU_TIMING = {
 /** Wheel distance (px) that counts as "move one card". */
 export const FOR_YOU_WHEEL_THRESHOLD = 40;
 
-/** The video area is dark in both themes (wireframe 2.2), so these don't follow `useTheme()`. */
+/** Colours over video. They come from the theme tokens and never change with the page. */
 export const FOR_YOU_COLORS = {
-  stage: '#0B0B0C',
-  tile: '#1C1C1F',
-  text: '#FFFFFF',
-  textSecondary: '#D4D4D8',
+  stage: Colors.dark.background,
+  tile: Colors.dark.backgroundElement,
+  text: Colors.dark.onVideo,
+  textSecondary: Colors.dark.onVideoMuted,
   /** Gradient stops, top to bottom: keeps white text readable over bright frames. */
-  bottomScrim: ['rgba(0,0,0,0)', 'rgba(0,0,0,0.35)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.78)'],
-  topScrim: ['rgba(0,0,0,0.5)', 'rgba(0,0,0,0)'],
-  track: 'rgba(255,255,255,0.3)',
-  fill: '#FFFFFF',
-  primaryButton: '#FFFFFF',
-  primaryButtonText: '#111111',
-  chip: 'rgba(0,0,0,0.55)',
-  liked: '#FF3B5C',
-  textShadow: 'rgba(0,0,0,0.6)',
+  bottomScrim: Scrims.videoBottom,
+  topScrim: Scrims.videoTop,
+  track: Colors.dark.videoTrack,
+  fill: Colors.dark.onVideo,
+  primaryButton: Colors.dark.onVideo,
+  primaryButtonText: Colors.dark.onLight,
+  chip: Colors.dark.videoControlBg,
+  liked: Colors.dark.like,
+  textShadow: Colors.dark.textShadow,
 } as const;
 
 export const FOR_YOU_LAYOUT = {

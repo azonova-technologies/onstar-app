@@ -9,7 +9,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { makeSeries } from '@/test-utils/series';
 import type { SeriesEpisode } from '@/types/series';
 
-jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'light') }));
+jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'dark') }));
 
 const series = makeSeries({ id: 'bride', title: 'The CEO’s Secret Bride', status: 'completed', episodeCount: 60, releasedEpisodeCount: 60 });
 const similar = [
@@ -107,11 +107,11 @@ describe('UpNextOverlay — Up next (wireframe 3.5)', () => {
 
   it('follows the theme: white card in light, black in dark', async () => {
     await renderOverlay();
-    expect(StyleSheet.flatten(screen.getByTestId('up-next-card').props.style).backgroundColor).toBe(Colors.light.background);
+    expect(StyleSheet.flatten(screen.getByTestId('up-next-card').props.style).backgroundColor).toBe(Colors.dark.background);
     jest.mocked(useColorScheme).mockReturnValue('dark');
     await renderOverlay();
     expect(StyleSheet.flatten(screen.getByTestId('up-next-card').props.style).backgroundColor).toBe(Colors.dark.background);
-    jest.mocked(useColorScheme).mockReturnValue('light');
+    jest.mocked(useColorScheme).mockReturnValue('dark');
   });
 });
 

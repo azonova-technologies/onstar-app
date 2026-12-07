@@ -71,7 +71,7 @@ jest.mock('@/lib/supabase', () => {
 });
 jest.mock('@/features/profile/use-profile', () => ({ returnToProfile: jest.fn() }));
 jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
-jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'light') }));
+jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'dark') }));
 
 const layout = jest.mocked(useLayoutMetrics);
 const PHONE: LayoutMetrics = { isWide: false, contentWidth: 375 };
@@ -127,7 +127,7 @@ describe('Feedback (6.4)', () => {
     // Mutations too: their default 5-minute clean-up timer would keep Jest running (as 6.3).
     client.setDefaultOptions({ queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } });
     layout.mockReturnValue(PHONE);
-    jest.mocked(useColorScheme).mockReturnValue('light');
+    jest.mocked(useColorScheme).mockReturnValue('dark');
     useAuthStore.setState({ session: google, status: 'ready' });
   });
 
@@ -187,8 +187,8 @@ describe('Feedback (6.4)', () => {
       jest.mocked(useColorScheme).mockReturnValue('dark');
       await renderFeedback();
       await press(sendButton());
-      expect(flat(screen.getByText(FEEDBACK_COPY.topicRequired)).color).toBe(SETTINGS_COLORS.dangerDark);
-      expect(flat(message()).borderColor).toBe(SETTINGS_COLORS.dangerDark);
+      expect(flat(screen.getByText(FEEDBACK_COPY.topicRequired)).color).toBe(SETTINGS_COLORS.danger);
+      expect(flat(message()).borderColor).toBe(SETTINGS_COLORS.danger);
     });
   });
 
@@ -208,7 +208,7 @@ describe('Feedback (6.4)', () => {
       expect(screen.getByTestId('feedback-message-counter')).toHaveTextContent('5 / 1000');
       await type('x'.repeat(1001));
       expect(screen.getByTestId('feedback-message-counter')).toHaveTextContent('1001 / 1000');
-      expect(flat(screen.getByTestId('feedback-message-counter')).color).toBe(SETTINGS_COLORS.dangerLight);
+      expect(flat(screen.getByTestId('feedback-message-counter')).color).toBe(SETTINGS_COLORS.danger);
     });
 
     it('errors on blur, as the field’s hint (phones)', async () => {

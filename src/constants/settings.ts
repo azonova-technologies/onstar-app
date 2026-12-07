@@ -1,4 +1,5 @@
 import { SIGN_IN_PROVIDERS } from '@/constants/auth';
+import { Colors } from '@/constants/theme';
 import type { AppSettings, SettingKey, ToggleSettingKey, VideoQuality } from '@/types/settings';
 
 /** First run, and any value missing or unknown in storage or on the profile (6.2-A). */
@@ -112,8 +113,7 @@ export const SETTINGS_LAYOUT = {
   optionMinHeight: 48,
 } as const;
 
-/** Red for Delete account, readable on white and on black (4.5 : 1 or more). */
+/** Red for Delete account, readable on the dark layers (7 : 1 or more). */
 export const SETTINGS_COLORS = {
-  dangerLight: '#C62A2F',
-  dangerDark: '#FF6369',
+  danger: Colors.dark.danger,
 } as const;

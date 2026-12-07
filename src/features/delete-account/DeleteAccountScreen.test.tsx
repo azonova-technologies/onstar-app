@@ -76,7 +76,7 @@ jest.mock('@/lib/supabase', () => ({
 }));
 jest.mock('@/features/settings/use-settings', () => ({ returnToSettings: jest.fn() }));
 jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
-jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'light') }));
+jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'dark') }));
 
 const layout = jest.mocked(useLayoutMetrics);
 const PHONE: LayoutMetrics = { isWide: false, contentWidth: 375 };
@@ -138,7 +138,7 @@ describe('Delete account (6.5)', () => {
     client = createQueryClient();
     client.setDefaultOptions({ queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } });
     layout.mockReturnValue(PHONE);
-    jest.mocked(useColorScheme).mockReturnValue('light');
+    jest.mocked(useColorScheme).mockReturnValue('dark');
     useAuthStore.setState({ session: google, status: 'ready' });
     takeSignInNotice();
     await AsyncStorage.clear();
@@ -195,7 +195,7 @@ describe('Delete account (6.5)', () => {
       expect(flat(deleteButton()).backgroundColor).toBe(DELETE_ACCOUNT_COLORS.buttonFill);
       expect(flat(label).color).toBe('#FFFFFF');
       expect(flat(screen.getByTestId('delete-account-icon', { includeHiddenElements: true })).borderColor).toBe(
-        SETTINGS_COLORS.dangerLight,
+        SETTINGS_COLORS.danger,
       );
       await screen.unmount();
 
@@ -203,7 +203,7 @@ describe('Delete account (6.5)', () => {
       await renderScreen();
       expect(flat(deleteButton()).backgroundColor).toBe('#C62A2F');
       expect(flat(screen.getByTestId('delete-account-icon', { includeHiddenElements: true })).borderColor).toBe(
-        SETTINGS_COLORS.dangerDark,
+        SETTINGS_COLORS.danger,
       );
     });
   });
@@ -230,7 +230,7 @@ describe('Delete account (6.5)', () => {
       await press(deleteButton());
       expect(screen.getByTestId('delete-account-confirm-error')).toHaveTextContent('Type DELETE to confirm.');
       expect(field().props.accessibilityHint).toBe('Type DELETE to confirm.');
-      expect(flat(field()).borderColor).toBe(SETTINGS_COLORS.dangerLight);
+      expect(flat(field()).borderColor).toBe(SETTINGS_COLORS.danger);
       expect(testIdOf(focus.mock.calls.at(-1)?.[0])).toBe('delete-account-confirm');
       expect(mockServer.calls).toHaveLength(0);
       focus.mockRestore();

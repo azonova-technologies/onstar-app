@@ -1,3 +1,4 @@
+import { Colors } from '@/constants/theme';
 /** Notifications (5.3): opened from the bell on Profile (6.1). */
 
 export const NOTIFICATIONS_COPY = {
@@ -49,7 +50,7 @@ export const NOTIFICATIONS_TIMING = {
 
 /** Bell badge; the same in light and dark (the bell's name carries the count, so colour isn't the only cue). */
 export const NOTIFICATIONS_COLORS = {
-  badge: '#D93036',
+  badge: Colors.dark.dangerFill,
 } as const;
 
 export const NOTIFICATIONS_LAYOUT = {

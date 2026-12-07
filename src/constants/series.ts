@@ -1,4 +1,5 @@
 import type { PlaybackSpeed } from '@/types/series';
+import { Colors } from '@/constants/theme';
 
 export const SERIES_QUERY_KEY = 'series' as const;
 
@@ -145,13 +146,13 @@ export const SERIES_LAYOUT = {
   toastBottom: 32,
 } as const;
 
-/** The player surface is dark in both themes (as For You), so these don't follow `useTheme()`. */
+/** Colours over video, from the theme tokens (as For You). */
 export const PLAYER_COLORS = {
-  stage: '#0B0B0C',
-  bar: 'rgba(0,0,0,0.55)',
-  text: '#FFFFFF',
-  textSecondary: 'rgba(255,255,255,0.72)',
-  track: 'rgba(255,255,255,0.3)',
-  border: 'rgba(255,255,255,0.7)',
-  toast: 'rgba(20,20,22,0.92)',
+  stage: Colors.dark.background,
+  bar: Colors.dark.videoControlBg,
+  text: Colors.dark.onVideo,
+  textSecondary: Colors.dark.onVideoMuted,
+  track: Colors.dark.videoTrack,
+  border: Colors.dark.videoBorder,
+  toast: Colors.dark.toast,
 } as const;

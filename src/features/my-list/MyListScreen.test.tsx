@@ -37,7 +37,7 @@ jest.mock('expo-router', () => {
 });
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
-jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'light') }));
+jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'dark') }));
 jest.mock('@/features/home/home-feed', () => ({
   ...jest.requireActual('@/features/home/home-feed'),
   fetchHomeFeed: jest.fn(),
@@ -89,7 +89,7 @@ describe('MyListScreen (5.1)', () => {
     useSavesStore.setState({ savedIds: { ...SAMPLE_IDS }, savedMeta: { ...MOCK_SAVED_SERIES } });
     useWatchProgressStore.setState({ records: {} });
     useAuthStore.setState({ session: null, status: 'ready' });
-    jest.mocked(useColorScheme).mockReturnValue('light');
+    jest.mocked(useColorScheme).mockReturnValue('dark');
   });
 
   afterEach(async () => {
@@ -147,8 +147,8 @@ describe('MyListScreen (5.1)', () => {
 
     it('light theme: title and secondary status colour', async () => {
       await renderMyList();
-      expect(flat(screen.getByText('Not started', { includeHiddenElements: true })).color).toBe(Colors.light.textSecondary);
-      expect(flat(screen.getByText('Monsoon Hearts', { includeHiddenElements: true })).color).toBe(Colors.light.text);
+      expect(flat(screen.getByText('Not started', { includeHiddenElements: true })).color).toBe(Colors.dark.textSecondary);
+      expect(flat(screen.getByText('Monsoon Hearts', { includeHiddenElements: true })).color).toBe(Colors.dark.text);
     });
 
     it('dark theme', async () => {
