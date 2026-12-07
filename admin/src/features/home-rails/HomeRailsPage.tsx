@@ -139,7 +139,7 @@ export function HomeRailsPage() {
               return (
                 <li key={row.id} className={`${GRID} border-b border-neutral-300 px-4 py-3 last:border-b-0`}>
                   {row.poster_url ? (
-                    <img src={row.poster_url} alt="" className="aspect-[9/16] w-12 rounded border border-neutral-300 object-cover" />
+                    <img src={row.poster_url} alt="" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} className="aspect-[9/16] w-12 rounded border border-neutral-300 object-cover" />
                   ) : (
                     <span aria-hidden="true" className="aspect-[9/16] w-12 rounded border border-dashed border-neutral-400 bg-neutral-100" />
                   )}
