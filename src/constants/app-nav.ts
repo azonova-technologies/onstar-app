@@ -1,3 +1,5 @@
+import { Layout } from '@/constants/theme';
+
 import { ROUTES } from '@/constants/routes';
 import type { AppTab, TopNavLink } from '@/types/app-nav';
 
@@ -57,5 +59,5 @@ export const APP_NAV_LAYOUT = {
   borderWidth: 1.5,
   avatarSize: 40,
   coinIconSize: 16,
-  minTouchTarget: 44,
+  minTouchTarget: Layout.minTouchTarget,
 } as const;

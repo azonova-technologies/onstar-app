@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { APP_NAV_COPY } from '@/constants/app-nav';
+import { mockNetwork, NetworkStateType } from '@/test-support/expo-network-mock';
 import { HOME_COPY } from '@/constants/home';
 import { collectionHref, genreHref, resumeHref, ROUTES, seriesHref } from '@/constants/routes';
 import { MOCK_HOME_FEED } from '@/data/mock-home';
@@ -146,6 +147,18 @@ describe('HomeScreen', () => {
 
     expect(await heading(HOME_COPY.trending)).toBeTruthy();
     expect(fetchFeed).toHaveBeenCalledTimes(2);
+  });
+
+  it('says "You’re offline" when the feed fails with no connection', async () => {
+    mockNetwork.state = { type: NetworkStateType.NONE, isConnected: false, isInternetReachable: false };
+    try {
+      fetchFeed.mockRejectedValueOnce(new Error('offline'));
+      await renderHome();
+      expect(await heading(HOME_COPY.offlineTitle)).toBeTruthy();
+      expect(screen.getByRole('button', { name: HOME_COPY.retry })).toBeTruthy();
+    } finally {
+      mockNetwork.state = { type: NetworkStateType.WIFI, isConnected: true, isInternetReachable: true };
+    }
   });
 
   it('says so when the feed is empty', async () => {

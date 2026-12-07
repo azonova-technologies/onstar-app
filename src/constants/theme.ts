@@ -18,10 +18,12 @@ export const Colors = {
 
     // Extra layers and text.
     surfaceRaised: '#262634',
-    textTertiary: '#8B8BA3',
+    textTertiary: '#9494AB',
     textDisabled: '#5E5E73',
     border: '#2B2B3A',
     borderStrong: '#3D3D52',
+    /** Boundary of text fields: 3.6 : 1 on the surface layer (WCAG 1.4.11 needs 3 : 1). */
+    inputBorder: '#6B6B85',
     overlay: 'rgba(5, 5, 9, 0.72)',
     scrim: 'rgba(5, 5, 9, 0.55)',
     pressedOverlay: 'rgba(255, 255, 255, 0.08)',

@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     minHeight: 56,
     borderRadius: Radius.md,
     borderWidth: 1.5,
-    borderColor: Colors.dark.borderStrong,
+    borderColor: Colors.dark.inputBorder,
     backgroundColor: Colors.dark.backgroundElement,
     color: Colors.dark.text,
     paddingHorizontal: Spacing.three,

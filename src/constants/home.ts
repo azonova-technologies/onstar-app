@@ -1,5 +1,5 @@
 import { ROUTES } from '@/constants/routes';
-import { Scrims } from '@/constants/theme';
+import { Layout, Scrims } from '@/constants/theme';
 import type { SeriesStatus } from '@/types/home';
 
 export const HOME_COPY = {
@@ -20,6 +20,8 @@ export const HOME_COPY = {
   loading: 'Loading Home',
   errorTitle: 'Couldn’t load Home',
   errorBody: 'Check your connection and try again.',
+  offlineTitle: 'You’re offline',
+  offlineBody: 'Connect to the internet and try again. Your saved list is waiting.',
   retry: 'Try again',
   emptyFeed: 'Nothing to watch yet. Check back soon.',
   emptyGenreRail: (genre: string) => `No ${genre} series yet.`,
@@ -86,12 +88,12 @@ export const HOME_LAYOUT = {
   progressHeight: 3,
   posterRadius: 8,
   heroRadius: 14,
-  pillMinHeight: 44,
+  pillMinHeight: Layout.minTouchTarget,
   pillRadius: 999,
   pillBorderWidth: 1.5,
   pillFontSize: 14,
   badgeFontSize: 11,
-  minTouchTarget: 44,
+  minTouchTarget: Layout.minTouchTarget,
 } as const;
 
 export const HOME_FOOTER_COPY = {

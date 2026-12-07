@@ -1,3 +1,5 @@
+import { Layout } from '@/constants/theme';
+
 export const SEARCH_COPY = {
   heading: 'Search',
   fieldLabel: 'Search',
@@ -55,7 +57,7 @@ export const SEARCH_LAYOUT = {
   wideMaxWidth: 720,
   mobileGutter: 16,
   wideGutter: 24,
-  fieldHeight: 44,
+  fieldHeight: Layout.minTouchTarget,
   fieldRadius: 10,
   fieldBorderWidth: 1.5,
   fieldFontSize: 16,
@@ -65,7 +67,7 @@ export const SEARCH_LAYOUT = {
   bodyFontSize: 15,
   smallFontSize: 13,
   linkFontSize: 14,
-  minTouchTarget: 44,
+  minTouchTarget: Layout.minTouchTarget,
   chipGap: 8,
   trendingRankWidth: 28,
   genreColumnsMobile: 2,

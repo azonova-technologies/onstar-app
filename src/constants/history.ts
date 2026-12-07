@@ -1,4 +1,4 @@
-import { Colors } from '@/constants/theme';
+import { Colors, Layout } from '@/constants/theme';
 /** History (5.2): the second My List segment. */
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
@@ -82,7 +82,7 @@ export const HISTORY_LAYOUT = {
   widePaddingHorizontal: 12,
   playTarget: 44,
   playGlyph: 14,
-  minTouchTarget: 44,
+  minTouchTarget: Layout.minTouchTarget,
   // Swipe (5.2-E).
   actionWidth: 88,
   /** Release past this share of the row width → removed at once. */

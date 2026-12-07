@@ -1,4 +1,4 @@
-import { Colors } from '@/constants/theme';
+import { Colors, Layout } from '@/constants/theme';
 /** Notifications (5.3): opened from the bell on Profile (6.1). */
 
 export const NOTIFICATIONS_COPY = {
@@ -58,7 +58,7 @@ export const NOTIFICATIONS_LAYOUT = {
   titleFontSize: 18,
   wideTitleFontSize: 32,
   headerActionFontSize: 15,
-  minTouchTarget: 44,
+  minTouchTarget: Layout.minTouchTarget,
   /** Rows: dot column, then the text. */
   rowPaddingVertical: 16,
   dotColumn: 24,
@@ -74,7 +74,7 @@ export const NOTIFICATIONS_LAYOUT = {
   emptyBodyFontSize: 15,
   emptyButtonMaxWidth: 320,
   // Bell.
-  bellSize: 44,
+  bellSize: Layout.minTouchTarget,
   bellIconSize: 24,
   badgeSize: 10,
 } as const;

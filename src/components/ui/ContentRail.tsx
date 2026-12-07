@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Layout, Spacing, Type } from '@/constants/theme';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 type ContentRailProps<T> = {
   title: string;
@@ -21,10 +22,11 @@ type ContentRailProps<T> = {
 export function ContentRail<T>({ title, items, keyOf, renderItem, onViewAll, gutter = Spacing.three, gap = Spacing.two + 4, arrows = false }: ContentRailProps<T>) {
   const listRef = useRef<FlatList<T>>(null);
   const offset = useRef(0);
+  const reduced = useReducedMotion();
   const [viewport, setViewport] = useState(0);
   const page = (dir: 1 | -1) => {
     const next = Math.max(0, offset.current + dir * viewport * 0.8);
-    listRef.current?.scrollToOffset({ offset: next, animated: true });
+    listRef.current?.scrollToOffset({ offset: next, animated: reduced === false });
   };
   return (
     <View role="region" aria-label={title} style={styles.rail}>

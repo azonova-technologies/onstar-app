@@ -1,3 +1,5 @@
+import { Layout } from '@/constants/theme';
+
 import { SIGN_IN_PROVIDERS } from '@/constants/auth';
 
 /** Edit profile (6.3): limits, storage, copy and layout. */
@@ -88,7 +90,7 @@ export const EDIT_PROFILE_LAYOUT = {
   wideTitleFontSize: 32,
   /** Desktop form column (6.3-O). */
   wideMaxWidth: 480,
-  minTouchTarget: 44,
+  minTouchTarget: Layout.minTouchTarget,
   photoSize: 96,
   initialsFontSize: 32,
   labelFontSize: 14,

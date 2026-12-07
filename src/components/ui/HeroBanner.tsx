@@ -103,7 +103,9 @@ export function HeroBanner({ slides, width, height, wide = false, topInset = 0 }
       ) : (
         <View role="tablist" aria-label="Choose featured series" style={styles.dots}>
           {slides.map((slide, i) => (
-            <Pressable key={slide.id} role="tab" aria-selected={i === index} aria-label={`Featured ${i + 1} of ${slides.length}`} onPress={() => goTo(i)} hitSlop={{ top: 14, bottom: 14, left: 6, right: 6 }} style={[styles.dot, i === index ? styles.dotOn : null]} />
+            <Pressable key={slide.id} role="tab" aria-selected={i === index} aria-label={`Featured ${i + 1} of ${slides.length}`} onPress={() => goTo(i)} style={styles.dotHit}>
+              <View style={[styles.dot, i === index ? styles.dotOn : null]} />
+            </Pressable>
           ))}
         </View>
       )}
@@ -118,7 +120,9 @@ const styles = StyleSheet.create({
   thumb: { width: 72, height: 108, borderRadius: Radius.md, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', opacity: 0.75 },
   thumbOn: { borderColor: Colors.dark.onVideo, opacity: 1 },
   play: { alignSelf: 'flex-start', minWidth: 160, marginTop: Spacing.two, minHeight: Layout.minTouchTarget + 8 },
-  dots: { position: 'absolute', bottom: Spacing.three, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: Spacing.two },
+  dots: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center' },
+  // The dot is small; its target is a full touch-target high and wide enough to stay clear of its neighbours.
+  dotHit: { minWidth: Layout.minTouchTarget * 0.6, height: Layout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 6, height: 6, borderRadius: Radius.pill, backgroundColor: Colors.dark.borderStrong },
   dotOn: { width: 20, backgroundColor: Colors.dark.onVideo },
 });

@@ -1,3 +1,5 @@
+import { Layout } from '@/constants/theme';
+
 import { SIGN_IN_PROVIDERS } from '@/constants/auth';
 import type { ProfileRow } from '@/types/profile';
 
@@ -41,7 +43,7 @@ export const PROFILE_LAYOUT = {
   /** Desktop column, as History and Notifications (5.2-K, 5.3-P). */
   wideMaxWidth: 720,
   widePaddingHorizontal: 12,
-  minTouchTarget: 44,
+  minTouchTarget: Layout.minTouchTarget,
   avatarSize: 64,
   initialsFontSize: 22,
   nameFontSize: 18,

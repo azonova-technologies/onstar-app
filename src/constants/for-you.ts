@@ -1,4 +1,4 @@
-import { Colors, Scrims } from '@/constants/theme';
+import { Colors, Layout, Scrims } from '@/constants/theme';
 export const FOR_YOU_COPY = {
   title: 'For You',
   loading: 'Loading For You',
@@ -111,7 +111,7 @@ export const FOR_YOU_LAYOUT = {
   overlayRightInset: 76,
   progressHeight: 3,
   buttonRadius: 10,
-  minTouchTarget: 44,
+  minTouchTarget: Layout.minTouchTarget,
   indicatorSize: 72,
   heartBurstSize: 110,
   /** Desktop: card height = stage height minus this (top + bottom room). */
