@@ -18,7 +18,7 @@ type ButtonProps = {
 };
 
 /**
- * Pill button. Primary is the violet gradient with white text (5 : 1 or more); secondary is an
+ * Pill button. Primary is the blue gradient with white text (5 : 1 or more); secondary is an
  * outline. The label is always visible, the target is at least 44pt (iOS) / 48dp (Android).
  */
 export function Button({ label, onPress, variant = 'primary', icon, busy, disabled, block, style, testID }: ButtonProps) {

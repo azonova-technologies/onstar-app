@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     borderRadius: Radius.md,
     borderWidth: 1.5,
-    borderColor: Colors.dark.borderStrong,
+    borderColor: Colors.dark.inputBorder,
     backgroundColor: Colors.dark.backgroundElement,
     color: Colors.dark.text,
   },

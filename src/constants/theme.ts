@@ -1,7 +1,7 @@
 /**
  * OnStar design tokens: the single source for colour, gradient, spacing, radius, type and motion.
  * The app is dark only. Screens read colours through `useTheme()` / `Colors`, never as literals.
- * Accent: violet (option A, chosen 2026-12-07). Contrast ratios are in DESIGN.md.
+ * Accent: logo blue (retuned from violet, 2026-12-07). Contrast ratios are in DESIGN.md.
  */
 
 import { Platform } from 'react-native';
@@ -18,20 +18,22 @@ export const Colors = {
 
     // Extra layers and text.
     surfaceRaised: '#262634',
-    textTertiary: '#8B8BA3',
+    textTertiary: '#9494AB',
     textDisabled: '#5E5E73',
     border: '#2B2B3A',
     borderStrong: '#3D3D52',
+    /** Boundary of text fields: 3.6 : 1 on the surface layer (WCAG 1.4.11 needs 3 : 1). */
+    inputBorder: '#6B6B85',
     overlay: 'rgba(5, 5, 9, 0.72)',
     scrim: 'rgba(5, 5, 9, 0.55)',
     pressedOverlay: 'rgba(255, 255, 255, 0.08)',
 
-    // Brand accent (violet).
-    accent: '#7352F7',
-    accentPressed: '#6340E8',
+    // Brand accent (blue, from the OnStar logo).
+    accent: '#1F6FEB',
+    accentPressed: '#1A5FD0',
     /** Accent for text and icons on the dark layers (the base accent is too dim for small text). */
-    accentText: '#A18FFF',
-    accentSoft: 'rgba(115, 82, 247, 0.16)',
+    accentText: '#6CB0FF',
+    accentSoft: 'rgba(31, 111, 235, 0.16)',
     onAccent: '#FFFFFF',
 
     // Status.
@@ -71,38 +73,38 @@ export const Scrims = {
 
 /** Gradients. Directions are set by the component that draws them. */
 export const Gradients = {
-  /** Page background: near-black with a faint violet bloom. */
-  screen: { colors: ['#0A0A10', '#120F22'] },
+  /** Page background: near-black with a faint blue bloom. */
+  screen: { colors: ['#0A0A10', '#0B1424'] },
   /** Bottom scrim over hero artwork, fades into the page background. */
   bannerScrim: {
     colors: ['rgba(10, 10, 16, 0)', 'rgba(10, 10, 16, 0.72)', '#0A0A10'],
     locations: [0, 0.6, 1],
   },
   /** Large rank numbers on "Trending now". */
-  rank: { colors: ['#D4C9FF', '#7352F7', '#3A2A9C'], locations: [0, 0.55, 1] },
+  rank: { colors: ['#CFE4FF', '#1F6FEB', '#123C85'], locations: [0, 0.55, 1] },
   /** VIP: icon, plan cards, badges. Gold, so it never reads as the brand accent. */
   vip: { colors: ['#FFE7A3', '#F5B83D', '#B9791A'], locations: [0, 0.5, 1] },
   /** Primary button and active states. */
-  accent: { colors: ['#7352F7', '#5F3DE0'] },
+  accent: { colors: ['#1F6FEB', '#1A5FD0'] },
   /** Closing "OnStar" wordmark block on Home. */
-  wordmark: { colors: ['#0A0A10', '#1E1650', '#4B34C7'], locations: [0, 0.55, 1] },
+  wordmark: { colors: ['#0A0A10', '#0F2347', '#1F5BC4'], locations: [0, 0.55, 1] },
   /** Poster placeholders and onboarding art. Each pair is used as a diagonal gradient. */
   poster: [
-    { colors: ['#4B34C7', '#13131C'] },
+    { colors: ['#1F5BC4', '#13131C'] },
     { colors: ['#B33F8C', '#1A0F24'] },
     { colors: ['#1F6F8B', '#0E1A24'] },
     { colors: ['#B9791A', '#1D1508'] },
     { colors: ['#2E8B6A', '#0C1D17'] },
-    { colors: ['#5C3AA8', '#0E0B1F'] },
+    { colors: ['#2B4FA8', '#0B1020'] },
   ],
   /** Genre tiles and taste-picker choices, assigned by a stable hash of the genre id. */
   genre: [
-    { colors: ['#6A47F0', '#2A1B7A'] },
+    { colors: ['#1F6FEB', '#12356E'] },
     { colors: ['#C23A82', '#6E1D4A'] },
     { colors: ['#1B7F9E', '#124A5E'] },
     { colors: ['#A8660B', '#5A3507'] },
     { colors: ['#177A53', '#12513B'] },
-    { colors: ['#7A55F0', '#3B1E8C'] },
+    { colors: ['#4A5FD6', '#1E2A7A'] },
     { colors: ['#B84F1F', '#7A2F12'] },
     { colors: ['#3F6FD8', '#1D3E86'] },
   ],

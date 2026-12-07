@@ -1,5 +1,5 @@
 import { SIGN_IN_PROVIDERS } from '@/constants/auth';
-import { Colors } from '@/constants/theme';
+import { Colors, Layout } from '@/constants/theme';
 
 /** Feature 6.5 Delete account: copy, the confirm word, colours and layout. */
 
@@ -64,7 +64,7 @@ export const DELETE_ACCOUNT_LAYOUT = {
   wideTitleFontSize: 32,
   /** Desktop column (6.5-M, as 6.4-O). */
   wideMaxWidth: 480,
-  minTouchTarget: 44,
+  minTouchTarget: Layout.minTouchTarget,
   iconCircle: 72,
   iconBorder: 2,
   bodyFontSize: 16,

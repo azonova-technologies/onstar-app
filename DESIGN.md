@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: OnStar
-description: Dark-only, cinematic vertical short-drama app for Android, web and iOS, with one violet accent.
+description: Dark-only, cinematic vertical short-drama app for Android, web and iOS, with one blue accent taken from the logo.
 colors:
   background: "#0A0A10"
   surface: "#13131C"
@@ -11,10 +11,11 @@ colors:
   border-strong: "#3D3D52"
   text: "#F5F5FA"
   text-secondary: "#A9A9BC"
-  text-tertiary: "#8B8BA3"
-  primary: "#7352F7"
-  accent-pressed: "#6340E8"
-  accent-text: "#A18FFF"
+  text-tertiary: "#9494AB"
+  input-border: "#6B6B85"
+  primary: "#1F6FEB"
+  accent-pressed: "#1A5FD0"
+  accent-text: "#6CB0FF"
   on-accent: "#FFFFFF"
   vip-gold: "#F5B83D"
   success: "#3DDC97"
@@ -75,11 +76,11 @@ spacing:
 
 ## Overview
 
-OnStar is a vertical short-drama app: 1 to 3 minute episodes watched by swiping. The interface is a dark stage for artwork and video, with one violet accent. It is dark on every screen and platform (splash, status bar, Android navigation bar, keyboard, dialogs, web page background); there is no light theme.
+OnStar is a vertical short-drama app: 1 to 3 minute episodes watched by swiping. The interface is a dark stage for artwork and video, with one blue accent taken from the logo. It is dark on every screen and platform (splash, status bar, Android navigation bar, keyboard, dialogs, web page background); there is no light theme.
 
 ## Colors
 
-Layers run from `background` up through `surface`, `surface-selected` and `surface-raised`; use a lighter layer only to lift something above a darker one. `primary` (the violet accent, `Colors.dark.accent` in code) fills primary buttons, selected chips and active states, with `on-accent` text (AA at 4.9 : 1). Use `accent-text` for small violet text and icons on dark layers, since `primary` itself is too dim there. `vip-gold` and its gradient belong to VIP and Hot only, so gold never reads as the brand accent. Heart-liked uses `like` (pink), and red is reserved for errors and destructive actions. Screens take every colour from `src/constants/theme.ts`; no literals in screens.
+Layers run from `background` up through `surface`, `surface-selected` and `surface-raised`; use a lighter layer only to lift something above a darker one. `primary` (the blue accent, `Colors.dark.accent` in code) fills primary buttons, selected chips and active states, with `on-accent` text (AA at 4.6 : 1). Use `accent-text` for small blue text and icons on dark layers, since `primary` itself is too dim there. `vip-gold` and its gradient belong to VIP and Hot only, so gold never reads as the brand accent. Heart-liked uses `like` (pink), and red is reserved for errors and destructive actions. Screens take every colour from `src/constants/theme.ts`; no literals in screens.
 
 ## Typography
 
@@ -101,4 +102,4 @@ Posters, cards and sheets use `md` to `xl` radii; buttons and chips are pills. A
 
 ## Components
 
-Primary action is one pill with the accent gradient; secondary is an outline pill. Rank numbers on Trending are drawn with the rank gradient (violet) and overlap the poster. Continue watching is a slim bar docked above the tabs. Episodes open in a sheet over the video (about 60% height), a side panel on desktop. Loading uses skeletons that stop pulsing with reduced motion; empty and error states always say what happened and offer the next step.
+Primary action is one pill with the accent gradient; secondary is an outline pill. Rank numbers on Trending are drawn with the rank gradient (blue) and overlap the poster. Continue watching is a slim bar docked above the tabs. Episodes open in a sheet over the video (about 60% height), a side panel on desktop. Loading uses skeletons that stop pulsing with reduced motion; empty and error states always say what happened and offer the next step.

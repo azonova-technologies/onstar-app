@@ -1,5 +1,5 @@
 import { SIGN_IN_PROVIDERS } from '@/constants/auth';
-import { Colors } from '@/constants/theme';
+import { Colors, Layout } from '@/constants/theme';
 import type { AppSettings, SettingKey, ToggleSettingKey, VideoQuality } from '@/types/settings';
 
 /** First run, and any value missing or unknown in storage or on the profile (6.2-A). */
@@ -106,7 +106,7 @@ export const SETTINGS_LAYOUT = {
   checkboxRadius: 3,
   checkboxBorder: 1.5,
   versionFontSize: 13,
-  minTouchTarget: 44,
+  minTouchTarget: Layout.minTouchTarget,
   /** Desktop: as History / Profile (5.2-K, 6.1-H). */
   wideMaxWidth: 720,
   widePaddingHorizontal: 12,

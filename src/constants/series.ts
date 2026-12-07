@@ -1,5 +1,5 @@
 import type { PlaybackSpeed } from '@/types/series';
-import { Colors } from '@/constants/theme';
+import { Colors, Layout } from '@/constants/theme';
 
 export const SERIES_QUERY_KEY = 'series' as const;
 
@@ -112,10 +112,10 @@ export const SERIES_TIMING = {
 } as const;
 
 export const SERIES_LAYOUT = {
-  minTouchTarget: 44,
+  minTouchTarget: Layout.minTouchTarget,
   /** Phone cover: width × this = height (wireframe 3.1). */
   coverAspect: 0.68,
-  coverButtonSize: 44,
+  coverButtonSize: Layout.minTouchTarget,
   phoneColumns: 6,
   desktopColumns: 10,
   keyGap: 8,

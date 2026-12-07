@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
+import { useNetworkState } from 'expo-network';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ContentRail } from '@/components/ui/ContentRail';
 import { ContinueBar } from '@/components/ui/ContinueBar';
-import { ErrorState } from '@/components/ui/StateViews';
+import { ErrorState, OfflineState } from '@/components/ui/StateViews';
 import { GenreChip } from '@/components/ui/Genre';
 import { HeroBanner, type HeroSlide } from '@/components/ui/HeroBanner';
 import { PosterCard, type PosterBadge } from '@/components/ui/PosterCard';
@@ -46,6 +47,8 @@ export function HomeScreen() {
   const { isWide, contentWidth } = useLayoutMetrics();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const feed = useHomeFeed();
+  const network = useNetworkState();
+  const offline = network.isConnected === false || network.isInternetReachable === false;
   const [filter, setFilter] = useState<GenreFilter>('all');
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
   const setNavSolid = useNavChrome((state) => state.setSolid);
@@ -83,7 +86,11 @@ export function HomeScreen() {
   if (feed.isError) {
     return (
       <View style={styles.root}>
-        <ErrorState title={HOME_COPY.errorTitle} body={HOME_COPY.errorBody} actionLabel={HOME_COPY.retry} onAction={() => feed.refetch()} />
+        {offline ? (
+          <OfflineState title={HOME_COPY.offlineTitle} body={HOME_COPY.offlineBody} actionLabel={HOME_COPY.retry} onAction={() => feed.refetch()} />
+        ) : (
+          <ErrorState title={HOME_COPY.errorTitle} body={HOME_COPY.errorBody} actionLabel={HOME_COPY.retry} onAction={() => feed.refetch()} />
+        )}
       </View>
     );
   }

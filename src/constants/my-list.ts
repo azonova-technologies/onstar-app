@@ -1,3 +1,5 @@
+import { Layout } from '@/constants/theme';
+
 /** My List (5.1). */
 
 export const MY_LIST_COPY = {
@@ -50,7 +52,7 @@ export const MY_LIST_LAYOUT = {
   wideTitleFontSize: 32,
   headerHeight: 56,
   headerActionFontSize: 16,
-  segmentHeight: 44,
+  segmentHeight: Layout.minTouchTarget,
   segmentRadius: 12,
   segmentBorderWidth: 1.5,
   segmentFontSize: 15,
@@ -62,7 +64,7 @@ export const MY_LIST_LAYOUT = {
   checkInset: 6,
   checkBorderWidth: 2,
   editBarPadding: 12,
-  buttonHeight: 44,
+  buttonHeight: Layout.minTouchTarget,
   /** Desktop edit bar buttons (5.1-L). */
   wideEditButtonWidth: 180,
   buttonRadius: 999,
@@ -70,6 +72,6 @@ export const MY_LIST_LAYOUT = {
   emptyIconSize: 48,
   emptyTitleFontSize: 20,
   bodyFontSize: 15,
-  minTouchTarget: 44,
+  minTouchTarget: Layout.minTouchTarget,
   toastGap: 12,
 } as const;

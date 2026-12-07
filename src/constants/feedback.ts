@@ -1,3 +1,5 @@
+import { Layout } from '@/constants/theme';
+
 /** Feedback (6.4): topics, limits, database names, copy and layout. */
 import { SIGN_IN_PROVIDERS } from '@/constants/auth';
 import type { FeedbackCategoryOption } from '@/types/feedback';
@@ -73,7 +75,7 @@ export const FEEDBACK_LAYOUT = {
   wideTitleFontSize: 32,
   /** Desktop form column (6.4-O, as 6.3-O). */
   wideMaxWidth: 480,
-  minTouchTarget: 44,
+  minTouchTarget: Layout.minTouchTarget,
   labelFontSize: 14,
   inputFontSize: 16,
   inputLineHeight: 22,

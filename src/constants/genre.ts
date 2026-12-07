@@ -1,3 +1,5 @@
+import { Layout } from '@/constants/theme';
+
 /** Wireframe 2.5: "Infinite scroll, 30 series per page." Shared by See all. */
 export const GENRE_PAGE_SIZE = 30;
 
@@ -50,6 +52,6 @@ export const GENRE_LAYOUT = {
   bodyFontSize: 15,
   messageTitleFontSize: 17,
   sectionGap: 16,
-  minTouchTarget: 44,
+  minTouchTarget: Layout.minTouchTarget,
   iconSize: 22,
 } as const;

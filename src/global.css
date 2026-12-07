@@ -10,6 +10,6 @@
 
 /* Visible keyboard focus on every platform-web control (WCAG 2.4.7). */
 :focus-visible {
-  outline: 2px solid #a18fff;
+  outline: 2px solid #6cb0ff;
   outline-offset: 2px;
 }

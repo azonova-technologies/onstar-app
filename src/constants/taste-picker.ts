@@ -1,3 +1,5 @@
+import { Layout } from '@/constants/theme';
+
 import type { GenreId, LanguageId, TasteOption } from '@/types/taste-picker';
 
 /** Wireframe 1.5 order. Home's genre pills (2.1) and Search's "Browse genres" (2.3) reuse this list. */
@@ -58,7 +60,7 @@ export const TASTE_PICKER_LAYOUT = {
   sectionLabelFontSize: 17,
   errorFontSize: 14,
   // WCAG 2.2 AA comfortable target; matches the Skip button.
-  chipMinHeight: 44,
+  chipMinHeight: Layout.minTouchTarget,
   chipBorderWidth: 1.5,
   chipFontSize: 15,
   chipGap: 10,

@@ -1,3 +1,5 @@
+import { Layout } from '@/constants/theme';
+
 import type { OnboardingSlideContent } from '@/types/onboarding';
 
 /** Wireframe 1.2 — short episodes · free first episodes · coins & VIP. */
@@ -45,7 +47,7 @@ export const ONBOARDING_LAYOUT = {
   buttonRadius: 10,
   buttonBorderWidth: 1.5,
   buttonFontSize: 16,
-  skipMinSize: 44,
+  skipMinSize: Layout.minTouchTarget,
 } as const;
 
 export const ONBOARDING_INTERACTION = {
