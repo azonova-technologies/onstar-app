@@ -90,7 +90,6 @@ export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onS
             <p className="mb-1 text-sm font-bold">Poster</p>
             {posterSrc ? (
               <img src={posterSrc} alt="Series poster" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} className="mb-2 aspect-[9/16] w-full rounded-lg border-2 border-line object-cover" />
-              <img src={posterSrc} alt="Series poster" className="mb-2 aspect-[9/16] w-full rounded-lg border-2 border-line object-cover" />
             ) : null}
             <DropZone
               title="Drop 9:16 poster"
