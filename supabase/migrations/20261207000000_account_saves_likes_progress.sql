@@ -46,12 +46,15 @@ alter table public.series_likes enable row level security;
 alter table public.watch_progress enable row level security;
 
 -- Each viewer reads and writes only their own rows.
+drop policy if exists saved_series_own on public.saved_series;
 create policy saved_series_own on public.saved_series
   for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+drop policy if exists series_likes_own on public.series_likes;
 create policy series_likes_own on public.series_likes
   for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+drop policy if exists watch_progress_own on public.watch_progress;
 create policy watch_progress_own on public.watch_progress
   for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
@@ -60,6 +63,7 @@ create policy watch_progress_own on public.watch_progress
 create or replace function public.series_like_count(p_series_id text) returns bigint
   language sql security definer set search_path = public stable
   as $$ select count(*) from public.series_likes where series_id = p_series_id; $$;
-grant execute on function public.series_like_count(text) to authenticated, anon;
+revoke execute on function public.series_like_count(text) from public, anon;
+grant execute on function public.series_like_count(text) to authenticated;
 
 commit;
