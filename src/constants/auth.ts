@@ -12,7 +12,7 @@ export const APPLE_PROVIDER = 'apple';
 export const APPLE_CANCELLED_CODE = 'ERR_REQUEST_CANCELED';
 
 /** The sign-in choices this platform offers, for copy that names them. */
-export const SIGN_IN_PROVIDERS = Platform.OS === 'ios' ? 'Apple or Google' : 'Google';
+export const SIGN_IN_PROVIDERS = Platform.OS === 'ios' ? 'Apple, Google or phone' : 'Google or phone';
 
 /** Query / fragment keys Supabase puts on the redirect URL. */
 export const OAUTH_REDIRECT_PARAMS = {

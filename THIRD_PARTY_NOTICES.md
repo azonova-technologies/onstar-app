@@ -15,7 +15,7 @@ Everything below is bundled in, or used to build, the OnStar app. Licences are c
 |---|---|---|
 | Lucide icons (`lucide-react-native`) | https://lucide.dev | ISC (parts derived from Feather: MIT) |
 | Sign in with Apple button | `expo-apple-authentication`, drawn by Apple's own control, used per Apple's guidelines | Apple Human Interface Guidelines |
-| Google "G" mark | Official Google brand asset, used per Google's sign-in branding guidelines. **Not added yet** (Phase 3). | Google brand guidelines |
+| Google "G" mark | Official Google brand asset (`src/components/ui/GoogleMark.tsx`), used per Google's sign-in branding guidelines. | Google brand guidelines |
 
 The existing hand-drawn icons in `src/components/icons/` are first-party and are replaced by Lucide as screens are redesigned.
 
