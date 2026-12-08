@@ -6,7 +6,7 @@
 // Secrets (Supabase dashboard → Edge Functions → Secrets; never in git or EXPO_PUBLIC_*):
 //   SEND_SMS_HOOK_SECRETS   v1,whsec_… (the hook secret the dashboard shows)
 //   SMS_HASH_PEPPER         long random string; keys the per-number hash
-//   MSG91_AUTHKEY, MSG91_TEMPLATE_ID, MSG91_SENDER_ID (optional if the flow fixes it), MSG91_OTP_VAR (default VAR1)
+//   MSG91_AUTHKEY, MSG91_TEMPLATE_ID, MSG91_SENDER_ID (optional if the flow fixes it), MSG91_OTP_VAR (default VAR1), MSG91_ID_FIELD (template_id | flow_id)
 //   SMS_LIMIT_PER_HOUR (5), SMS_LIMIT_PER_DAY (10), SMS_DAILY_CAP (2000): optional, defaults in brackets
 //   SMS_DRY_RUN=1           log as sent without calling MSG91 (staging only, until DLT is registered)
 //   SUPABASE_URL and the service key are provided by the platform.
@@ -44,6 +44,7 @@ Deno.serve(async (request: Request) => {
     templateId: Deno.env.get('MSG91_TEMPLATE_ID'),
     senderId: Deno.env.get('MSG91_SENDER_ID'),
     otpVariable: Deno.env.get('MSG91_OTP_VAR'),
+    idField: Deno.env.get('MSG91_ID_FIELD'),
   });
   const log = (message: string, detail?: Record<string, unknown>) => console.error(message, JSON.stringify(detail ?? {}));
 

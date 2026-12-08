@@ -24,7 +24,7 @@ export type HookResult = { status: 200; body: Record<string, never> } | { status
 /** The parts of Supabase's hook payload that we read. */
 export type HookPayload = {
   user?: { id?: unknown; phone?: unknown; new_phone?: unknown; phone_change_sent_at?: unknown; confirmation_sent_at?: unknown };
-  sms?: { otp?: unknown };
+  sms?: { otp?: unknown; phone?: unknown };
 };
 
 export type ProviderResult = { ok: true; messageId: string | null } | { ok: false; error: string };
@@ -108,7 +108,8 @@ export async function handleSendSms(deps: SendSmsDeps, rawBody: string, headers:
   }
   const otp = payload.sms?.otp;
   if (!payload.user || typeof otp !== 'string' || !/^\d{6}$/.test(otp)) return failure(400, 'bad_request');
-  const e164 = targetNumber(payload.user);
+  // Newer Supabase versions say the target in `sms.phone`; older ones only in `user` (see targetNumber).
+  const e164 = toE164(payload.sms?.phone) ?? targetNumber(payload.user);
   if (!e164) return failure(400, 'bad_request');
 
   const userId = typeof payload.user.id === 'string' && UUID.test(payload.user.id) ? payload.user.id : null;

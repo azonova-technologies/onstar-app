@@ -3,8 +3,10 @@
 // are DLT-registered; their ids are server configuration (see index.ts), never in the app.
 //
 // The OTP goes in as a template variable (default VAR1; the DLT template must have one `{#var#}`).
-// UNVERIFIED against a live account: older MSG91 docs say `flow_id`, newer `template_id`. We send
-// `template_id` and read the answer defensively; confirm with one staging send once DLT is done.
+// MSG91's official API page (control.msg91.com/apidoc/textsms/send-sms-flow.php) names the field
+// `flow_id`; their current site examples use `template_id`. Not verifiable without an account, so the
+// field name is configuration (MSG91_ID_FIELD, default template_id): set it to flow_id if MSG91 refuses.
+// Success is {"type":"success","message":"<request id>"}, refusal {"type":"error","message":"…"}.
 
 // Self-contained on purpose: a `.ts` import would break the app's typecheck, which also compiles the tests.
 type ProviderResult = { ok: true; messageId: string | null } | { ok: false; error: string };
@@ -12,22 +14,23 @@ const PROVIDER_TIMEOUT_MS = 4000;
 
 export const MSG91_URL = 'https://control.msg91.com/api/v5/flow/';
 
-export type Msg91Config = { authKey: string; templateId: string; senderId: string | null; otpVariable: string };
+export type Msg91Config = { authKey: string; templateId: string; senderId: string | null; otpVariable: string; idField: 'template_id' | 'flow_id' };
 
 export function msg91ConfigFrom(env: {
   authKey?: string | null;
   templateId?: string | null;
   senderId?: string | null;
   otpVariable?: string | null;
+  idField?: string | null;
 }): Msg91Config | null {
   if (!env.authKey || !env.templateId) return null;
-  return { authKey: env.authKey, templateId: env.templateId, senderId: env.senderId || null, otpVariable: env.otpVariable || 'VAR1' };
+  return { authKey: env.authKey, templateId: env.templateId, senderId: env.senderId || null, otpVariable: env.otpVariable || 'VAR1', idField: env.idField === 'flow_id' ? 'flow_id' : 'template_id' };
 }
 
 /** MSG91 wants the number as digits with the country code and no `+`. */
 export function msg91Body(config: Msg91Config, e164: string, otp: string): Record<string, unknown> {
   return {
-    template_id: config.templateId,
+    [config.idField]: config.templateId,
     ...(config.senderId ? { sender: config.senderId } : {}),
     short_url: '0',
     recipients: [{ mobiles: e164.replace(/^\+/, ''), [config.otpVariable]: otp }],

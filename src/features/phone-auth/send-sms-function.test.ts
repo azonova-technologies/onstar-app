@@ -54,6 +54,13 @@ describe('send-sms hook', () => {
     expect(finished).toEqual([{ id: 'row-1', status: 'sent', messageId: 'm-1', error: null }]);
   });
 
+  it('prefers the number Supabase names in sms.phone', async () => {
+    const { deps } = fakes();
+    const raw = JSON.stringify({ user: { id: UID, phone: PHONE }, sms: { otp: OTP, phone: '+919123456789' } });
+    await handleSendSms(deps, raw, {});
+    expect(deps.send).toHaveBeenCalledWith('+919123456789', OTP);
+  });
+
   it('refuses a bad signature before reading the body', async () => {
     const { deps } = fakes({ verifySignature: jest.fn(async () => false) });
     expect(await handleSendSms(deps, body(), {})).toMatchObject({ status: 401, body: { error: { message: 'bad_signature' } } });
@@ -197,6 +204,11 @@ describe('MSG91', () => {
   it('needs an auth key and a template id', () => {
     expect(msg91ConfigFrom({ authKey: 'AK' })).toBeNull();
     expect(msg91ConfigFrom({ templateId: 'T' })).toBeNull();
+  });
+  it('can use flow_id instead of template_id', () => {
+    const flow = msg91ConfigFrom({ authKey: 'AK', templateId: 'F1', idField: 'flow_id' })!;
+    expect(msg91Body(flow, '+919876543210', OTP)).toMatchObject({ flow_id: 'F1' });
+    expect(msg91Body(flow, '+919876543210', OTP)).not.toHaveProperty('template_id');
   });
   it('builds the body with digits-only mobile and the OTP variable', () => {
     expect(msg91Body(config, '+919876543210', OTP)).toEqual({
