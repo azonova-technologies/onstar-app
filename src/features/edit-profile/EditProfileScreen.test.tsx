@@ -252,6 +252,14 @@ describe('Edit profile (6.3)', () => {
       expect(fake.state.calls).toEqual(['select', 'update {"contact_email":"priya.sharma@gmail.com"}']);
     });
 
+    it('nothing saved yet and nothing typed: Back leaves without "Discard changes?"', async () => {
+      fake.reset();
+      await renderEdit();
+      await press(screen.getByRole('button', { name: EDIT_PROFILE_COPY.back }));
+      expect(screen.queryByRole('heading', { name: EDIT_PROFILE_COPY.discardTitle })).toBeNull();
+      expect(mockRouter.back).toHaveBeenCalled();
+    });
+
     it('a failed read: inline error with Retry, Save off; Retry loads the form', async () => {
       fake.state.failSelect = true;
       await renderEdit({ waitForForm: false });

@@ -57,7 +57,7 @@ export const EDIT_PROFILE_COPY = {
   emailHelp: 'Used for receipts only.',
   mobile: 'Mobile number',
   mobilePlaceholder: 'Add mobile number',
-  mobileHelp: 'Mobile number sign-in is coming soon.',
+  mobileHelp: 'Adding a mobile number to your account is coming soon.',
   mobileLabel: 'Mobile number, coming soon',
   mobileSoon: 'Mobile number verification is coming soon',
   nameRequired: 'Enter your name.',

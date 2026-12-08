@@ -83,6 +83,8 @@ export function useEditProfile() {
   const draft = form?.draft ?? null;
   const baseline = form?.baseline ?? null;
   const dirty = baseline && draft ? isDirty(baseline, draft) : false;
+  // WHY: an untouched Google prefill is "dirty" for Save, but leaving must not ask to discard what the user never typed.
+  const hasEdits = baseline && draft ? !isUntouched(baseline, draft) : false;
   const valid = draft ? isValid(draft) : false;
 
   const save = useMutation({
@@ -124,13 +126,13 @@ export function useEditProfile() {
     (to: 'back' | 'home') => {
       if (save.isPending) return;
       destination.current = to;
-      if (dirty && !leaving.current) {
+      if (hasEdits && !leaving.current) {
         setDialog('discard');
         return;
       }
       leave();
     },
-    [dirty, leave, save.isPending],
+    [hasEdits, leave, save.isPending],
   );
   const back = useCallback(() => go('back'), [go]);
 
@@ -235,7 +237,7 @@ export function useEditProfile() {
     canRemovePhoto: photoUrl !== null,
     photoNotice,
     picking,
-    dirty,
+    dirty: hasEdits,
     canSave,
     saving: save.isPending,
     saveError: save.isError ? EDIT_PROFILE_COPY.saveFailed : null,
