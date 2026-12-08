@@ -425,3 +425,8 @@ verify_jwt = true
 [functions.stream-webhook]
 # Feature 2: Cloudflare Stream sends no Supabase token; the HMAC Webhook-Signature is the check.
 verify_jwt = false
+
+[functions.send-sms]
+# Phone sign-in: Supabase Auth calls this hook before any user token exists. The Standard Webhooks
+# signature (SEND_SMS_HOOK_SECRETS) is the check; see supabase/functions/send-sms/index.ts.
+verify_jwt = false
