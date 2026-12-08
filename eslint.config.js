@@ -7,4 +7,9 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*', 'admin/**'],
   },
+  {
+    // Edge Functions run on Deno: `npm:` specifiers and `.ts` import paths are valid there.
+    files: ['supabase/functions/**/*.ts'],
+    rules: { 'import/no-unresolved': ['error', { ignore: ['^npm:', '\\.ts$'] }] },
+  },
 ]);
