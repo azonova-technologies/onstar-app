@@ -1,5 +1,5 @@
 import { ROUTES } from '@/constants/routes';
-import { Layout, Scrims } from '@/constants/theme';
+import { Layout, Scrims, Spacing } from '@/constants/theme';
 import type { SeriesStatus } from '@/types/home';
 
 export const HOME_COPY = {
@@ -84,7 +84,6 @@ export const HOME_LAYOUT = {
   bodyFontSize: 14,
   smallFontSize: 12,
   cardTitleFontSize: 13,
-  rankFontSize: 40,
   progressHeight: 3,
   posterRadius: 8,
   heroRadius: 14,
@@ -112,3 +111,6 @@ export const HOME_FOOTER_LINKS = [
   { label: 'Refund policy', href: ROUTES.refundPolicy },
   { label: 'Contact', href: ROUTES.contact },
 ] as const;
+
+/** The docked Continue-watching bar: its height and its gap above the tab bar. Home's bottom padding adds both. */
+export const CONTINUE_BAR = { height: 72, offset: Spacing.two } as const;

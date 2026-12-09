@@ -6,7 +6,7 @@ import { ROUTES } from '@/constants/routes';
 import { HomeHeader } from '@/features/home/HomeHeader';
 
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate, push: mockNavigate }) }));
 
 describe('HomeHeader', () => {
   it('shows only the logo, search and the VIP icon (no coins), and VIP opens Subscriptions', async () => {
@@ -20,6 +20,6 @@ describe('HomeHeader', () => {
     expect(onSearch).toHaveBeenCalledTimes(1);
 
     await fireEvent.press(screen.getByRole('button', { name: 'VIP subscriptions' }));
-    expect(mockNavigate).toHaveBeenCalledWith(ROUTES.rewards);
+    expect(mockNavigate).toHaveBeenCalledWith(ROUTES.subscription);
   });
 });

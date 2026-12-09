@@ -102,4 +102,13 @@ Posters, cards and sheets use `md` to `xl` radii; buttons and chips are pills. A
 
 ## Components
 
-Primary action is one pill with the accent gradient; secondary is an outline pill. Rank numbers on Trending are drawn with the rank gradient (blue) and overlap the poster. Continue watching is a slim bar docked above the tabs. Episodes open in a sheet over the video (about 60% height), a side panel on desktop. Loading uses skeletons that stop pulsing with reduced motion; empty and error states always say what happened and offer the next step.
+Primary action is one pill with the accent gradient; secondary is an outline pill. Rank numbers (one shared `RankBadge`, used in the Trending rail and the grid) sit bottom-left on the poster, small, white with a soft shadow over a bottom scrim; there is no blue rank gradient. Continue watching is a slim bar docked above the tabs with a muted, looping preview of the first episodes behind a scrim and a small play button; Home reserves its height so the last rail is never covered. Episodes open in a sheet over the video (about 60% height), a side panel on desktop. Loading uses skeletons that stop pulsing with reduced motion; empty and error states always say what happened and offer the next step.
+
+## Decisions (2026-12-09 rework)
+
+- **Tokens:** one palette from `src/constants/theme.ts`; Series, Player, Episodes sheet and Up next use accent / border tokens, never white fills. Behaviour numbers live in `src/constants/config.ts` (hero autoscroll 1000 ms, Up next 3 s).
+- **Save:** one `SaveIcon` everywhere (Series, Player rail, My List); outline when off, filled accent bookmark when on, with a pop and a light haptic. Persisted.
+- **Hero:** whole banner opens the Series page, Play keeps playing; autoscroll loops through clones and pauses while a finger is down.
+- **My List:** three tabs, Saved / Liked / History (supersedes R20's Saved-and-Liked-only). A sliding accent pill marks the active tab. Cards are posters with a status chip (Not started / New EPs / Finished) or "EP n / N" under the title and a thin progress bar on the poster edge. All tabs share one empty state (accent icon circle, one line, Go to Home) and the grid has a skeleton.
+- **Player:** the tab bar stays visible; controls sit above it.
+- **Spacing:** grid gap 10 between posters, 20 between rows; screen gutter `Spacing.three`.

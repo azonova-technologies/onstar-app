@@ -35,6 +35,8 @@ type RailButtonProps = {
   pressed?: boolean;
   comingSoon?: boolean;
   testID?: string;
+  /** False when `onPress` already gives its own haptic (Save does). */
+  haptic?: boolean;
   buttonRef?: RefObject<View | null>;
 };
 
@@ -49,6 +51,7 @@ function RailButton({
   pressed,
   comingSoon,
   testID,
+  haptic = true,
   buttonRef,
 }: RailButtonProps) {
   const reduced = useReducedMotion();
@@ -71,7 +74,7 @@ function RailButton({
       aria-disabled={comingSoon || undefined}
       accessibilityState={pressed === undefined ? undefined : { selected: pressed }}
       onPress={comingSoon ? undefined : () => {
-        if (pressed !== undefined) tapHaptic();
+        if (pressed !== undefined && haptic) tapHaptic();
         onPress?.();
       }}
       testID={testID}
@@ -120,6 +123,7 @@ export function ActionRail({ series, tone, onEpisodes, onShare, episodesRef }: A
         accessibilityLabel={FOR_YOU_COPY.saveLabel(series.title)}
         pressed={save.isSaved}
         onPress={save.toggle}
+        haptic={false}
         testID="save-button"
       />
       <RailButton

@@ -35,7 +35,7 @@ export function LockedEpisodeCard({ episode, onComingSoon, cardRef }: LockedEpis
       role="group"
       aria-label={`${title}. ${body}`}
       {...FOCUS_TARGET_PROPS}
-      style={[styles.card, { borderColor: theme.text, backgroundColor: theme.background }]}>
+      style={[styles.card, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
       {/* The card's own surface: a mouse / touch target only, its buttons carry the keyboard path. */}
       <Pressable
         testID="locked-card-surface"
@@ -45,7 +45,7 @@ export function LockedEpisodeCard({ episode, onComingSoon, cardRef }: LockedEpis
           : { accessible: false })}
         style={StyleSheet.absoluteFill}
       />
-      <View pointerEvents="none" style={[styles.lockCircle, { borderColor: theme.text }]}>
+      <View pointerEvents="none" style={[styles.lockCircle, { borderColor: theme.textSecondary }]}>
         <LockIcon color={theme.text} size={18} />
       </View>
       <View pointerEvents="none" style={styles.text}>

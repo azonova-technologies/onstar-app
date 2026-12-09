@@ -420,7 +420,7 @@ function PlayerSurface({
       {isStage && !failed && !wantsPlay && !cover ? (
         <View pointerEvents="box-none" style={styles.centre}>
           <Pressable testID="player-centre-play" role="button" aria-label={playLabel} onPress={togglePlay} style={styles.centreCircle}>
-            <PlayPauseGlyph color={PLAYER_COLORS.stage} size={32} kind="play" />
+            <PlayPauseGlyph color={PLAYER_COLORS.onAccent} size={32} kind="play" />
           </Pressable>
         </View>
       ) : null}
@@ -596,7 +596,7 @@ const styles = StyleSheet.create({
     width: PLAYER_LAYOUT.centrePlaySize,
     height: PLAYER_LAYOUT.centrePlaySize,
     borderRadius: PLAYER_LAYOUT.centrePlaySize / 2,
-    backgroundColor: PLAYER_COLORS.text,
+    backgroundColor: PLAYER_COLORS.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -631,7 +631,7 @@ const styles = StyleSheet.create({
   },
   fill: {
     height: '100%',
-    backgroundColor: PLAYER_COLORS.text,
+    backgroundColor: PLAYER_COLORS.progress,
   },
   controlsRow: {
     flexDirection: 'row',

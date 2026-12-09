@@ -1,12 +1,16 @@
 /** Copy for routes that are reachable before their features are built. */
 export const PENDING_FEATURE_COPY = {
-  myList: { title: 'My List', body: 'Built in a later feature.' },
-  rewards: { title: 'Rewards', body: 'Built in a later feature.' },
-  about: { title: 'About', body: 'Built in a later feature.' },
-  help: { title: 'Help', body: 'Built in a later feature.' },
+  subscription: { title: 'Subscription', body: 'We’re getting this ready. Check back soon.' },
+  myList: { title: 'My List', body: 'We’re getting this ready. Check back soon.' },
+  rewards: { title: 'Rewards', body: 'We’re getting this ready. Check back soon.' },
+  about: { title: 'About', body: 'We’re getting this ready. Check back soon.' },
+  help: { title: 'Help', body: 'We’re getting this ready. Check back soon.' },
   refundPolicy: { title: 'Refund policy', body: 'Published before launch.' },
-  contact: { title: 'Contact', body: 'Built in a later feature.' },
+  contact: { title: 'Contact', body: 'We’re getting this ready. Check back soon.' },
 } as const;
+
+/** The badge on every not-yet-built screen. */
+export const COMING_SOON_LABEL = 'Coming soon';
 
 export const PENDING_FEATURE_COPY_BACK = 'Back';
 

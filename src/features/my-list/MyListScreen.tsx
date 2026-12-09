@@ -6,14 +6,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ComingSoonToast } from '@/components/ComingSoonToast';
 import { GENRE_LAYOUT } from '@/constants/genre';
 import { HOME_COPY, HOME_LAYOUT } from '@/constants/home';
+import { HISTORY_COPY } from '@/constants/history';
 import { MY_LIST_COPY, MY_LIST_LAYOUT } from '@/constants/my-list';
 import { Fonts, Spacing } from '@/constants/theme';
 import { gridColumns } from '@/features/genre/SeriesGridScreen';
+import { tabFromParam } from '@/features/history/history';
+import { HistoryList } from '@/features/history/HistoryList';
+import { useHistory } from '@/features/history/use-history';
 import { MyListCard } from '@/features/my-list/MyListCard';
 import { MyListEditBar } from '@/features/my-list/MyListEditBar';
 import { LikedGrid } from '@/features/my-list/LikedGrid';
 import { MyListEmpty } from '@/features/my-list/MyListEmpty';
 import { MyListSegments } from '@/features/my-list/MyListSegments';
+import { MyListSkeleton } from '@/features/my-list/MyListSkeleton';
 import { MyListUndoToast } from '@/features/my-list/MyListUndoToast';
 import { useMyList } from '@/features/my-list/use-my-list';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
@@ -24,7 +29,7 @@ import type { MyListTab } from '@/types/my-list';
 import type { PressableInteractionState } from '@/types/onboarding';
 
 /**
- * Wireframe 5.1 My List (phone; R20: Saved and Liked, no History tab) and the proposed desktop page (5.1-L, 5.2-K) under the
+ * Wireframe 5.1 My List / 5.2 History (phone; three tabs: Saved, Liked, History) and the proposed desktop page (5.1-L, 5.2-K) under the
  * shared top bar. Header (My List · Edit on Saved, Clear on History) → Saved | History → the grid
  * (+ edit bar in Edit mode) or the History list. `/my-list?tab=history` opens History (5.2-J).
  */
@@ -40,8 +45,9 @@ export function MyListScreen() {
     setSeenParam(params.tab);
     setChosenTab(null);
   }
-  const tab = chosenTab ?? (params.tab === 'liked' ? 'liked' : 'saved');
+  const tab = chosenTab ?? tabFromParam(params.tab);
   const list = useMyList();
+  const history = useHistory(tab === 'history');
 
   if (contentWidth === null) {
     return (
@@ -58,15 +64,18 @@ export function MyListScreen() {
   const onSaved = tab === 'saved';
   const showEdit = onSaved && !list.isPending && list.items.length > 0;
   const editBarShown = onSaved && list.editing;
-  const undo =
-    onSaved && list.undo
-      ? {
+  const showClear = tab === 'history' && !history.isPending && history.items.length > 0;
+  // Leaving History closes its open row and Undo through `useHistory(active)` (5.2-I).
+  const undo = onSaved
+    ? list.undo && {
         id: list.undo.id,
         message: MY_LIST_COPY.removed(list.undo.count),
         label: MY_LIST_COPY.undoLabel(list.undo.count),
         run: list.undo.run,
         hold: list.undo.hold,
       }
+    : tab === 'history'
+      ? history.undo
       : null;
 
   const changeTab = (next: MyListTab) => {
@@ -78,11 +87,7 @@ export function MyListScreen() {
 
   const renderSaved = () => {
     if (list.isPending) {
-      return (
-        <View style={styles.message}>
-          <ActivityIndicator aria-label={MY_LIST_COPY.loading} color={theme.text} />
-        </View>
-      );
+      return <MyListSkeleton columns={columns} cardWidth={cardWidth} contentWidth={contentWidth} gutter={gutter} label={MY_LIST_COPY.loading} />;
     }
     if (list.isError) {
       return (
@@ -145,6 +150,16 @@ export function MyListScreen() {
               </Text>
             </Pressable>
           ) : null}
+          {showClear ? (
+            <Pressable
+              role="button"
+              testID="history-clear"
+              aria-label={HISTORY_COPY.clearLabel}
+              onPress={history.clear}
+              style={(state: PressableInteractionState) => [styles.headerAction, { opacity: pressableOpacity(state) }]}>
+              <Text style={[styles.headerActionLabel, { color: theme.text }]}>{HISTORY_COPY.clear}</Text>
+            </Pressable>
+          ) : null}
         </View>
         <MyListSegments
           active={tab}
@@ -154,7 +169,13 @@ export function MyListScreen() {
       </View>
 
       <View style={styles.body}>
-        {onSaved ? renderSaved() : <LikedGrid columns={columns} cardWidth={cardWidth} contentWidth={contentWidth} gutter={gutter} />}
+        {onSaved ? (
+          renderSaved()
+        ) : tab === 'liked' ? (
+          <LikedGrid columns={columns} cardWidth={cardWidth} contentWidth={contentWidth} gutter={gutter} />
+        ) : (
+          <HistoryList history={history} contentWidth={contentWidth} gutter={gutter} wide={isWide} />
+        )}
       </View>
 
       {editBarShown ? (
@@ -181,7 +202,7 @@ export function MyListScreen() {
         />
       ) : null}
       {/* Screen-reader announcements ("2 series removed", "Removed from history"); always mounted. */}
-      <ComingSoonToast toast={list.toast} />
+      <ComingSoonToast toast={tab === 'history' ? history.toast : list.toast} />
     </SafeAreaView>
   );
 }

@@ -1,14 +1,15 @@
 import { useRouter } from 'expo-router';
 import { Heart } from 'lucide-react-native';
 import { useMemo } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 
 import { PosterCard } from '@/components/ui/PosterCard';
 import { HOME_LAYOUT } from '@/constants/home';
 import { MY_LIST_COPY } from '@/constants/my-list';
-import { seriesHref } from '@/constants/routes';
-import { Colors, Spacing, Type } from '@/constants/theme';
+import { ROUTES, seriesHref } from '@/constants/routes';
+import { Colors, Spacing } from '@/constants/theme';
 import { useLikesStore } from '@/features/for-you/use-series-likes';
+import { ListEmptyState } from '@/features/my-list/ListEmptyState';
 import { useHomeFeed } from '@/features/home/use-home-feed';
 
 type LikedGridProps = { columns: number; cardWidth: number; contentWidth: number; gutter: number };
@@ -41,13 +42,14 @@ export function LikedGrid({ columns, cardWidth, contentWidth, gutter }: LikedGri
         <PosterCard id={item.id} title={item.title} imageUrl={item.posterUrl} width={cardWidth} onPress={() => router.push(seriesHref(item.id))} />
       )}
       ListEmptyComponent={
-        <View testID="liked-empty" style={styles.empty}>
-          <Heart size={40} color={Colors.dark.textSecondary} aria-hidden />
-          <Text role="heading" aria-level={2} style={[Type.title3, styles.title]}>
-            {MY_LIST_COPY.likedEmptyTitle}
-          </Text>
-          <Text style={[Type.body, styles.body]}>{MY_LIST_COPY.likedEmptyBody}</Text>
-        </View>
+        <ListEmptyState
+          testID="liked-empty"
+          icon={<Heart size={40} color={Colors.dark.accentText} aria-hidden />}
+          title={MY_LIST_COPY.likedEmptyTitle}
+          body={MY_LIST_COPY.likedEmptyBody}
+          actionLabel={MY_LIST_COPY.goHome}
+          onAction={() => router.navigate(ROUTES.home)}
+        />
       }
     />
   );
@@ -55,6 +57,4 @@ export function LikedGrid({ columns, cardWidth, contentWidth, gutter }: LikedGri
 
 const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.six, paddingHorizontal: Spacing.four },
-  title: { color: Colors.dark.text },
-  body: { color: Colors.dark.textSecondary, textAlign: 'center' },
 });

@@ -151,6 +151,11 @@ export const PLAYER_COLORS = {
   stage: Colors.dark.background,
   bar: Colors.dark.videoControlBg,
   text: Colors.dark.onVideo,
+  /** Filled controls on the video (centre play, Unlock, Up next buttons): the brand accent, as on Home. */
+  accent: Colors.dark.accent,
+  onAccent: Colors.dark.onAccent,
+  /** Played part of the progress bar. */
+  progress: Colors.dark.accentText,
   textSecondary: Colors.dark.onVideoMuted,
   track: Colors.dark.videoTrack,
   border: Colors.dark.videoBorder,

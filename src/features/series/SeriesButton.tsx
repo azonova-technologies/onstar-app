@@ -37,7 +37,7 @@ export function SeriesButton({
 }: SeriesButtonProps) {
   const theme = useTheme();
   const isPrimary = variant === 'primary';
-  const color = isPrimary ? theme.background : theme.text;
+  const color = isPrimary ? theme.onAccent : theme.text;
 
   return (
     <Pressable
@@ -52,8 +52,8 @@ export function SeriesButton({
         grow ? styles.grow : null,
         {
           minHeight: height,
-          backgroundColor: isPrimary ? theme.text : 'transparent',
-          borderColor: theme.text,
+          backgroundColor: isPrimary ? theme.accent : 'transparent',
+          borderColor: isPrimary ? theme.accent : theme.borderStrong,
           paddingHorizontal: label ? Spacing.three : 0,
           minWidth: label ? undefined : height,
           opacity: pressableOpacity(state),

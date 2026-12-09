@@ -316,8 +316,8 @@ describe('PlayerScreen — Up next (3.5)', () => {
     // The player's own controls give way to the overlay; the top bar stays.
     expect(screen.queryByTestId('player-scrubber')).toBeNull();
     expect(screen.getByTestId('player-top-bar')).toBeTruthy();
-    expect(label()).toHaveTextContent('UP NEXT · PLAYING IN 5');
-    expect(liveRegion()).toHaveTextContent('Up next: Episode 4, playing in 5 seconds');
+    expect(label()).toHaveTextContent('UP NEXT · PLAYING IN 3');
+    expect(liveRegion()).toHaveTextContent('Up next: Episode 4, playing in 3 seconds');
     expect(mockRouter.setParams).not.toHaveBeenCalled();
   });
 
@@ -416,7 +416,7 @@ describe('PlayerScreen — Up next (3.5)', () => {
     await renderPlayer({ id: BRIDE, ep: '3' });
     await heading(3);
     await endEpisode(activePlayer());
-    expect(label()).toHaveTextContent('UP NEXT · PLAYING IN 5');
+    expect(label()).toHaveTextContent('UP NEXT · PLAYING IN 3');
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 

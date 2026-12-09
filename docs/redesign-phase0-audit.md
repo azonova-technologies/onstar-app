@@ -55,7 +55,7 @@ Legend: Done, Partial, Missing. "Evidence" is what I read; items marked *unverif
 | R18 | Partial | A seek slider exists in `SeriesPlayer`, alongside other controls (speed, mute, fullscreen). |
 | R19 | Partial | Caption and quality UI sit in `SeriesPlayer`, `PhonePlayer`, `PlayerPage`, `ActionRail`; Settings has a quality or data-saver option that must stay. |
 | R20 | Partial | My List has Saved and History tabs; no Liked tab (likes store exists). History screen, `features/history`, `use-history` and links to remove; watch progress store stays. |
-| R21 | Missing | Rewards tab is a `PendingFeatureScreen` stub ("Built in a later feature"). No plan config. |
+| R21 | Missing | Rewards tab is a `PendingFeatureScreen` stub ("Coming soon"). No plan config. |
 | R22 | Missing | No purchase UI. `ComingSoonButton` can be reused for the real-build state. |
 | R23 | Partial | Pick, square crop, JPEG and Supabase `avatars` upload exist. Failure not yet reproduced. First suspects to test: Android picker (`allowsEditing` and size 0x0 assets), upload from base64, bucket policy or public URL. Not a conclusion. |
 | R24 | Partial | Profile uses `SlidersIcon` for Settings; swap for a gear. |

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SeriesPoster } from '@/components/SeriesPoster';
+import { RankBadge } from '@/components/ui/RankBadge';
 import { HOME_COPY, HOME_LAYOUT } from '@/constants/home';
 import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -32,13 +33,7 @@ export function SeriesCard({ card, width, onPress }: SeriesCardProps) {
       style={(state: PressableInteractionState) => [styles.card, { width, opacity: pressableOpacity(state) }]}>
       <View>
         <SeriesPoster posterUrl={series.posterUrl} width={width} height={posterHeight} />
-        {rank === undefined ? null : (
-          <Text
-            aria-hidden
-            style={[styles.rank, { color: theme.text, textShadowColor: theme.background }]}>
-            {rank}
-          </Text>
-        )}
+        {rank === undefined ? null : <RankBadge rank={rank} />}
       </View>
       {progress === undefined ? null : (
         <View aria-hidden style={[styles.progressTrack, { backgroundColor: theme.backgroundSelected }]}>
@@ -61,15 +56,6 @@ export function SeriesCard({ card, width, onPress }: SeriesCardProps) {
 const styles = StyleSheet.create({
   card: {
     gap: Spacing.one,
-  },
-  rank: {
-    position: 'absolute',
-    left: Spacing.two,
-    bottom: -Spacing.one,
-    fontFamily: Fonts.sans,
-    fontSize: HOME_LAYOUT.rankFontSize,
-    fontWeight: '900',
-    textShadowRadius: 4,
   },
   progressTrack: {
     height: HOME_LAYOUT.progressHeight,

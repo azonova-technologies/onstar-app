@@ -154,7 +154,7 @@ export function BottomSheet({
           style={[
             styles.panel,
             isSheet ? [styles.sheet, { paddingBottom: insets.bottom + Spacing.four }] : styles.dialog,
-            { backgroundColor: theme.background, borderColor: theme.text },
+            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
             isSheet ? { transform: [{ translateY: drag }] } : null,
             panelStyle,
           ]}>

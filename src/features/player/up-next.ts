@@ -10,7 +10,7 @@ import type { PlayerFocus, SeriesEpisode } from '@/types/series';
 export type UpNextState =
   | { kind: 'none' }
   /**
-   * The next episode is open. `counting`: the 5 s countdown runs (autoplay on, no native screen
+   * The next episode is open. `counting`: the countdown runs (autoplay on, no native screen
    * reader, 3.5-G / M). Without it the card waits for Play now.
    */
   | { kind: 'upNext'; episode: number; remaining: number; counting: boolean; autoplayOff: boolean }
@@ -67,7 +67,7 @@ export function cancelUpNext(state: UpNextState): UpNextState {
   return state.kind === 'upNext' ? { kind: 'cancelled', episode: state.episode } : state;
 }
 
-/** "UP NEXT · PLAYING IN 5", "UP NEXT · PAUSED", or "UP NEXT" without a countdown. Text only (3.5-J). */
+/** "UP NEXT · PLAYING IN 3", "UP NEXT · PAUSED", or "UP NEXT" without a countdown. Text only (3.5-J). */
 export function upNextLabel(state: Extract<UpNextState, { kind: 'upNext' }>, paused: boolean): string {
   if (!state.counting) return UP_NEXT_COPY.label;
   const tail = paused ? UP_NEXT_COPY.paused : UP_NEXT_COPY.playingIn(state.remaining);

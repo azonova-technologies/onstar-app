@@ -28,8 +28,8 @@ const counting = (remaining: number): Extract<UpNextState, { kind: 'upNext' }> =
 });
 
 describe('upNextAfterEnd (3.5 over 3.2-H)', () => {
-  it('next open → Up next with a 5 s countdown', () => {
-    expect(upNextAfterEnd(list(10, 5), 3, ON)).toEqual({ state: counting(5), unlock: null });
+  it('next open → Up next with the configured countdown', () => {
+    expect(upNextAfterEnd(list(10, 5), 3, ON)).toEqual({ state: counting(3), unlock: null });
   });
 
   it('next locked → no Up next, the Unlock sheet (3.5-A), even with autoplay off', () => {
@@ -44,7 +44,7 @@ describe('upNextAfterEnd (3.5 over 3.2-H)', () => {
 
   it('autoplay off → the card without a countdown, offered with Dismiss (3.5-M)', () => {
     expect(upNextAfterEnd(list(10), 3, { autoplayNext: false, screenReader: false }).state).toEqual({
-      ...counting(5),
+      ...counting(3),
       counting: false,
       autoplayOff: true,
     });

@@ -1,3 +1,4 @@
+import { UP_NEXT_COUNTDOWN_S } from '@/constants/config';
 import { Colors } from '@/constants/theme';
 /** Phone Player (3.2), Unlock sheet and the overflow menu. Shared player copy stays in `series.ts` (`PLAYER_COPY`). */
 
@@ -77,7 +78,7 @@ export const PLAYER_LAYOUT = {
 
 /** Up next and "You finished it" (wireframe 3.5). */
 export const UP_NEXT_COPY = {
-  /** "UP NEXT · PLAYING IN 5"; "UP NEXT · PAUSED" while focus is on the card (3.5-G); "UP NEXT" without a countdown. */
+  /** "UP NEXT · PLAYING IN 3"; "UP NEXT · PAUSED" while focus is on the card (3.5-G); "UP NEXT" without a countdown. */
   label: 'UP NEXT',
   playingIn: (seconds: number) => `PLAYING IN ${seconds}`,
   paused: 'PAUSED',
@@ -112,8 +113,8 @@ export const UP_NEXT_COPY = {
 } as const;
 
 export const UP_NEXT_TIMING = {
-  /** Wireframe 3.5: "5-second countdown, then auto-plays". */
-  countdownSeconds: 5,
+  /** The countdown on the card, then the next episode auto-plays (value lives in constants/config.ts). */
+  countdownSeconds: UP_NEXT_COUNTDOWN_S,
   tickMs: 1000,
   /** Similar series under "You finished it". */
   similarCount: 3,

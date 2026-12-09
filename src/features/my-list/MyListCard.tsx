@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SeriesPoster } from '@/components/SeriesPoster';
 import { HOME_LAYOUT } from '@/constants/home';
 import { MY_LIST_LAYOUT } from '@/constants/my-list';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Layout, Radius, Spacing } from '@/constants/theme';
 import { cardName, statusLine } from '@/features/my-list/my-list';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
@@ -29,8 +29,10 @@ type MyListCardProps = {
 export function MyListCard({ item, width, editing, selected, onOpen, onToggle, cardRef }: MyListCardProps) {
   const theme = useTheme();
   const { series } = item;
-  const posterHeight = width / HOME_LAYOUT.posterAspectRatio;
+  const posterHeight = width / Layout.posterAspectRatio;
   const name = cardName(item, editing);
+  // Not started / New EPs / Finished ride on the poster as a chip; in-progress shows "EP n / N" under the title.
+  const chip = item.status.kind === 'inProgress' ? null : { label: statusLine(item.status), tone: item.status.kind === 'newEpisodes' ? ('accent' as const) : ('quiet' as const) };
 
   // react-native-web presses on Space only for role="button" (as PillButton): a checkbox wires Space itself.
   const webKeyboardProps: WebKeyboardProps =
@@ -54,8 +56,13 @@ export function MyListCard({ item, width, editing, selected, onOpen, onToggle, c
       {...webKeyboardProps}
       onPress={() => (editing ? onToggle(series.id) : onOpen(item))}
       style={(state: PressableInteractionState) => [styles.card, { width, opacity: pressableOpacity(state) }]}>
-      <View>
+      <View style={styles.posterBox}>
         <SeriesPoster posterUrl={series.posterUrl} width={width} height={posterHeight} />
+        {chip ? (
+          <View aria-hidden testID="my-list-status-chip" style={[styles.chip, chip.tone === 'accent' ? styles.chipAccent : styles.chipQuiet]}>
+            <Text style={[styles.chipText, { color: chip.tone === 'accent' ? theme.onAccent : theme.text }]}>{chip.label}</Text>
+          </View>
+        ) : null}
         {editing ? (
           <View
             aria-hidden
@@ -63,25 +70,24 @@ export function MyListCard({ item, width, editing, selected, onOpen, onToggle, c
             style={[
               styles.check,
               selected
-                ? { backgroundColor: theme.text, borderColor: theme.text }
-                : { backgroundColor: theme.background, borderColor: theme.text },
+                ? { backgroundColor: theme.accent, borderColor: theme.accent }
+                : { backgroundColor: theme.scrim, borderColor: theme.onVideo },
             ]}>
-            {selected ? <View style={[styles.tick, { borderColor: theme.background }]} /> : null}
+            {selected ? <View style={[styles.tick, { borderColor: theme.onAccent }]} /> : null}
           </View>
         ) : null}
-      </View>
-      <View aria-hidden style={[styles.progressTrack, { backgroundColor: theme.backgroundSelected }]}>
-        <View
-          testID="my-list-card-progress"
-          style={[styles.progressFill, { width: `${Math.round(item.progress * 100)}%`, backgroundColor: theme.text }]}
-        />
+        <View aria-hidden style={styles.progressTrack}>
+          <View testID="my-list-card-progress" style={[styles.progressFill, { width: `${Math.round(item.progress * 100)}%` }]} />
+        </View>
       </View>
       <Text aria-hidden numberOfLines={1} style={[styles.title, { color: theme.text }]}>
         {series.title}
       </Text>
-      <Text aria-hidden numberOfLines={1} style={[styles.status, { color: theme.textSecondary }]}>
-        {statusLine(item.status)}
-      </Text>
+      {chip ? null : (
+        <Text aria-hidden numberOfLines={1} style={[styles.status, { color: theme.textSecondary }]}>
+          {statusLine(item.status)}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -110,18 +116,19 @@ const styles = StyleSheet.create({
     borderBottomWidth: MY_LIST_LAYOUT.checkBorderWidth,
     transform: [{ rotate: '45deg' }],
   },
-  progressTrack: {
-    height: HOME_LAYOUT.progressHeight,
-    borderRadius: HOME_LAYOUT.progressHeight,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-  },
+  posterBox: { borderRadius: Radius.md, overflow: 'hidden' },
+  chip: { position: 'absolute', top: Spacing.two, left: Spacing.two, paddingHorizontal: Spacing.two, paddingVertical: 3, borderRadius: Radius.sm },
+  chipAccent: { backgroundColor: Colors.dark.accent },
+  chipQuiet: { backgroundColor: Colors.dark.videoControlBg },
+  chipText: { fontFamily: Fonts.sans, fontSize: 11, fontWeight: '700', letterSpacing: 0.3 },
+  // The bar sits on the poster's bottom edge; its track stays visible on bright artwork.
+  progressTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: HOME_LAYOUT.progressHeight + 1, backgroundColor: Colors.dark.videoTrack },
+  progressFill: { height: '100%', backgroundColor: Colors.dark.accentText },
   title: {
     fontFamily: Fonts.sans,
     fontSize: HOME_LAYOUT.cardTitleFontSize,
     fontWeight: '700',
+    marginTop: Spacing.one,
   },
   status: {
     fontFamily: Fonts.sans,

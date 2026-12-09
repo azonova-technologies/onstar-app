@@ -50,13 +50,13 @@ afterEach(() => {
 });
 
 describe('useUpNext — countdown (3.5)', () => {
-  it('ticks 5 → 1 once a second, then plays the next episode once at 0', async () => {
+  it('ticks 3 → 1 once a second, then plays the next episode once at 0', async () => {
     const t = await setup();
     await t.end();
-    expect(t.hook.result.current.state).toMatchObject({ kind: 'upNext', episode: 4, remaining: 5 });
+    expect(t.hook.result.current.state).toMatchObject({ kind: 'upNext', episode: 4, remaining: 3 });
     await t.seconds(1);
-    expect(t.remaining()).toBe(4);
-    await t.seconds(3);
+    expect(t.remaining()).toBe(2);
+    await t.seconds(1);
     expect(t.remaining()).toBe(1);
     expect(t.onPlay).not.toHaveBeenCalled();
     await t.seconds(1);
@@ -72,7 +72,7 @@ describe('useUpNext — countdown (3.5)', () => {
     await t.end();
     await t.seconds(3);
     expect(t.announce).toHaveBeenCalledTimes(1);
-    expect(t.announce).toHaveBeenCalledWith('Up next: Episode 4, playing in 5 seconds');
+    expect(t.announce).toHaveBeenCalledWith('Up next: Episode 4, playing in 3 seconds');
   });
 
   it('Play now: plays at once, no wait', async () => {
@@ -116,10 +116,10 @@ describe('useUpNext — holds and cancels (3.5-F, G)', () => {
     await t.hook.rerender(held);
     expect(t.hook.result.current.paused).toBe(true);
     await t.seconds(30);
-    expect(t.remaining()).toBe(3);
+    expect(t.remaining()).toBe(1);
     expect(t.onPlay).not.toHaveBeenCalled();
     await t.hook.rerender({});
-    await t.seconds(3);
+    await t.seconds(1);
     expect(t.onPlay).toHaveBeenCalledWith(4);
   });
 

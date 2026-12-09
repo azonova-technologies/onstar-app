@@ -443,10 +443,10 @@ describe('SeriesScreen — desktop (page 8)', () => {
     await loaded();
     await endDesktopEpisode();
     const panel = within(screen.getByTestId('series-player'));
-    expect(panel.getByTestId('up-next-label')).toHaveTextContent('UP NEXT · PLAYING IN 5');
+    expect(panel.getByTestId('up-next-label')).toHaveTextContent('UP NEXT · PLAYING IN 3');
     expect(panel.getByText('EP 6')).toBeTruthy();
     expect(panel.getByRole('button', { name: 'Play episode 6 now' })).toBeTruthy();
-    expect(toastText()).toHaveTextContent('Up next: Episode 6, playing in 5 seconds');
+    expect(toastText()).toHaveTextContent('Up next: Episode 6, playing in 3 seconds');
     // ‹ EP 4 / EP 6 › and the rest of the page stay.
     expect(screen.getByTestId('next-episode')).toBeTruthy();
     expect(mockRouter.setParams).not.toHaveBeenCalled();

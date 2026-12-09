@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { MY_LIST_COPY, MY_LIST_LAYOUT } from '@/constants/my-list';
-import { Colors, Fonts } from '@/constants/theme';
+import { Colors, Fonts, Motion } from '@/constants/theme';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import type { MyListTab } from '@/types/my-list';
@@ -16,16 +18,44 @@ type MyListSegmentsProps = {
 const TABS: readonly { id: MyListTab; label: string }[] = [
   { id: 'saved', label: MY_LIST_COPY.saved },
   { id: 'liked', label: MY_LIST_COPY.liked },
+  { id: 'history', label: MY_LIST_COPY.history },
 ];
 
-/** Wireframe 5.1 segmented control: Saved | Liked (R20). */
+const BORDER = MY_LIST_LAYOUT.segmentBorderWidth;
+
+/** Segmented control: Saved | Liked | History. One accent pill slides to the active tab. */
 export function MyListSegments({ active, onChange, maxWidth }: MyListSegmentsProps) {
   const theme = useTheme();
+  const reduced = useReducedMotion();
+  const [width, setWidth] = useState(0);
+  const index = Math.max(0, TABS.findIndex((tab) => tab.id === active));
+  const [slide] = useState(() => new Animated.Value(index));
+  const segmentWidth = width > 0 ? (width - BORDER * 2) / TABS.length : 0;
+
+  useEffect(() => {
+    // Reduced motion: the pill jumps. Web has no native driver.
+    Animated.timing(slide, {
+      toValue: index,
+      duration: reduced === false ? Motion.base : 0,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+  }, [index, reduced, slide]);
+
+  const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
+
   return (
     <View
       role="tablist"
       aria-label={MY_LIST_COPY.tabsLabel}
-      style={[styles.row, { borderColor: Colors.dark.borderStrong, maxWidth }]}>
+      onLayout={onLayout}
+      style={[styles.row, { borderColor: Colors.dark.border, backgroundColor: Colors.dark.backgroundElement, maxWidth }]}>
+      {segmentWidth > 0 ? (
+        <Animated.View
+          aria-hidden
+          style={[styles.pill, { width: segmentWidth, transform: [{ translateX: Animated.multiply(slide, segmentWidth) }] }]}
+        />
+      ) : null}
       {TABS.map((tab) => {
         const selected = tab.id === active;
         return (
@@ -35,11 +65,8 @@ export function MyListSegments({ active, onChange, maxWidth }: MyListSegmentsPro
             role="tab"
             aria-selected={selected}
             onPress={() => onChange(tab.id)}
-            style={(state: PressableInteractionState) => [
-              styles.segment,
-              { backgroundColor: selected ? Colors.dark.accent : 'transparent', opacity: pressableOpacity(state) },
-            ]}>
-            <Text style={[styles.label, { color: selected ? Colors.dark.onAccent : theme.text }]}>{tab.label}</Text>
+            style={(state: PressableInteractionState) => [styles.segment, { opacity: pressableOpacity(state) }]}>
+            <Text style={[styles.label, { color: selected ? Colors.dark.onAccent : theme.textSecondary }]}>{tab.label}</Text>
           </Pressable>
         );
       })}
@@ -51,9 +78,17 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignSelf: 'stretch',
-    borderWidth: MY_LIST_LAYOUT.segmentBorderWidth,
+    borderWidth: BORDER,
     borderRadius: MY_LIST_LAYOUT.segmentRadius,
     overflow: 'hidden',
+  },
+  pill: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: MY_LIST_LAYOUT.segmentRadius,
+    backgroundColor: Colors.dark.accent,
   },
   segment: {
     flex: 1,

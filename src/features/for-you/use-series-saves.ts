@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { tapHaptic } from '@/lib/haptics';
 import { STORAGE_KEYS } from '@/constants/storage-keys';
 import { MOCK_SAVED_SERIES } from '@/data/mock-my-list';
 import type { SavedSeriesMeta } from '@/types/my-list';
@@ -99,5 +100,11 @@ export type SeriesSave = {
 export function useSeriesSave(seriesId: string, releasedEpisodeCount?: number): SeriesSave {
   const isSaved = useSavesStore((state) => state.savedIds[seriesId] === true);
   const toggleSave = useSavesStore((state) => state.toggle);
-  return { isSaved, toggle: () => toggleSave(seriesId, releasedEpisodeCount) };
+  return {
+    isSaved,
+    toggle: () => {
+      tapHaptic();
+      toggleSave(seriesId, releasedEpisodeCount);
+    },
+  };
 }

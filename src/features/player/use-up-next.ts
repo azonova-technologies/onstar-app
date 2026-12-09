@@ -56,7 +56,7 @@ function defaultKeyTarget(): KeyTarget | null {
 }
 
 /**
- * Up next for one player (3.5): what shows after an episode ends, the 5 s countdown and when it
+ * Up next for one player (3.5): what shows after an episode ends, the countdown and when it
  * holds, Play now / Cancel / Watch again, the one announcement, focus, and Enter / Escape on web.
  * Pure rules live in `up-next.ts`.
  */

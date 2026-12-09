@@ -63,6 +63,6 @@ describe('AppTopNav', () => {
     await render(<AppTopNav active="home" topInset={0} />);
 
     await fireEvent.press(screen.getByRole('button', { name: 'VIP subscriptions' }));
-    expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.rewards);
+    expect(mockRouter.push).toHaveBeenCalledWith(ROUTES.subscription);
   });
 });

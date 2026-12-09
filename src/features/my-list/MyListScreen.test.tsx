@@ -105,7 +105,7 @@ describe('MyListScreen (5.1)', () => {
       expect(screen.getByRole('button', { name: MY_LIST_COPY.editLabel })).toBeTruthy();
       expect(screen.getByTestId('my-list-tab-saved')).toBeSelected();
       expect(screen.getByTestId('my-list-tab-liked')).not.toBeSelected();
-      expect(screen.queryByTestId('my-list-tab-history')).toBeNull();
+      expect(screen.getByTestId('my-list-tab-history')).not.toBeSelected();
 
       expect(cardIds()).toEqual(['ceo-secret-bride', 'monsoon-hearts', 'badla-second-wife', 'reborn-queen', 'bengaluru-roommates', 'ghar-wapsi']);
       expect(screen.getAllByRole('link').map(nameOf)).toEqual([
@@ -147,16 +147,20 @@ describe('MyListScreen (5.1)', () => {
       expect(screen.getByTestId('my-list-edit-bar')).toBeTruthy();
     });
 
-    it('light theme: title and secondary status colour', async () => {
+    it('light theme: title and status chip colour', async () => {
       await renderMyList();
-      expect(flat(screen.getByText('Not started', { includeHiddenElements: true })).color).toBe(Colors.dark.textSecondary);
+      // Not started / New EPs / Finished are chips on the poster; EP n / N is the grey line under the title.
+      expect(flat(screen.getByText('Not started', { includeHiddenElements: true })).color).toBe(Colors.dark.text);
+      expect(flat(screen.getByText('EP 12 / 60', { includeHiddenElements: true })).color).toBe(Colors.dark.textSecondary);
       expect(flat(screen.getByText('Monsoon Hearts', { includeHiddenElements: true })).color).toBe(Colors.dark.text);
     });
 
     it('dark theme', async () => {
       jest.mocked(useColorScheme).mockReturnValue('dark');
       await renderMyList();
-      expect(flat(screen.getByText('Not started', { includeHiddenElements: true })).color).toBe(Colors.dark.textSecondary);
+      // Not started / New EPs / Finished are chips on the poster; EP n / N is the grey line under the title.
+      expect(flat(screen.getByText('Not started', { includeHiddenElements: true })).color).toBe(Colors.dark.text);
+      expect(flat(screen.getByText('EP 12 / 60', { includeHiddenElements: true })).color).toBe(Colors.dark.textSecondary);
       expect(flat(screen.getByText('Monsoon Hearts', { includeHiddenElements: true })).color).toBe(Colors.dark.text);
     });
 

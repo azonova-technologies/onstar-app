@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { LockIcon } from '@/components/icons/LockIcon';
-import { PillButton } from '@/components/PillButton';
+import { GenreChip } from '@/components/ui/Genre';
 import { HOME_LAYOUT } from '@/constants/home';
 import { SERIES_COPY, SERIES_LAYOUT } from '@/constants/series';
 import { Fonts, Spacing } from '@/constants/theme';
@@ -80,9 +80,8 @@ export function EpisodeGrid({
         <View testID="episode-ranges" role="radiogroup" aria-label={SERIES_COPY.rangeGroupLabel}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             {ranges.map((item, index) => (
-              <PillButton
+              <GenreChip
                 key={item.label}
-                role="radio"
                 label={item.label}
                 selected={index === selectedIndex}
                 onPress={() => setPicked({ index, forEpisode: currentEpisode })}
@@ -108,15 +107,15 @@ export function EpisodeGrid({
                 styles.key,
                 {
                   width: keyWidth,
-                  backgroundColor: isCurrent ? theme.text : isLocked ? theme.backgroundElement : 'transparent',
-                  borderColor: isLocked ? theme.backgroundSelected : theme.text,
+                  backgroundColor: isCurrent ? theme.accent : isLocked ? theme.backgroundElement : 'transparent',
+                  borderColor: isCurrent ? theme.accent : isLocked ? theme.border : theme.borderStrong,
                   opacity: pressableOpacity(state),
                 },
               ]}>
               <Text
                 style={[
                   styles.keyLabel,
-                  { color: isCurrent ? theme.background : isLocked ? theme.textSecondary : theme.text },
+                  { color: isCurrent ? theme.onAccent : isLocked ? theme.textSecondary : theme.text },
                 ]}>
                 {episode.number}
               </Text>

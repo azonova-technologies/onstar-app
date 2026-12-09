@@ -99,7 +99,7 @@ Status key: **Done** = implemented and tested; **Partial** = works but a depende
 | R13 | Episodes sheet ~60%; side panel on desktop | Done | iOS, web | |
 | R14 | Auto-scroll after 5 plays | Done | Unit test only | |
 | R15–R19 | Episode player like For You (no top bar, floating back, centre play, duration slider only, no caption/quality UI) | Done | Web | Not seen on iOS or Android |
-| R20 | My List: Saved and Liked only | Done | iOS | Liked reads device-only likes (see R12) |
+| R20 | My List: Saved and Liked only (superseded 2026-12-09: Saved, Liked and History) | Done | iOS | Liked reads device-only likes (see R12) |
 | R21 | Subscriptions plans from one config | **Deferred** | n/a | Client payment discussion |
 | R22 | Purchase UI states | **Not built** | n/a | Tied to R21 |
 | R23 | Profile photo change fix | **Partial** | n/a | Permission gate fixed and unit-tested; real upload never run |
