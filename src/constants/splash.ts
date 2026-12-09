@@ -1,29 +1,42 @@
+import { SPLASH_DURATION_MS } from '@/constants/config';
+
 export const SPLASH_COPY = {
   appName: 'OnStar',
-  tagline: 'A Vertical short-drama app',
-  logoMonogram: 'OS',
+  tagline: 'Short dramas. Big feelings.',
+  logoLabel: 'OnStar logo',
 } as const;
 
 export const SPLASH_TIMING = {
-  // WHY: long enough for the entrance animation to land, short enough to stay under the 3 s budget.
-  minDisplayMs: 1200,
+  // The animation is the minimum display time; the app opens when it AND the session restore are done.
+  minDisplayMs: SPLASH_DURATION_MS,
   // Hard ceiling: if launch-route resolution hangs, we route to the fallback instead of trapping the user.
   maxDisplayMs: 3000,
-  entranceDurationMs: 600,
-  nativeSplashFadeMs: 300,
+  /** Reduced motion: a plain fade, nothing moves. */
+  reducedFadeMs: 240,
+  nativeSplashFadeMs: 200,
+} as const;
+
+/** Segments of the 0 to 1 timeline: [start, end]. Mark, star glow, light sweep, wordmark. */
+export const SPLASH_STEPS = {
+  mark: [0, 0.32],
+  star: [0.3, 0.56],
+  sweep: [0.5, 0.78],
+  text: [0.68, 1],
 } as const;
 
 export const SPLASH_ANIMATION = {
-  logoStartScale: 0.9,
+  markStartScale: 0.85,
   textStartOffsetY: 8,
-  // Text starts fading in once the logo is 30% through its entrance — a stagger without a second timer.
-  textFadeStartProgress: 0.3,
+  sweepAngleDeg: 20,
+  sweepWidthRatio: 0.22,
 } as const;
 
+/** Where the star sits in `assets/brand/onstar-mark.png`, as fractions of the image (from scripts/make-icons.mjs). */
+export const SPLASH_STAR = { x: 0.4839, y: 0.5386, r: 0.12 } as const;
+
 export const SPLASH_LAYOUT = {
-  logoSize: 96,
-  logoRadius: 24,
-  monogramFontSize: 36,
+  markMaxSize: 240,
+  markWidthRatio: 0.55,
   appNameFontSize: 32,
   taglineFontSize: 16,
 } as const;

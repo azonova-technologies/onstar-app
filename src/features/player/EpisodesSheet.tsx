@@ -126,7 +126,7 @@ function AutoUnlockRow({ onPress }: { onPress: () => void }) {
       <Text aria-hidden style={[styles.autoUnlockText, { color: theme.text }]}>
         {EPISODES_SHEET_COPY.autoUnlock}
       </Text>
-      <View aria-hidden testID="episodes-auto-unlock-box" style={[styles.checkbox, { borderColor: theme.text }]} />
+      <View aria-hidden testID="episodes-auto-unlock-box" style={[styles.checkbox, { borderColor: theme.inputBorder }]} />
     </Pressable>
   );
 }

@@ -1,11 +1,12 @@
 import { useRouter, type Href } from 'expo-router';
+import { Sparkles } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/BackButton';
-import { PENDING_FEATURE_COPY_BACK, PENDING_FEATURE_LAYOUT } from '@/constants/pending-features';
+import { COMING_SOON_LABEL, PENDING_FEATURE_COPY_BACK, PENDING_FEATURE_LAYOUT } from '@/constants/pending-features';
 import { ROUTES } from '@/constants/routes';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type PendingFeatureScreenProps = {
@@ -17,7 +18,7 @@ type PendingFeatureScreenProps = {
   backFallback?: Href;
 };
 
-/** Minimal destination so navigation is testable before the target feature exists. */
+/** The "coming soon" screen for features that aren't built yet: icon, headline, badge, one line. */
 export function PendingFeatureScreen({ title, body, showBack = false, backFallback = ROUTES.home }: PendingFeatureScreenProps) {
   const theme = useTheme();
   const router = useRouter();
@@ -33,9 +34,15 @@ export function PendingFeatureScreen({ title, body, showBack = false, backFallba
         </View>
       ) : null}
       <View style={styles.container}>
+        <View aria-hidden style={[styles.iconCircle, { backgroundColor: theme.accentSoft, borderColor: theme.border }]}>
+          <Sparkles size={36} color={theme.accentText} />
+        </View>
         <Text role="heading" aria-level={1} style={[styles.title, { color: theme.text }]}>
           {title}
         </Text>
+        <View style={[styles.badge, { backgroundColor: theme.accentSoft }]}>
+          <Text style={[styles.badgeText, { color: theme.accentText }]}>{COMING_SOON_LABEL}</Text>
+        </View>
         <Text style={[styles.body, { color: theme.textSecondary }]}>{body}</Text>
       </View>
     </SafeAreaView>
@@ -54,8 +61,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: Spacing.four,
-    gap: Spacing.two,
+    gap: Spacing.three,
   },
+  iconCircle: { width: 88, height: 88, borderRadius: 44, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  badge: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.one + 2, borderRadius: Radius.pill },
+  badgeText: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '700' },
   title: {
     fontFamily: Fonts.sans,
     fontSize: PENDING_FEATURE_LAYOUT.titleFontSize,

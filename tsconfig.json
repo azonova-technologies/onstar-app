@@ -23,6 +23,8 @@
   "exclude": [
     "node_modules",
     "supabase/functions/*/index.ts",
-    "admin"
+    "admin",
+    "data",
+    "skills"
   ]
 }

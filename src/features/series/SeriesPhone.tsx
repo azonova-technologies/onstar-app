@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/BackButton';
-import { BookmarkIcon } from '@/components/icons/BookmarkIcon';
+import { SaveIcon } from '@/components/icons/SaveIcon';
 import { PlayPauseGlyph } from '@/components/icons/PlayPauseGlyph';
 import { ShareIcon } from '@/components/icons/ShareIcon';
 import { SeriesPoster } from '@/components/SeriesPoster';
@@ -117,7 +117,7 @@ export function SeriesPhone({ detail, contentWidth, isVisible, nav, onShare, onC
             variant="outline"
             pressed={save.isSaved}
             height={SERIES_LAYOUT.playButtonHeight}
-            icon={(color) => <BookmarkIcon color={save.isSaved ? theme.text : color} size={22} />}
+            icon={(color) => <SaveIcon saved={save.isSaved} color={color} size={22} />}
             onPress={save.toggle}
           />
         </View>

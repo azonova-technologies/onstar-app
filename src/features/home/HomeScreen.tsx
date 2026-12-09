@@ -10,12 +10,13 @@ import { ErrorState, OfflineState } from '@/components/ui/StateViews';
 import { GenreChip } from '@/components/ui/Genre';
 import { HeroBanner, type HeroSlide } from '@/components/ui/HeroBanner';
 import { PosterCard, type PosterBadge } from '@/components/ui/PosterCard';
-import { RankCard } from '@/components/ui/RankCard';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { WordmarkFooter } from '@/components/ui/WordmarkFooter';
-import { HOME_COPY, HOME_RAIL_IDS } from '@/constants/home';
+import { CONTINUE_BAR, HOME_COPY, HOME_RAIL_IDS } from '@/constants/home';
 import { collectionHref, resumeHref, ROUTES, seriesHref } from '@/constants/routes';
 import { Colors, Layout, Spacing } from '@/constants/theme';
+import { ContinuePreview } from '@/features/home/ContinuePreview';
+import { useContinuePreviewSources } from '@/features/home/use-continue-preview-sources';
 import { HomeFooter } from '@/features/home/HomeFooter';
 import { deriveGenres, genreLabel, languageLabel } from '@/features/home/home-feed';
 import { HomeHeader } from '@/features/home/HomeHeader';
@@ -53,6 +54,8 @@ export function HomeScreen() {
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
   const setNavSolid = useNavChrome((state) => state.setSolid);
   const genreRails = useGenreRails(feed.data?.catalogue ?? NO_SERIES, filter);
+  const resumeItem = feed.data?.continueWatching.find((item) => !feed.data?.historyHidden?.[item.series.id]);
+  const previewSources = useContinuePreviewSources(resumeItem?.series.id);
 
   const width = Math.min(windowWidth, MAX_WIDTH);
   const heroHeight = isWide ? Math.round(Math.min(width * 0.46, windowHeight * 0.8)) : Math.round(Math.min(width * 1.45, windowHeight * 0.74));
@@ -99,7 +102,6 @@ export function HomeScreen() {
   const gutter = isWide ? GUTTER_WIDE : GUTTER_PHONE;
   const perRow = postersPerRow(windowWidth);
   const posterWidth = Math.round((width - gutter * 2 - GAP * (Math.floor(perRow) - 1)) / perRow);
-  const rankWidth = Math.round(posterWidth * (isWide ? 0.78 : 0.95));
   const trending = data.trending;
   const hotIds = new Set(trending.slice(0, 3).map((series) => series.id));
   const badgeFor = (series: Series, newRelease = false): PosterBadge | undefined => (hotIds.has(series.id) ? 'Hot' : newRelease || series.isNew ? 'New' : undefined);
@@ -110,17 +112,20 @@ export function HomeScreen() {
     tags: [genreLabel(banner.series.genre), languageLabel(banner.series.language), HOME_COPY.episodeCountLong(banner.series.episodeCount)],
     imageUrl: banner.series.posterUrl,
     onPlay: () => openSeries(banner.series.id),
+    onOpen: () => openSeries(banner.series.id),
   }));
 
   const resume = data.continueWatching.find((item) => !data.historyHidden?.[item.series.id]);
   const genres = deriveGenres(data.catalogue);
   const isEmpty = slides.length === 0 && trending.length === 0 && data.newReleases.length === 0 && data.catalogue.length === 0;
   const topPad = isWide ? 0 : insets.top;
+  // Room the docked bar needs. Phones put it inside the footer (gradient to the tab bar); desktop pads the page.
+  const barSpace = CONTINUE_BAR.height + CONTINUE_BAR.offset;
 
   return (
     <View style={styles.root}>
       {isWide ? null : <HomeHeader topInset={insets.top} solid={scrolledPastHero} onSearch={() => router.push(ROUTES.search)} />}
-      <ScrollView onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={[styles.scroll, { paddingBottom: resume ? 112 : Spacing.five }]}>
+      <ScrollView onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={[styles.scroll, { paddingBottom: resume && isWide ? barSpace : 0 }]}>
         <View style={[styles.column, { width }]}>
           {isWide ? (
             <Text role="heading" aria-level={1} style={styles.visuallyHidden}>
@@ -140,7 +145,7 @@ export function HomeScreen() {
               gutter={gutter}
               arrows={isWide}
               renderItem={(series, index) => (
-                <RankCard rank={index + 1} id={series.id} title={series.title} imageUrl={series.posterUrl} width={rankWidth} onPress={() => openSeries(series.id)} />
+                <PosterCard showSave rank={index + 1} id={series.id} title={series.title} imageUrl={series.posterUrl} width={posterWidth} onPress={() => openSeries(series.id)} />
               )}
             />
           ) : null}
@@ -153,7 +158,7 @@ export function HomeScreen() {
               onViewAll={() => router.push(collectionHref(HOME_RAIL_IDS.newReleases))}
               gutter={gutter}
               arrows={isWide}
-              renderItem={(series) => <PosterCard id={series.id} title={series.title} imageUrl={series.posterUrl} badge={badgeFor(series, true)} width={posterWidth} onPress={() => openSeries(series.id)} />}
+              renderItem={(series) => <PosterCard showSave id={series.id} title={series.title} imageUrl={series.posterUrl} badge={badgeFor(series, true)} width={posterWidth} onPress={() => openSeries(series.id)} />}
             />
           ) : null}
 
@@ -179,11 +184,11 @@ export function HomeScreen() {
                 onViewAll={() => openRail(rail)}
                 gutter={gutter}
                 arrows={isWide}
-                renderItem={(card) => <PosterCard id={card.series.id} title={card.series.title} imageUrl={card.series.posterUrl} badge={badgeFor(card.series)} width={posterWidth} onPress={() => openSeries(card.series.id)} />}
+                renderItem={(card) => <PosterCard showSave id={card.series.id} title={card.series.title} imageUrl={card.series.posterUrl} badge={badgeFor(card.series)} width={posterWidth} onPress={() => openSeries(card.series.id)} />}
               />
             ))}
 
-          <WordmarkFooter width={width} />
+          <WordmarkFooter width={width} bottomPad={resume && !isWide ? barSpace : 0} />
         </View>
         {isWide ? <HomeFooter year={new Date().getFullYear()} /> : null}
       </ScrollView>
@@ -196,6 +201,7 @@ export function HomeScreen() {
               episode={resume.lastWatched.number}
               progress={continueWatchingFraction(resume) ?? 0}
               onPress={() => router.push(resumeHref(resume.series.id))}
+              thumb={<ContinuePreview posterUrl={resume.series.posterUrl} sources={previewSources} />}
             />
           </View>
         </View>
@@ -211,7 +217,7 @@ const styles = StyleSheet.create({
   chips: { gap: Spacing.two },
   skeletons: { padding: Spacing.three, gap: Spacing.three },
   skeletonRow: { flexDirection: 'row', gap: Spacing.two + 4 },
-  dock: { position: 'absolute', left: 0, right: 0, bottom: Spacing.two, alignItems: 'center', paddingHorizontal: Spacing.two },
+  dock: { position: 'absolute', left: 0, right: 0, bottom: CONTINUE_BAR.offset, alignItems: 'center', paddingHorizontal: Spacing.two },
   dockInner: { width: '100%', maxWidth: 720 },
   visuallyHidden: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
 });

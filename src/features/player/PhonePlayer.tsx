@@ -1,10 +1,12 @@
-import { useIsFocused } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppTabBar } from '@/components/AppTabBar';
 import { ComingSoonToast } from '@/components/ComingSoonToast';
+import { APP_NAV_LAYOUT } from '@/constants/app-nav';
 import { PHONE_PLAYER_COPY } from '@/constants/player';
 import { PLAYER_COLORS, PLAYER_COPY, SERIES_COPY, SERIES_LAYOUT } from '@/constants/series';
 import { ForYouFeedList } from '@/features/for-you/ForYouFeedList';
@@ -48,6 +50,7 @@ type PhonePlayerProps = {
  */
 export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const window = useWindowDimensions();
   const toast = useToast();
   const isVisible = useScreenVisible();
@@ -171,7 +174,7 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
           paused={upNext.paused}
           variant="phone"
           width={width}
-          bottomInset={insets.bottom}
+          bottomInset={0}
           playNowRef={upNext.playNowRef}
           nextRef={upNext.nextRef}
           headingRef={upNext.headingRef}
@@ -220,15 +223,19 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
   return (
     <View ref={screenRef} testID="player-screen" style={styles.screen}>
       <StatusBar style="light" />
-      <ForYouFeedList
-        estimatedSize={{ width: window.width, height: window.height }}
-        pageCount={episodes.length}
-        activeIndex={active - 1}
-        reducedMotion={reducedMotion}
-        keyForPage={(index) => `episode-${index + 1}`}
-        renderPage={renderPage}
-        onActiveIndexChange={(index) => goTo(index + 1)}
-      />
+      {/* The stage fills what the tab bar leaves, so controls, progress and the episode button sit above it. */}
+      <View style={styles.stage}>
+        <ForYouFeedList
+          estimatedSize={{ width: window.width, height: window.height }}
+          pageCount={episodes.length}
+          activeIndex={active - 1}
+          reducedMotion={reducedMotion}
+          keyForPage={(index) => `episode-${index + 1}`}
+          renderPage={renderPage}
+          onActiveIndexChange={(index) => goTo(index + 1)}
+        />
+      </View>
+      <AppTabBar activeTab="for-you" bottomInset={insets.bottom} onSelect={(tab) => router.navigate(tab.href)} />
       <PlayerTopBar
         title={PLAYER_COPY.title(series.title, active)}
         topInset={insets.top}
@@ -237,7 +244,7 @@ export function PhonePlayer({ detail, initialEpisode, nav }: PhonePlayerProps) {
       <ComingSoonToast
         toast={toast}
         announce={!modalOpen}
-        bottomInset={insets.bottom + SERIES_LAYOUT.controlBarHeight * 3}
+        bottomInset={insets.bottom + APP_NAV_LAYOUT.tabBarHeight + SERIES_LAYOUT.controlBarHeight * 3}
       />
       <EpisodesSheet
         open={episodesOpen}
@@ -268,4 +275,5 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: PLAYER_COLORS.stage,
   },
+  stage: { flex: 1 },
 });

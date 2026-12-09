@@ -80,10 +80,11 @@ export const Gradients = {
     colors: ['rgba(10, 10, 16, 0)', 'rgba(10, 10, 16, 0.72)', '#0A0A10'],
     locations: [0, 0.6, 1],
   },
-  /** Large rank numbers on "Trending now". */
-  rank: { colors: ['#CFE4FF', '#1F6FEB', '#123C85'], locations: [0, 0.55, 1] },
+  /** Soft dark foot under the rank number on a thumbnail, so it reads on snow, cloud and sunset. */
+  rankScrim: { colors: ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.62)'], locations: [0, 1] },
   /** VIP: icon, plan cards, badges. Gold, so it never reads as the brand accent. */
   vip: { colors: ['#FFE7A3', '#F5B83D', '#B9791A'], locations: [0, 0.5, 1] },
+  /** Over the Continue-watching preview: dark under the text on the left, easing off to the right so the video shows. */
   /** Primary button and active states. */
   accent: { colors: ['#1F6FEB', '#1A5FD0'] },
   /** Closing "OnStar" wordmark block on Home. */
@@ -157,8 +158,6 @@ export const Type = {
   caption: { fontFamily: FontFamily.textMedium, fontSize: 13, lineHeight: 18, letterSpacing: 0.1 },
   micro: { fontFamily: FontFamily.textSemiBold, fontSize: 11, lineHeight: 14, letterSpacing: 0.3 },
   button: { fontFamily: FontFamily.textSemiBold, fontSize: 16, lineHeight: 20, letterSpacing: 0.1 },
-  /** Giant gradient rank numerals (1 to 10). Drawn by `RankNumber`; size set there. */
-  rank: { fontFamily: FontFamily.displayExtraBold, fontSize: 120, lineHeight: 120, letterSpacing: -6 },
 } as const;
 
 export const Spacing = {

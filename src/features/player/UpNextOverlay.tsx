@@ -292,7 +292,7 @@ function StageButton({ label, accessibilityLabel, variant, onPress, focus, butto
         filled ? styles.stageButtonFilled : styles.stageButtonOutline,
         { opacity: pressableOpacity(state) },
       ]}>
-      <Text numberOfLines={1} style={[styles.stageButtonText, { color: filled ? PLAYER_COLORS.stage : PLAYER_COLORS.text }]}>
+      <Text numberOfLines={1} style={[styles.stageButtonText, { color: filled ? PLAYER_COLORS.onAccent : PLAYER_COLORS.text }]}>
         {label}
       </Text>
     </Pressable>
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stageButtonFilled: {
-    backgroundColor: PLAYER_COLORS.text,
+    backgroundColor: PLAYER_COLORS.accent,
   },
   stageButtonOutline: {
     borderWidth: 1.5,

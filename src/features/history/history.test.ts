@@ -273,6 +273,7 @@ describe('keys and segment param', () => {
   it('?tab=history opens History; anything else is Saved (5.2-J)', () => {
     expect(tabFromParam('history')).toBe('history');
     expect(tabFromParam(['history'])).toBe('history');
+    expect(tabFromParam('liked')).toBe('liked');
     expect(tabFromParam('saved')).toBe('saved');
     expect(tabFromParam(undefined)).toBe('saved');
     expect(tabFromParam('nope')).toBe('saved');

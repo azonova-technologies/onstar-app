@@ -8,14 +8,14 @@ import { GenreChip } from '@/components/ui/Genre';
 import { GradientBox } from '@/components/ui/gradient';
 import { HeroBanner, type HeroSlide } from '@/components/ui/HeroBanner';
 import { PosterCard } from '@/components/ui/PosterCard';
-import { RankCard } from '@/components/ui/RankCard';
+
 import { Colors, Gradients, Layout, Radius, Spacing, Type } from '@/constants/theme';
 import { LAB_GENRES, LAB_SERIES } from '@/features/design-lab/sample-data';
 
 export type HomeVariantId = 'A' | 'B' | 'C';
 
 const noop = () => {};
-const SLIDES: readonly HeroSlide[] = LAB_SERIES.slice(0, 4).map((s) => ({ id: s.id, title: s.title, tags: s.tags, onPlay: noop }));
+const SLIDES: readonly HeroSlide[] = LAB_SERIES.slice(0, 4).map((s) => ({ id: s.id, title: s.title, tags: s.tags, onPlay: noop, onOpen: noop }));
 
 /** Wordmark stand-in until the logo file arrives. */
 function Wordmark({ size = 24 }: { size?: number }) {
@@ -68,7 +68,7 @@ function Rails({ width, rankCards, gutter = Spacing.three }: Props & { rankCards
   return (
     <>
       <ContentRail title="Trending now" items={LAB_SERIES.slice(0, 6)} keyOf={(s) => s.id} onViewAll={noop} gutter={gutter}
-        renderItem={(s, i) => <RankCard rank={i + 1} id={s.id} title={s.title} views={s.views} width={rankW} onPress={noop} />} />
+        renderItem={(s, i) => <PosterCard rank={i + 1} id={s.id} title={s.title} views={s.views} width={rankW} onPress={noop} />} />
       <ContentRail title="New releases" items={[...LAB_SERIES].reverse()} keyOf={(s) => s.id} onViewAll={noop} gutter={gutter}
         renderItem={(s) => <PosterCard id={s.id} title={s.title} views={s.views} badge={s.badge} width={posterW} onPress={noop} />} />
     </>

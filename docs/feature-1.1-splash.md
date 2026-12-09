@@ -123,7 +123,7 @@ export const PENDING_FEATURE_COPY = {
   },
   home: {
     title: 'Home',
-    body: 'Wireframe 2.1 · built in a later feature.',
+    body: 'Wireframe 2.1 · coming soon.',
   },
 } as const;
 

@@ -146,8 +146,8 @@ export function historyKeyAction(key: string, swipeOpen: boolean): HistoryKeyAct
   return null;
 }
 
-/** `/my-list?tab=history` (5.2-J). Anything else is Saved. */
+/** `/my-list?tab=history` (5.2-J) or `?tab=liked`. Anything else is Saved. */
 export function tabFromParam(value: unknown): MyListTab {
   const first = Array.isArray(value) ? value[0] : value;
-  return first === 'history' ? 'history' : 'saved';
+  return first === 'history' || first === 'liked' ? first : 'saved';
 }

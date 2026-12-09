@@ -3,8 +3,11 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { SaveIcon } from '@/components/icons/SaveIcon';
 import { GradientBox, pickGradient } from '@/components/ui/gradient';
+import { RankBadge } from '@/components/ui/RankBadge';
 import { Colors, Gradients, Layout, Radius, Spacing, Type } from '@/constants/theme';
+import { useSeriesSave } from '@/features/for-you/use-series-saves';
 
 export type PosterBadge = 'Hot' | 'New';
 
@@ -15,7 +18,11 @@ export type PosterCardProps = {
   imageUrl?: string | null;
   views?: number;
   badge?: PosterBadge;
+  /** Trending position: draws the shared rank badge on the thumbnail. */
+  rank?: number;
   width: number;
+  /** Home: a Save bookmark in the top-right corner (same store and icon as Series and the Player). */
+  showSave?: boolean;
   onPress: () => void;
 };
 
@@ -26,14 +33,32 @@ export function formatViews(count: number): string {
   return String(count);
 }
 
+/** Bookmark over the poster's corner. Its own button beside the card link, never inside it. The target is 44pt; the disc is smaller. */
+function PosterSave({ id, title }: { id: string; title: string }) {
+  const save = useSeriesSave(id);
+  return (
+    <Pressable
+      role="button"
+      aria-label={`Save ${title} to My List`}
+      aria-pressed={save.isSaved}
+      onPress={save.toggle}
+      style={({ pressed }) => [styles.saveHit, { opacity: pressed ? 0.7 : 1 }]}>
+      <View style={styles.saveDisc}>
+        <SaveIcon saved={save.isSaved} size={16} />
+      </View>
+    </Pressable>
+  );
+}
+
 /** 2:3 poster with optional view count and Hot / New badge. A failed image falls back to the gradient. */
-export function PosterCard({ id, title, imageUrl, views, badge, width, onPress }: PosterCardProps) {
+export function PosterCard({ id, title, imageUrl, views, badge, rank, width, showSave = false, onPress }: PosterCardProps) {
   const [failed, setFailed] = useState(false);
   const showImage = Boolean(imageUrl) && !failed;
   const gradient = pickGradient(Gradients.poster, id);
-  const label = [title, badge, views !== undefined ? `${formatViews(views)} views` : null].filter(Boolean).join(', ');
+  const label = [title, rank === undefined ? null : `Number ${rank}`, badge, views !== undefined ? `${formatViews(views)} views` : null].filter(Boolean).join(', ');
 
   return (
+    <View style={{ width }}>
     <Pressable role="link" aria-label={label} onPress={onPress} style={({ pressed }) => [{ width, opacity: pressed ? 0.85 : 1 }]}>
       <View style={[styles.poster, { width, height: width / Layout.posterAspectRatio }]}>
         {showImage ? (
@@ -50,6 +75,7 @@ export function PosterCard({ id, title, imageUrl, views, badge, width, onPress }
             <Text style={[Type.micro, { color: badge === 'Hot' ? Colors.dark.onLight : Colors.dark.onAccent }]}>{badge.toUpperCase()}</Text>
           </View>
         ) : null}
+        {rank === undefined ? null : <RankBadge rank={rank} />}
         {views !== undefined ? (
           <View style={styles.views}>
             <Eye size={12} color={Colors.dark.onVideo} aria-hidden />
@@ -61,6 +87,8 @@ export function PosterCard({ id, title, imageUrl, views, badge, width, onPress }
         {title}
       </Text>
     </Pressable>
+    {showSave ? <PosterSave id={id} title={title} /> : null}
+    </View>
   );
 }
 
@@ -73,4 +101,6 @@ const styles = StyleSheet.create({
   badgeNew: { backgroundColor: Colors.dark.accent },
   views: { position: 'absolute', right: Spacing.two, bottom: Spacing.two, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 3, borderRadius: Radius.sm, backgroundColor: Colors.dark.videoControlBg },
   title: { color: Colors.dark.text, marginTop: Spacing.two },
+  saveHit: { position: 'absolute', top: 0, right: 0, width: Layout.minTouchTarget, height: Layout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
+  saveDisc: { width: 28, height: 28, borderRadius: Radius.pill, backgroundColor: Colors.dark.videoControlBg, alignItems: 'center', justifyContent: 'center' },
 });

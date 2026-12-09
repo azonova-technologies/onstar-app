@@ -81,7 +81,7 @@ describe('EpisodesSheet (wireframe 3.3)', () => {
     await render(<EpisodesSheet {...props()} />);
     const current = key('Episode 12, now playing');
     expect(current).toBeSelected();
-    expect(StyleSheet.flatten(current.props.style).backgroundColor).toBe(Colors.dark.text);
+    expect(StyleSheet.flatten(current.props.style).backgroundColor).toBe(Colors.dark.accent);
     expect(within(current).queryByTestId('episode-key-lock')).toBeNull();
 
     const locked = key('Episode 13, locked');

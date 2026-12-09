@@ -4,7 +4,7 @@ import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
-import { BookmarkIcon } from '@/components/icons/BookmarkIcon';
+import { SaveIcon } from '@/components/icons/SaveIcon';
 import { HeartIcon } from '@/components/icons/HeartIcon';
 import { ShareIcon } from '@/components/icons/ShareIcon';
 import { FOR_YOU_COLORS } from '@/constants/for-you';
@@ -267,7 +267,7 @@ export function SeriesDesktop({
                   variant="outline"
                   pressed={save.isSaved}
                   onPress={save.toggle}
-                  icon={(color) => <BookmarkIcon color={color} size={20} />}
+                  icon={(color) => <SaveIcon saved={save.isSaved} color={color} size={20} />}
                 />
                 <SeriesButton
                   testID="series-share"

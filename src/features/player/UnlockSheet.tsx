@@ -69,7 +69,7 @@ export function UnlockSheet({
       headingRef={headingRef}
       returnFocusRef={returnFocusRef}>
       <View style={styles.header}>
-        <View style={[styles.lockCircle, { borderColor: theme.text }]}>
+        <View style={[styles.lockCircle, { borderColor: theme.textSecondary }]}>
           <LockIcon color={theme.text} size={20} />
         </View>
         <View style={styles.titleBlock}>

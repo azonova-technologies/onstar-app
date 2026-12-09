@@ -1,7 +1,9 @@
 import { ChevronRight, Play } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Layout, Radius, Spacing, Type } from '@/constants/theme';
+import { CONTINUE_BAR } from '@/constants/home';
+import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 
 type ContinueBarProps = {
   seriesTitle: string;
@@ -9,10 +11,16 @@ type ContinueBarProps = {
   /** 0 to 1. */
   progress: number;
   onPress: () => void;
+  /** Fills the vertical rectangle behind the play button: the muted preview loop (or poster). */
+  thumb?: ReactNode;
 };
 
-/** Slim "Continue watching" bar. The caller docks it (above the tabs, or the bottom of the window on web) and renders nothing when there is nothing to resume. */
-export function ContinueBar({ seriesTitle, episode, progress, onPress }: ContinueBarProps) {
+/**
+ * "Continue watching" bar. The caller docks it (above the tabs, or the bottom of the window on web) and
+ * renders nothing when there is nothing to resume. Only the play button's background is video: a
+ * vertical rectangle that plays the series' free episodes; the rest is a plain surface.
+ */
+export function ContinueBar({ seriesTitle, episode, progress, onPress, thumb }: ContinueBarProps) {
   const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100);
   return (
     <Pressable
@@ -20,8 +28,11 @@ export function ContinueBar({ seriesTitle, episode, progress, onPress }: Continu
       aria-label={`Continue watching ${seriesTitle}, episode ${episode}, ${pct} percent watched`}
       onPress={onPress}
       style={({ pressed }) => [styles.bar, { opacity: pressed ? 0.9 : 1 }]}>
-      <View style={styles.play}>
-        <Play size={16} color={Colors.dark.onAccent} fill={Colors.dark.onAccent} aria-hidden />
+      <View style={styles.thumb}>
+        {thumb}
+        <View style={styles.play}>
+          <Play size={14} color={Colors.dark.onAccent} fill={Colors.dark.onAccent} aria-hidden />
+        </View>
       </View>
       <View style={styles.text}>
         <Text numberOfLines={1} style={[Type.bodyStrong, { color: Colors.dark.text }]}>
@@ -40,9 +51,11 @@ export function ContinueBar({ seriesTitle, episode, progress, onPress }: Continu
 }
 
 const styles = StyleSheet.create({
-  bar: { alignSelf: 'stretch', minHeight: Layout.minTouchTarget + 12, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three, borderRadius: Radius.lg, backgroundColor: Colors.dark.surfaceRaised, borderWidth: 1, borderColor: Colors.dark.border, overflow: 'hidden' },
-  play: { width: 32, height: 32, borderRadius: 16, backgroundColor: Colors.dark.accent, alignItems: 'center', justifyContent: 'center' },
+  bar: { alignSelf: 'stretch', height: CONTINUE_BAR.height, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three, borderRadius: Radius.lg, backgroundColor: Colors.dark.surfaceRaised, borderWidth: 1, borderColor: Colors.dark.border, overflow: 'hidden' },
+  // Portrait, like a poster: 9:16 inside the bar's padding.
+  thumb: { width: 36, height: 56, borderRadius: Radius.sm, overflow: 'hidden', backgroundColor: Colors.dark.backgroundElement, alignItems: 'center', justifyContent: 'center' },
+  play: { width: 24, height: 24, borderRadius: 12, backgroundColor: Colors.dark.accent, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1 },
-  track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: Colors.dark.border },
+  track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: Colors.dark.videoTrack },
   fill: { height: 3, backgroundColor: Colors.dark.accentText },
 });

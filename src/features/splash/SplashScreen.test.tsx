@@ -89,7 +89,7 @@ describe('SplashScreen', () => {
   it('shows content fully visible immediately when reduced motion is on', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     await render(<SplashScreen />);
-    await advance(0);
+    await advance(SPLASH_TIMING.reducedFadeMs + 20);
 
     expect(screen.getByTestId('splash-text')).toHaveStyle({ opacity: 1 });
   });

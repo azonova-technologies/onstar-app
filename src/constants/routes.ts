@@ -13,6 +13,7 @@ export const ROUTES = {
   forYou: '/for-you',
   myList: '/my-list',
   rewards: '/rewards',
+  subscription: '/subscription',
   profile: '/profile',
   search: '/search',
   about: '/about',
