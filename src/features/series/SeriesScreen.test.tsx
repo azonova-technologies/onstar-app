@@ -307,26 +307,28 @@ describe('SeriesScreen — phone (3.1)', () => {
 });
 
 describe('SeriesScreen — desktop (page 8)', () => {
-  it('top bar with nothing current, breadcrumb Home › Romance › title', async () => {
+  it('top bar with nothing current, breadcrumb Home › title › Episode N, a round Back', async () => {
     await renderSeries({ id: RETURNING }, DESKTOP);
     await loaded();
     const nav = screen.getByTestId('app-top-nav');
     for (const tab of within(nav).getAllByRole('tab')) expect(tab).not.toBeSelected();
 
     const crumbs = screen.getByTestId('genre-breadcrumb');
-    await fireEvent.press(within(crumbs).getByRole('link', { name: 'Romance' }));
-    expect(mockRouter.push).toHaveBeenCalledWith(genreHref('romance'));
+    await fireEvent.press(within(crumbs).getByRole('link', { name: BRIDE }));
+    expect(mockRouter.push).toHaveBeenCalledWith(seriesHref(RETURNING));
     await fireEvent.press(within(crumbs).getByRole('link', { name: 'Home' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.home);
-    expect(within(crumbs).getByText(BRIDE)).toBeTruthy();
+    expect(within(crumbs).getByText('Episode 12')).toBeTruthy();
 
-    expect(h1(BRIDE)).toBeTruthy();
+    expect(h1(`Episode 12 – ${BRIDE}`)).toBeTruthy();
     expect(screen.getByText('Now playing EP 12 of 60 · Romance · Hindi · Completed')).toBeTruthy();
-    // No phone Back or cover on desktop.
-    expect(screen.queryByRole('button', { name: SERIES_COPY.back })).toBeNull();
+    // The genre chip opens its genre.
+    await fireEvent.press(within(screen.getByTestId('episode-panel')).getByRole('link', { name: 'Romance' }));
+    expect(mockRouter.push).toHaveBeenCalledWith(genreHref('romance'));
+    expect(screen.getByRole('button', { name: SERIES_COPY.back })).toBeTruthy();
   });
 
-  it('Like, My List and Share; the full synopsis', async () => {
+  it('Like (with its count), Save and Share; the plot clamped with More', async () => {
     await renderSeries({ id: RETURNING }, DESKTOP);
     await loaded();
     await fireEvent.press(screen.getByTestId('series-like'));
@@ -337,8 +339,8 @@ describe('SeriesScreen — desktop (page 8)', () => {
     await fireEvent.press(screen.getByRole('button', { name: SERIES_COPY.shareLabel(BRIDE) }));
     expect(share).toHaveBeenCalled();
 
-    expect(screen.queryByRole('button', { name: SERIES_COPY.synopsisToggleLabel(false) })).toBeNull();
-    expect(screen.getByText(/Meera signs a one-year contract/)).toBeTruthy();
+    expect(screen.getByTestId('series-like')).toHaveTextContent(/\d/);
+    expect(screen.getByRole('button', { name: SERIES_COPY.synopsisToggleLabel(false) })).toBeTruthy();
   });
 
   it('locked card: EP 13 is locked; the card, Get coins & unlock and Go VIP only show the toast', async () => {
@@ -542,14 +544,20 @@ describe('SeriesScreen — desktop (page 8)', () => {
     expect(screen.queryByRole('button', { name: PLAYER_COPY.qualityLabel })).toBeNull();
   });
 
-  it('More like this: 6 posters, each opening its series', async () => {
+  it('has no "More like this" on desktop', async () => {
     await renderSeries({ id: RETURNING }, DESKTOP);
     await loaded();
-    expect(screen.getByRole('heading', { name: SERIES_COPY.relatedDesktop })).toHaveProp('aria-level', 2);
-    const posters = within(screen.getByTestId('related-series')).getAllByRole('link');
-    expect(posters).toHaveLength(6);
-    await fireEvent.press(posters[0]);
-    expect(mockRouter.push).toHaveBeenCalledWith(seriesHref(NEW_VIEWER));
+    expect(screen.queryByRole('heading', { name: SERIES_COPY.relatedDesktop })).toBeNull();
+    expect(screen.queryByTestId('related-series')).toBeNull();
+  });
+
+  it('episode panel: breadcrumb, "Episode N – title", and the playing tile marked', async () => {
+    await renderSeries({ id: RETURNING }, DESKTOP);
+    await loaded();
+    const panel = within(screen.getByTestId('episode-panel'));
+    expect(panel.getAllByRole('heading')[0]).toHaveTextContent(/^Episode \d+ – /);
+    expect(panel.getByTestId('genre-breadcrumb')).toBeTruthy();
+    expect(panel.getAllByTestId('episode-key-playing', { includeHiddenElements: true })).toHaveLength(1);
   });
 
   it('shows the VIP button in the top nav', async () => {
@@ -559,23 +567,22 @@ describe('SeriesScreen — desktop (page 8)', () => {
   });
 });
 
-describe('desktopColumns (3.1-P)', () => {
-  it('a 340 px player and 10 keys at full width', () => {
-    const columns = desktopColumns(960);
-    expect(columns.playerWidth).toBe(340);
-    expect(columns.keyColumns).toBe(10);
-    expect(columns.relatedCardWidth).toBeGreaterThan(130);
+describe('desktopColumns (episode page)', () => {
+  it('a 9:16 player as tall as the window allows, and a 300–400 px panel of 6 columns', () => {
+    const columns = desktopColumns(1440, 900);
+    expect(columns.playerHeight).toBeLessThanOrEqual(900 - 68 - 32);
+    expect(columns.playerHeight).toBeGreaterThan(780);
+    expect(Math.abs(columns.playerWidth / columns.playerHeight - 9 / 16)).toBeLessThan(0.01);
+    expect(columns.panelWidth).toBe(400);
+    expect(columns.keyColumns).toBe(6);
   });
 
-  it('narrows the player between 768 and 1024 px, keeping keys at 44 px or more', () => {
-    for (const width of [768, 800, 900, 1023]) {
-      const { playerWidth, detailsWidth, keyColumns } = desktopColumns(width);
-      expect(playerWidth).toBeLessThanOrEqual(340);
-      expect(playerWidth).toBeGreaterThanOrEqual(200);
-      const keyWidth = (detailsWidth - 6 * (keyColumns - 1)) / keyColumns;
-      expect(keyWidth).toBeGreaterThanOrEqual(44);
+  it('narrows the player (still 9:16) when the centre is thin, keeping square keys of 44 px or more', () => {
+    for (const width of [768, 900, 1023]) {
+      const { playerWidth, panelWidth, keyColumns } = desktopColumns(width, 1080);
+      expect(playerWidth).toBeLessThanOrEqual(width - 48 - panelWidth - 44 - 48);
+      expect(panelWidth).toBeGreaterThanOrEqual(300);
+      expect((panelWidth - 6 * (keyColumns - 1)) / keyColumns).toBeGreaterThanOrEqual(44);
     }
-    expect(desktopColumns(768).playerWidth).toBeLessThan(desktopColumns(1023).playerWidth);
-    expect(desktopColumns(768).keyColumns).toBe(10);
   });
 });

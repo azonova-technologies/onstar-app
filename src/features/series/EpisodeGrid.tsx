@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ChevronRight, Play } from 'lucide-react-native';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { LockIcon } from '@/components/icons/LockIcon';
@@ -26,6 +27,11 @@ type EpisodeGridProps = {
   width: number;
   gap: number;
   onSelect: (episode: SeriesEpisode) => void;
+  /**
+   * Desktop episode panel: square keys, the playing one blue-tinted with a small play mark, and an
+   * "All episodes" switch beside the ranges. Other callers keep the default look.
+   */
+  panel?: boolean;
 };
 
 /** react-native-web passes `aria-current` to the DOM; React Native's types don't declare it. */
@@ -48,6 +54,7 @@ export function EpisodeGrid({
   width,
   gap,
   onSelect,
+  panel = false,
 }: EpisodeGridProps) {
   const theme = useTheme();
   const ranges = episodeRanges(episodes.length);
@@ -55,8 +62,9 @@ export function EpisodeGrid({
   // A chip the viewer picked stays picked until the page moves to another episode.
   const [picked, setPicked] = useState<{ index: number; forEpisode: number } | null>(null);
   const selectedIndex = picked && picked.forEpisode === currentEpisode ? picked.index : defaultIndex;
+  const [showAll, setShowAll] = useState(false);
   const range = ranges[selectedIndex];
-  const visible = range ? episodes.slice(range.start - 1, range.end) : [];
+  const visible = panel && showAll ? episodes : range ? episodes.slice(range.start - 1, range.end) : [];
   const keyWidth = Math.floor((width - gap * (columns - 1)) / columns);
 
   return (
@@ -73,10 +81,22 @@ export function EpisodeGrid({
               {SERIES_COPY.freeRange(freeEpisodes)}
             </Text>
           ) : null}
+          {panel && ranges.length > 1 ? (
+            <Pressable
+              role="button"
+              testID="all-episodes"
+              aria-label={SERIES_COPY.allEpisodesLabel(showAll)}
+              aria-pressed={showAll}
+              onPress={() => setShowAll(!showAll)}
+              style={(state: PressableInteractionState) => [styles.allEpisodes, { opacity: pressableOpacity(state) }]}>
+              <Text style={[styles.free, { color: showAll ? theme.accentText : theme.text }]}>{SERIES_COPY.allEpisodes}</Text>
+              <ChevronRight size={14} color={showAll ? theme.accentText : theme.text} aria-hidden />
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
 
-      {ranges.length > 0 ? (
+      {ranges.length > 0 && !(panel && showAll) ? (
         <View testID="episode-ranges" role="radiogroup" aria-label={SERIES_COPY.rangeGroupLabel}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             {ranges.map((item, index) => (
@@ -107,18 +127,24 @@ export function EpisodeGrid({
                 styles.key,
                 {
                   width: keyWidth,
-                  backgroundColor: isCurrent ? theme.accent : isLocked ? theme.backgroundElement : 'transparent',
+                  backgroundColor: isCurrent ? (panel ? theme.accentSoft : theme.accent) : isLocked ? theme.backgroundElement : 'transparent',
                   borderColor: isCurrent ? theme.accent : isLocked ? theme.border : theme.borderStrong,
                   opacity: pressableOpacity(state),
                 },
+                panel ? { height: keyWidth } : null,
               ]}>
               <Text
                 style={[
                   styles.keyLabel,
-                  { color: isCurrent ? theme.onAccent : isLocked ? theme.textSecondary : theme.text },
+                  { color: isCurrent ? (panel ? theme.accentText : theme.onAccent) : isLocked ? theme.textSecondary : theme.text },
                 ]}>
                 {episode.number}
               </Text>
+              {panel && isCurrent ? (
+                <View testID="episode-key-playing" style={styles.playing}>
+                  <Play size={SERIES_LAYOUT.playingIconSize} color={theme.accentText} fill={theme.accentText} aria-hidden />
+                </View>
+              ) : null}
               {isLocked ? (
                 <View testID="episode-key-lock" style={styles.lock}>
                   <LockIcon color={theme.textSecondary} size={SERIES_LAYOUT.lockIconSize} />
@@ -174,5 +200,15 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 3,
     right: 4,
+  },
+  playing: {
+    position: 'absolute',
+    bottom: 4,
+    right: 4,
+  },
+  allEpisodes: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: SERIES_LAYOUT.minTouchTarget,
   },
 });

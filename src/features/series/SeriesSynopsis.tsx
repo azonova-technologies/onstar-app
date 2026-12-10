@@ -9,13 +9,12 @@ import type { PressableInteractionState } from '@/types/onboarding';
 
 type SeriesSynopsisProps = {
   synopsis: string;
-  /** Phone: 2 lines with **More** / **Less**. Desktop: the full text (3.1-M). */
+  /** Phone: 2 lines with **More** / **Less**; the desktop episode panel clamps to 3. */
   clamp: boolean;
+  lines?: number;
 };
 
-const CLAMPED_LINES = 2;
-
-export function SeriesSynopsis({ synopsis, clamp }: SeriesSynopsisProps) {
+export function SeriesSynopsis({ synopsis, clamp, lines = 2 }: SeriesSynopsisProps) {
   const theme = useTheme();
   const [expanded, setExpanded] = useState(false);
   const textStyle = [styles.text, { color: theme.text }];
@@ -26,7 +25,7 @@ export function SeriesSynopsis({ synopsis, clamp }: SeriesSynopsisProps) {
 
   return (
     <View style={styles.row}>
-      <Text testID="synopsis" numberOfLines={expanded ? undefined : CLAMPED_LINES} style={[textStyle, styles.clamped]}>
+      <Text testID="synopsis" numberOfLines={expanded ? undefined : lines} style={[textStyle, styles.clamped]}>
         {synopsis}
       </Text>
       <Pressable
