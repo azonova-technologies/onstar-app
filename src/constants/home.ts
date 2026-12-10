@@ -66,8 +66,8 @@ export const HERO_CAROUSEL = {
 } as const;
 
 export const HOME_LAYOUT = {
-  /** Fixed column; phones use the full window width. */
-  maxContentWidth: 960,
+  /** Page column on every wide page, Home included (one width, so no page is narrower than Home). */
+  maxContentWidth: 1600,
   /** Cards fully visible per rail (wireframe 2.1 shows 3, desktop shows 7). */
   mobileCardsPerRail: 3,
   wideCardsPerRail: 7,
@@ -77,7 +77,11 @@ export const HOME_LAYOUT = {
   cardGap: 10,
   sectionGap: 28,
   railTitleFontSize: 18,
-  wideRailTitleFontSize: 20,
+  /** Desktop rail headings (Trending, New releases, every genre rail): ReelShort-sized, 700. */
+  wideRailTitleFontSize: 24,
+  wideRailTitleLineHeight: 30,
+  /** Desktop: space between Home sections, so each rail heading has room above it. */
+  wideSectionGap: 40,
   brandFontSize: 22,
   heroTitleFontSize: 22,
   wideHeroTitleFontSize: 36,

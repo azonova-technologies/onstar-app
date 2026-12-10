@@ -19,7 +19,9 @@ describe('layoutMetricsFor', () => {
   });
 
   it('caps the column on very wide windows', () => {
-    expect(layoutMetricsFor(1440, true)).toEqual({ isWide: true, contentWidth: HOME_LAYOUT.maxContentWidth });
+    expect(layoutMetricsFor(1920, true)).toEqual({ isWide: true, contentWidth: HOME_LAYOUT.maxContentWidth });
+    // Same width as Home at 1440, so no page draws narrower than Home.
+    expect(layoutMetricsFor(1440, true).contentWidth).toBe(1440);
   });
 
   it('reports no width before hydration or without a window', () => {

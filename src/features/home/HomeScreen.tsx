@@ -12,7 +12,7 @@ import { HeroBanner, type HeroSlide } from '@/components/ui/HeroBanner';
 import { PosterCard, type PosterBadge } from '@/components/ui/PosterCard';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { WordmarkFooter } from '@/components/ui/WordmarkFooter';
-import { CONTINUE_BAR, HOME_COPY, HOME_RAIL_IDS } from '@/constants/home';
+import { CONTINUE_BAR, HOME_COPY, HOME_LAYOUT, HOME_RAIL_IDS } from '@/constants/home';
 import { collectionHref, resumeHref, ROUTES, seriesHref } from '@/constants/routes';
 import { Colors, Layout, Spacing } from '@/constants/theme';
 import { ContinuePreview } from '@/features/home/ContinuePreview';
@@ -31,7 +31,6 @@ const NO_SERIES: readonly Series[] = [];
 const GUTTER_PHONE = Spacing.three;
 const GUTTER_WIDE = Spacing.five;
 const GAP = Spacing.two + 4;
-const MAX_WIDTH = 1600;
 
 /** Cards visible in a rail: about three on phones so the next peeks in, more on wider screens. */
 function postersPerRow(width: number): number {
@@ -57,7 +56,7 @@ export function HomeScreen() {
   const resumeItem = feed.data?.continueWatching.find((item) => !feed.data?.historyHidden?.[item.series.id]);
   const previewSources = useContinuePreviewSources(resumeItem?.series.id);
 
-  const width = Math.min(windowWidth, MAX_WIDTH);
+  const width = Math.min(windowWidth, HOME_LAYOUT.maxContentWidth);
   const heroHeight = isWide ? Math.round(Math.min(width * 0.46, windowHeight * 0.8)) : Math.round(Math.min(width * 1.45, windowHeight * 0.74));
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const past = event.nativeEvent.contentOffset.y > heroHeight - 96;
@@ -126,7 +125,7 @@ export function HomeScreen() {
     <View style={styles.root}>
       {isWide ? null : <HomeHeader topInset={insets.top} solid={scrolledPastHero} onSearch={() => router.push(ROUTES.search)} />}
       <ScrollView onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={[styles.scroll, { paddingBottom: resume && isWide ? barSpace : 0 }]}>
-        <View style={[styles.column, { width }]}>
+        <View style={[styles.column, { width }, isWide ? styles.columnWide : null]}>
           {isWide ? (
             <Text role="heading" aria-level={1} style={styles.visuallyHidden}>
               {HOME_COPY.brand}
@@ -214,6 +213,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.dark.background },
   scroll: { alignItems: 'center' },
   column: { gap: Spacing.four },
+  columnWide: { gap: HOME_LAYOUT.wideSectionGap },
   chips: { gap: Spacing.two },
   skeletons: { padding: Spacing.three, gap: Spacing.three },
   skeletonRow: { flexDirection: 'row', gap: Spacing.two + 4 },
