@@ -51,7 +51,7 @@ export function HeroBanner(props: HeroBannerProps) {
  * with reduced motion on. The slide width is measured, not taken from the window: on web the
  * container can be narrower than the window, and paging then lands between slides.
  */
-function HeroScroll({ slides, width, height, topInset = 0 }: HeroBannerProps) {
+function HeroScroll({ slides, width, height, topInset = 0, still = false }: HeroBannerProps) {
   const reduced = useReducedMotion();
   const ref = useRef<ScrollView>(null);
   const count = slides.length;
@@ -84,10 +84,10 @@ function HeroScroll({ slides, width, height, topInset = 0 }: HeroBannerProps) {
   }, [w, first]);
 
   useEffect(() => {
-    if (!loop || reduced !== false || dragging || focused || hovered) return;
+    if (still || !loop || reduced !== false || dragging || focused || hovered) return;
     const timer = setInterval(() => scrollToSlot(Math.round(offset.current / w) + 1, true), HERO_AUTOSCROLL_MS);
     return () => clearInterval(timer);
-  }, [loop, reduced, dragging, focused, hovered, scrollToSlot, w]);
+  }, [still, loop, reduced, dragging, focused, hovered, scrollToSlot, w]);
 
   useEffect(() => () => { if (settleTimer.current) clearTimeout(settleTimer.current); }, []);
 

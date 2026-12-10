@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
@@ -44,6 +44,7 @@ export function SeriesScreen() {
   const isVisible = useScreenVisible();
   const [dialogOpen, setDialogOpen] = useState(false);
   const { isWide, contentWidth } = useLayoutMetrics();
+  const { width: windowWidth } = useWindowDimensions();
 
   // Width is unknown until the web page hydrates: the static HTML holds only the shell (3.1-Q).
   if (contentWidth === null) return <SeriesLoadingShell />;
@@ -80,7 +81,7 @@ export function SeriesScreen() {
         <SeriesDesktop
           detail={detail}
           episode={desktopEpisode(detail, params.ep)}
-          contentWidth={contentWidth}
+          contentWidth={Math.min(windowWidth, HOME_LAYOUT.pageMaxWidth)}
           isVisible={isVisible}
           nav={nav}
           onShare={share}

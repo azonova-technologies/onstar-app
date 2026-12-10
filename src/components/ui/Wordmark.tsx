@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Spacing, Type } from '@/constants/theme';
 
-const MARK = require('../../../assets/brand/onstar-mark.png');
+const MARK = require('../../../assets/brand/onstar-mark-96.png');
 
 /**
  * The OnStar name as type, with the logo mark before it when `logo` is set. This is the one place

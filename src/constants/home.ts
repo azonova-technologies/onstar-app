@@ -80,8 +80,10 @@ export const HERO_CAROUSEL = {
 } as const;
 
 export const HOME_LAYOUT = {
-  /** Page column on every wide page, Home included (one width, so no page is narrower than Home). */
-  maxContentWidth: 1600,
+  /** Column of ordinary wide pages (Settings, Genre, Notifications…); phones use the full window. */
+  maxContentWidth: 960,
+  /** Home, the episode page and the top bar: one wider page, so the episode page is never narrower than Home. */
+  pageMaxWidth: 1600,
   /** Cards fully visible per rail (wireframe 2.1 shows 3, desktop shows 7). */
   mobileCardsPerRail: 3,
   wideCardsPerRail: 7,

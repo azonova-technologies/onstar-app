@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
 import { ChevronLeft, ChevronRight, Play } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { applyInert } from '@/components/InactiveTabGuard';
 import { Button } from '@/components/ui/Button';
 import { GradientBox, pickGradient } from '@/components/ui/gradient';
 import type { HeroSlide } from '@/components/ui/HeroBanner';
@@ -46,7 +47,9 @@ export function HeroWide({ slides, width, height, topInset, still = false }: Her
   const reduced = useReducedMotion();
   const pageVisible = usePageVisible();
   const count = slides.length;
-  const [index, setIndex] = useState(0);
+  const [picked, setIndex] = useState(0);
+  // The featured list can shrink under us (refetch): never point past its end.
+  const index = picked < count ? picked : 0;
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const visible = Math.min(count, width >= HERO_CAROUSEL.stripFullWidth ? HERO_CAROUSEL.stripVisible : HERO_CAROUSEL.stripNarrowVisible);
@@ -62,9 +65,13 @@ export function HeroWide({ slides, width, height, topInset, still = false }: Her
   const paused = still || count < 2 || reduced !== false || hovered || focused || !pageVisible;
   useEffect(() => {
     if (paused) return;
-    const timer = setTimeout(() => show((index + 1) % count), HERO_AUTOSCROLL_MS);
+    const timer = setTimeout(() => {
+      const next = (index + 1) % count;
+      setIndex(next);
+      setStart((current) => stripStartFor(next, current, visible, count));
+    }, HERO_AUTOSCROLL_MS);
     return () => clearTimeout(timer);
-  });
+  }, [paused, index, count, visible]);
 
   const page = (dir: -1 | 1) => setStart(Math.max(0, Math.min(count - visible, windowStart + dir * visible)));
   const stripWidth = visible * HERO_CAROUSEL.thumbWidth + (visible - 1) * HERO_CAROUSEL.thumbGap + (count > visible ? 2 * (ARROW + Spacing.two) : 0);
@@ -130,6 +137,9 @@ function StripArrow({ dir, onPress }: { dir: -1 | 1; onPress: () => void }) {
 type WideSlideProps = { slide: HeroSlide; active: boolean; first: boolean; animate: boolean; textMaxWidth: number };
 
 function WideSlide({ slide, active, first, animate, textMaxWidth }: WideSlideProps) {
+  const layerRef = useRef<View>(null);
+  // Web: a faded-out slide's Play button must leave the Tab order, not only the accessibility tree.
+  useEffect(() => applyInert(layerRef.current as unknown as { inert?: boolean } | null, active), [active]);
   const shown = useSharedValue(active ? 1 : 0);
   const zoom = useSharedValue(1);
   useEffect(() => {
@@ -146,7 +156,7 @@ function WideSlide({ slide, active, first, animate, textMaxWidth }: WideSlidePro
   const textStyle = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: (1 - shown.value) * HERO_CAROUSEL.textRise }] }));
 
   return (
-    <Animated.View aria-hidden={!active} pointerEvents={active ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, layerStyle]}>
+    <Animated.View ref={layerRef} aria-hidden={!active} pointerEvents={active ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, layerStyle]}>
       <Animated.View style={[StyleSheet.absoluteFill, imageStyle]}>
         {slide.imageUrl ? (
           <Image

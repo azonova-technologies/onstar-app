@@ -55,6 +55,9 @@ export const APP_NAV_LAYOUT = {
   linkFontSize: 18,
   /** Space between the top bar's text links (ReelShort-style spacing, 2026-12 polish). */
   linkGap: 32,
+  /** Tablet widths (768–1023 px): smaller, tighter links so search, VIP and the avatar still fit. */
+  compactLinkGap: 16,
+  compactLinkFontSize: 16,
   /** Resting opacity of an inactive link; hover lifts it to 1. */
   linkIdleOpacity: 0.85,
   /** Ring around the avatar while Profile is open. */

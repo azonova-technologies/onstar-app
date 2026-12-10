@@ -67,6 +67,26 @@ describe('OverlayPanel', () => {
     expect(own).not.toHaveBeenCalled();
   });
 
+  it('leaves Esc to a dialog of the page that is open (Episodes side panel, Unlock)', async () => {
+    const target = new EventTarget();
+    const onClose = jest.fn();
+    const querySelector = jest.fn(() => ({}));
+    Object.defineProperty(globalThis, 'document', { value: { querySelector }, configurable: true });
+    try {
+      await render(
+        <OverlayPanel title="For You" onClose={onClose} keyTarget={target}>
+          <Text>feed</Text>
+        </OverlayPanel>,
+      );
+      target.dispatchEvent(escape());
+      expect(onClose).not.toHaveBeenCalled();
+      // Overlay panels are dialogs too; they must not count as "a dialog of the page".
+      expect(querySelector).toHaveBeenCalledWith(expect.stringContaining(':not([data-testid="overlay-panel"])'));
+    } finally {
+      delete (globalThis as { document?: unknown }).document;
+    }
+  });
+
   it('lays the page out to the panel, not the window', async () => {
     const window = Dimensions.get('window');
     jest.spyOn(Dimensions, 'get').mockReturnValue({ ...window, width: 1440, height: 900 });

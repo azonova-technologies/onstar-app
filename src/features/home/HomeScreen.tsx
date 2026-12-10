@@ -59,7 +59,7 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
   const resumeItem = feed.data?.continueWatching.find((item) => !feed.data?.historyHidden?.[item.series.id]);
   const previewSources = useContinuePreviewSources(resumeItem?.series.id);
 
-  const width = Math.min(windowWidth, HOME_LAYOUT.maxContentWidth);
+  const width = Math.min(windowWidth, HOME_LAYOUT.pageMaxWidth);
   const heroHeight = isWide ? Math.round(Math.min(width * 0.46, windowHeight * 0.8)) : Math.round(Math.min(width * 1.45, windowHeight * 0.74));
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const past = event.nativeEvent.contentOffset.y > heroHeight - 96;

@@ -6,6 +6,7 @@ import { TopNavAvatar } from '@/components/TopNavAvatar';
 import { VipButton } from '@/components/ui/VipButton';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { APP_NAV_COPY, APP_NAV_LAYOUT, TOP_NAV_LINKS } from '@/constants/app-nav';
+import { HOME_LAYOUT } from '@/constants/home';
 import { ROUTES } from '@/constants/routes';
 import { Colors, FontFamily, Fonts, Layout, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -48,7 +49,7 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
           paddingTop: topInset,
         },
       ]}>
-      <View style={styles.row}>
+      <View style={[styles.row, compact ? styles.rowCompact : null]}>
         <Pressable
           role="link"
           aria-label={APP_NAV_COPY.homeLink}
@@ -69,7 +70,7 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
                 onPress={() => router.navigate(link.href)}
                 style={styles.link}>
                 {(state: PressableInteractionState) => (
-                  <Text testID={`top-nav-link-${link.id}`} style={[styles.linkLabel, navLinkTextStyle(isActive, state)]}>
+                  <Text testID={`top-nav-link-${link.id}`} style={[styles.linkLabel, compact ? styles.linkLabelCompact : null, navLinkTextStyle(isActive, state)]}>
                     {link.label}
                   </Text>
                 )}
@@ -134,6 +135,8 @@ export function navLinkTextStyle(isActive: boolean, { hovered, pressed }: Pressa
 
 const styles = StyleSheet.create({
   bar: {
+    // Full width even inside a page that centres its children (Settings, Genre…).
+    alignSelf: 'stretch',
     alignItems: 'center',
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
@@ -141,12 +144,13 @@ const styles = StyleSheet.create({
   searchIcon: { width: Layout.minTouchTarget, height: Layout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
   row: {
     width: '100%',
-    maxWidth: 1440,
+    // Same column and gutter as Home, so the logo lines up with the rail headings.
+    maxWidth: HOME_LAYOUT.pageMaxWidth,
     minHeight: APP_NAV_LAYOUT.topNavHeight,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: Spacing.five,
   },
   links: {
     flexDirection: 'row',
@@ -154,7 +158,9 @@ const styles = StyleSheet.create({
     marginLeft: Spacing.four,
   },
   // Tablet widths: tighter links so search, VIP and the avatar still fit.
-  linksCompact: { gap: Spacing.three + Spacing.one, marginLeft: Spacing.two },
+  linksCompact: { gap: APP_NAV_LAYOUT.compactLinkGap, marginLeft: 0 },
+  rowCompact: { paddingHorizontal: Spacing.four, gap: Spacing.three - Spacing.one },
+  linkLabelCompact: { fontSize: APP_NAV_LAYOUT.compactLinkFontSize },
   link: {
     minHeight: APP_NAV_LAYOUT.controlHeight,
     justifyContent: 'center',

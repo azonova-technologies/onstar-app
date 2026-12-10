@@ -168,7 +168,7 @@ export function SeriesDesktop({
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <AppTopNav active={null} topInset={insets.top} />
       <ScrollView testID="series-desktop" style={styles.scroll}>
-        <View style={[styles.column, { width: contentWidth, paddingHorizontal: HOME_LAYOUT.wideGutter }]}>
+        <View testID="series-desktop-column" style={[styles.column, { width: contentWidth, paddingHorizontal: HOME_LAYOUT.wideGutter }]}>
           <View style={styles.columns}>
             <View style={styles.back}>
               <StageBackButton label={SERIES_COPY.back} onPress={nav.back} />

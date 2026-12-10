@@ -29,9 +29,12 @@ function defaultKeyTarget(): KeyTarget | null {
   return Platform.OS === 'web' && typeof document !== 'undefined' ? document : null;
 }
 
-/** A sheet or dialog inside the page (Episodes, Unlock) is open: it closes first, on its own. */
+/**
+ * A sheet or dialog of the page is open (Episodes side panel, Unlock, a modal sheet): Esc must not
+ * close the whole panel under it. Overlay panels themselves are dialogs too, so they don't count.
+ */
 function innerDialogOpen(): boolean {
-  return typeof document !== 'undefined' && document.querySelector('[aria-modal="true"]') !== null;
+  return typeof document !== 'undefined' && document.querySelector('[aria-modal="true"], [role="dialog"]:not([data-testid="overlay-panel"])') !== null;
 }
 
 /**
