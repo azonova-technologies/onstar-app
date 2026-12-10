@@ -61,6 +61,20 @@ export const HERO_CAROUSEL = {
   desktopTrailerHeight: 300,
   /** Wide banner: share of the card the poster artwork covers, from the right edge. */
   widePosterFraction: 0.6,
+  /** Desktop hero thumbnail strip: at most this many posters show; arrows page through the rest. */
+  stripVisible: 5,
+  /** Below this hero width the strip shows fewer posters so it never runs into the title. */
+  stripFullWidth: 1280,
+  stripNarrowVisible: 3,
+  thumbWidth: 96,
+  thumbHeight: 136,
+  thumbGap: 12,
+  /** Desktop slide change: eased cross-fade, Ken Burns zoom on the artwork, text rising this far. */
+  fadeMs: 500,
+  kenBurnsScale: 1.04,
+  textRise: 12,
+  wideTitleFontSize: 46,
+  wideTitleLineHeight: 54,
   /** Phone banner with artwork: dark gradient under the title (top → bottom). */
   phoneScrim: Scrims.heroPhone,
 } as const;

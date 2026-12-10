@@ -109,6 +109,7 @@ export function HomeScreen() {
     id: banner.id,
     title: banner.series.title,
     tags: [genreLabel(banner.series.genre), languageLabel(banner.series.language), HOME_COPY.episodeCountLong(banner.series.episodeCount)],
+    synopsis: banner.series.hook,
     imageUrl: banner.series.posterUrl,
     onPlay: () => openSeries(banner.series.id),
     onOpen: () => openSeries(banner.series.id),

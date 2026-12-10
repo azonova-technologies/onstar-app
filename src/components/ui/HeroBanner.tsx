@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { HeroWide } from '@/components/ui/HeroWide';
 import { GradientBox, pickGradient } from '@/components/ui/gradient';
 import { HERO_AUTOSCROLL_MS } from '@/constants/config';
 import { Colors, Gradients, Layout, Radius, Spacing, Type } from '@/constants/theme';
@@ -13,6 +14,8 @@ export type HeroSlide = {
   id: string;
   title: string;
   tags: readonly string[];
+  /** Desktop only: two lines under the tags. */
+  synopsis?: string;
   imageUrl?: string | null;
   /** The Play button. */
   onPlay: () => void;
@@ -24,7 +27,7 @@ type HeroBannerProps = {
   slides: readonly HeroSlide[];
   width: number;
   height: number;
-  /** Desktop: details on the left, a thumbnail selector on the lower right. */
+  /** Desktop: details on the left, a thumbnail selector on the lower right (HeroWide). */
   wide?: boolean;
   /** Top padding so a transparent header can sit over the artwork. */
   topInset?: number;
@@ -32,6 +35,11 @@ type HeroBannerProps = {
 
 /** After the last scroll event, how long to wait before treating the scroll as finished. Works the same on iOS, Android and web. */
 const SETTLE_MS = 140;
+
+/** Desktop (≥ 1024 px) cross-fades with a thumbnail strip; phones and tablets swipe. */
+export function HeroBanner(props: HeroBannerProps) {
+  return props.wide ? <HeroWide slides={props.slides} width={props.width} height={props.height} topInset={props.topInset ?? 0} /> : <HeroScroll {...props} />;
+}
 
 /**
  * Full-bleed hero: artwork (or generated gradient), bottom scrim, title, tags, one large Play
@@ -41,7 +49,7 @@ const SETTLE_MS = 140;
  * with reduced motion on. The slide width is measured, not taken from the window: on web the
  * container can be narrower than the window, and paging then lands between slides.
  */
-export function HeroBanner({ slides, width, height, wide = false, topInset = 0 }: HeroBannerProps) {
+function HeroScroll({ slides, width, height, topInset = 0 }: HeroBannerProps) {
   const reduced = useReducedMotion();
   const ref = useRef<ScrollView>(null);
   const count = slides.length;
@@ -132,7 +140,7 @@ export function HeroBanner({ slides, width, height, wide = false, topInset = 0 }
               <GradientBox gradient={Gradients.bannerScrim} style={StyleSheet.absoluteFill} />
               {/* One tap area for the whole banner; the text block lets taps through and Play sits on top. */}
               <Pressable role="link" aria-label={`Open ${slide.title}`} onPress={slide.onOpen} style={StyleSheet.absoluteFill} tabIndex={copy ? -1 : 0} />
-              <View pointerEvents="box-none" style={[styles.text, wide ? styles.textWide : null, wide ? { bottom: Spacing.six } : null]}>
+              <View pointerEvents="box-none" style={styles.text}>
                 <View pointerEvents="none" style={styles.titleBlock}>
                   <Text role="heading" aria-level={2} numberOfLines={2} style={[Type.display, { color: Colors.dark.text }]}>
                     {slide.title}
@@ -147,19 +155,6 @@ export function HeroBanner({ slides, width, height, wide = false, topInset = 0 }
           );
         })}
       </ScrollView>
-      {wide ? (
-        <View role="tablist" aria-label="Choose featured series" style={styles.thumbs}>
-          {slides.map((slide, i) => (
-            <Pressable key={slide.id} role="tab" aria-selected={i === index} aria-label={`${slide.title}, featured ${i + 1} of ${slides.length}`} onPress={() => goTo(i)} style={[styles.thumb, i === index ? styles.thumbOn : null]}>
-              {slide.imageUrl ? (
-                <Image source={{ uri: slide.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
-              ) : (
-                <GradientBox gradient={pickGradient(Gradients.poster, slide.id)} direction="diagonal" style={StyleSheet.absoluteFill} />
-              )}
-            </Pressable>
-          ))}
-        </View>
-      ) : (
         <View role="tablist" aria-label="Choose featured series" style={styles.dots}>
           {slides.map((slide, i) => (
             <Pressable key={slide.id} role="tab" aria-selected={i === index} aria-label={`Featured ${i + 1} of ${slides.length}`} onPress={() => goTo(i)} style={styles.dotHit}>
@@ -167,7 +162,6 @@ export function HeroBanner({ slides, width, height, wide = false, topInset = 0 }
             </Pressable>
           ))}
         </View>
-      )}
     </View>
   );
 }
@@ -175,10 +169,6 @@ export function HeroBanner({ slides, width, height, wide = false, topInset = 0 }
 const styles = StyleSheet.create({
   titleBlock: { gap: Spacing.two },
   text: { position: 'absolute', left: Spacing.three, right: Spacing.three, bottom: Spacing.six - 8, gap: Spacing.two },
-  textWide: { right: undefined, left: Spacing.six, maxWidth: '45%', gap: Spacing.three },
-  thumbs: { position: 'absolute', right: Spacing.six, bottom: Spacing.six, flexDirection: 'row', gap: Spacing.two + 4 },
-  thumb: { width: 72, height: 108, borderRadius: Radius.md, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', opacity: 0.75 },
-  thumbOn: { borderColor: Colors.dark.onVideo, opacity: 1 },
   play: { alignSelf: 'flex-start', minWidth: 160, marginTop: Spacing.two, minHeight: Layout.minTouchTarget + 8 },
   dots: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center' },
   // The dot is small; its target is a full touch-target high and wide enough to stay clear of its neighbours.

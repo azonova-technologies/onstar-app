@@ -106,7 +106,7 @@ Primary action is one pill with the accent gradient; secondary is an outline pil
 
 ## Decisions (2026-12-09 rework)
 
-- **Tokens:** one palette from `src/constants/theme.ts`; Series, Player, Episodes sheet and Up next use accent / border tokens, never white fills. Behaviour numbers live in `src/constants/config.ts` (hero autoscroll 1000 ms, Up next 3 s).
+- **Tokens:** one palette from `src/constants/theme.ts`; Series, Player, Episodes sheet and Up next use accent / border tokens, never white fills. Behaviour numbers live in `src/constants/config.ts` (hero autoscroll 1500 ms, Up next 3 s).
 - **Save:** one `SaveIcon` everywhere (Series, Player rail, My List); outline when off, filled accent bookmark when on, with a pop and a light haptic. Persisted.
 - **Hero:** whole banner opens the Series page, Play keeps playing; autoscroll loops through clones and pauses while a finger is down.
 - **My List:** three tabs, Saved / Liked / History (supersedes R20's Saved-and-Liked-only). A sliding accent pill marks the active tab. Cards are posters with a status chip (Not started / New EPs / Finished) or "EP n / N" under the title and a thin progress bar on the poster edge. All tabs share one empty state (accent icon circle, one line, Go to Home) and the grid has a skeleton.
