@@ -12,7 +12,7 @@ import { HERO_CAROUSEL } from '@/constants/home';
 import { Colors, Gradients, Layout, Motion, Radius, Spacing, Type } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
-type HeroWideProps = { slides: readonly HeroSlide[]; width: number; height: number; topInset: number };
+type HeroWideProps = { slides: readonly HeroSlide[]; width: number; height: number; topInset: number; still?: boolean };
 
 const EASE = Easing.out(Easing.cubic);
 const ARROW = Layout.minTouchTarget;
@@ -42,7 +42,7 @@ function usePageVisible(): boolean {
  * HERO_AUTOSCROLL_MS; pauses on hover, while focus is inside, while the tab is hidden, and always
  * with reduced motion on (which also drops the animation).
  */
-export function HeroWide({ slides, width, height, topInset }: HeroWideProps) {
+export function HeroWide({ slides, width, height, topInset, still = false }: HeroWideProps) {
   const reduced = useReducedMotion();
   const pageVisible = usePageVisible();
   const count = slides.length;
@@ -59,7 +59,7 @@ export function HeroWide({ slides, width, height, topInset }: HeroWideProps) {
     setStart((current) => stripStartFor(next, current, visible, count));
   };
 
-  const paused = count < 2 || reduced !== false || hovered || focused || !pageVisible;
+  const paused = still || count < 2 || reduced !== false || hovered || focused || !pageVisible;
   useEffect(() => {
     if (paused) return;
     const timer = setTimeout(() => show((index + 1) % count), HERO_AUTOSCROLL_MS);

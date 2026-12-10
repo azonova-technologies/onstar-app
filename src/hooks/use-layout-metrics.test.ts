@@ -1,9 +1,10 @@
 import { renderHook } from '@testing-library/react-native';
+import { createElement, type ReactNode } from 'react';
 import { Dimensions } from 'react-native';
 
 import { WIDE_LAYOUT_BREAKPOINT } from '@/constants/app-nav';
 import { HOME_LAYOUT } from '@/constants/home';
-import { layoutMetricsFor, useLayoutMetrics } from '@/hooks/use-layout-metrics';
+import { layoutMetricsFor, PanelWidthContext, useLayoutMetrics } from '@/hooks/use-layout-metrics';
 
 describe('layoutMetricsFor', () => {
   it('uses the full window width on phones', () => {
@@ -36,5 +37,17 @@ describe('useLayoutMetrics', () => {
     const { result } = await renderHook(() => useLayoutMetrics());
 
     expect(result.current).toEqual(layoutMetricsFor(width, true));
+  });
+
+  it('lays out to an overlay panel on wide windows, and ignores it on phones', async () => {
+    const inPanel = ({ children }: { children: ReactNode }) => createElement(PanelWidthContext.Provider, { value: 960 }, children);
+    const window = Dimensions.get('window');
+    const spy = jest.spyOn(Dimensions, 'get').mockReturnValue({ ...window, width: 1440 });
+    const wide = await renderHook(() => useLayoutMetrics(), { wrapper: inPanel });
+    expect(wide.result.current).toEqual({ isWide: true, contentWidth: 960 });
+    spy.mockReturnValue({ ...window, width: 390 });
+    const phone = await renderHook(() => useLayoutMetrics(), { wrapper: inPanel });
+    expect(phone.result.current).toEqual({ isWide: false, contentWidth: 390 });
+    spy.mockRestore();
   });
 });

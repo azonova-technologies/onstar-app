@@ -26,6 +26,8 @@ export const Colors = {
     inputBorder: '#6B6B85',
     overlay: 'rgba(5, 5, 9, 0.72)',
     scrim: 'rgba(5, 5, 9, 0.55)',
+    /** Over Home while a desktop overlay panel (For You, Search, My List, Profile) is open. */
+    overlayScrim: 'rgba(0, 0, 0, 0.66)',
     pressedOverlay: 'rgba(255, 255, 255, 0.08)',
 
     // Brand accent (blue, from the OnStar logo).

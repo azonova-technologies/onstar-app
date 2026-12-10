@@ -40,6 +40,7 @@ export const APP_NAV_COPY = {
   coinBalanceLabel: (coins: number) => `${coins} coins`,
   getCoins: 'Get coins',
   profile: 'Profile',
+  myList: 'My List',
   comingSoonLabel: (label: string) => `${label}, coming soon`,
 } as const;
 
@@ -66,4 +67,23 @@ export const APP_NAV_LAYOUT = {
   avatarSize: Layout.minTouchTarget,
   coinIconSize: 16,
   minTouchTarget: Layout.minTouchTarget,
+} as const;
+
+/** Desktop pages shown as a panel over a dimmed Home (For You, Categories / Search, My List, Profile). */
+export const OVERLAY_LAYOUT = {
+  /** Share of the window the panel covers, up to `maxWidth`. */
+  widthFraction: 0.9,
+  heightFraction: 0.9,
+  maxWidth: 1600,
+  /** The page inside keeps the column it had as a full page. */
+  contentMaxWidth: 960,
+  radius: 16,
+  headerHeight: 64,
+  closeSize: Layout.minTouchTarget,
+  /** Margin kept between the panel and the top bar / window edge. */
+  margin: 16,
+} as const;
+
+export const OVERLAY_COPY = {
+  close: (title: string) => `Close ${title}`,
 } as const;

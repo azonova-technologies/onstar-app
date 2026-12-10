@@ -40,8 +40,11 @@ function postersPerRow(width: number): number {
   return Layout.phoneRailCards;
 }
 
-/** Home: full-bleed hero under a transparent header, Trending, New releases, genre rails, wordmark. */
-export function HomeScreen() {
+/**
+ * Home: full-bleed hero under a transparent header, Trending, New releases, genre rails, wordmark.
+ * `backdrop`: drawn still behind a desktop overlay panel (no hero autoplay, no Continue bar).
+ */
+export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isWide, contentWidth } = useLayoutMetrics();
@@ -134,7 +137,7 @@ export function HomeScreen() {
           ) : null}
           {isEmpty ? <ErrorState title={HOME_COPY.emptyFeed} /> : null}
 
-          {slides.length > 0 ? <HeroBanner slides={slides} width={width} height={heroHeight} wide={isWide && windowWidth >= Layout.breakpoints.desktop} topInset={topPad} /> : <View style={{ height: topPad + 56 }} />}
+          {slides.length > 0 ? <HeroBanner slides={slides} width={width} height={heroHeight} wide={isWide && windowWidth >= Layout.breakpoints.desktop} topInset={topPad} still={backdrop} /> : <View style={{ height: topPad + 56 }} />}
 
           {trending.length > 0 ? (
             <ContentRail
@@ -193,7 +196,7 @@ export function HomeScreen() {
         {isWide ? <HomeFooter year={new Date().getFullYear()} /> : null}
       </ScrollView>
 
-      {resume ? (
+      {resume && !backdrop ? (
         <View pointerEvents="box-none" style={styles.dock}>
           <View style={styles.dockInner}>
             <ContinueBar

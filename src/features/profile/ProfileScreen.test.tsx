@@ -33,6 +33,7 @@ jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
     useRouter: () => mockRouter,
+    useIsFocused: () => true,
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(() => effect(), [effect]),
   };
 });
@@ -45,7 +46,9 @@ jest.mock('@/lib/share-link', () => ({
   appLinkUrl: (path: string) => `onstar://${path.replace(/^\//, '')}`,
   shareLink: jest.fn(),
 }));
-jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
+jest.mock('@/hooks/use-layout-metrics', () => ({ ...jest.requireActual('@/hooks/use-layout-metrics'), useLayoutMetrics: jest.fn() }));
+// Desktop Profile opens over Home; Home itself has its own tests.
+jest.mock('@/features/home/HomeScreen', () => ({ HomeScreen: () => null }));
 jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'dark') }));
 
 const layout = jest.mocked(useLayoutMetrics);

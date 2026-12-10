@@ -31,6 +31,8 @@ type HeroBannerProps = {
   wide?: boolean;
   /** Top padding so a transparent header can sit over the artwork. */
   topInset?: number;
+  /** Desktop: no auto-advance (Home drawn behind an overlay panel). */
+  still?: boolean;
 };
 
 /** After the last scroll event, how long to wait before treating the scroll as finished. Works the same on iOS, Android and web. */
@@ -38,7 +40,7 @@ const SETTLE_MS = 140;
 
 /** Desktop (≥ 1024 px) cross-fades with a thumbnail strip; phones and tablets swipe. */
 export function HeroBanner(props: HeroBannerProps) {
-  return props.wide ? <HeroWide slides={props.slides} width={props.width} height={props.height} topInset={props.topInset ?? 0} /> : <HeroScroll {...props} />;
+  return props.wide ? <HeroWide slides={props.slides} width={props.width} height={props.height} topInset={props.topInset ?? 0} still={props.still} /> : <HeroScroll {...props} />;
 }
 
 /**
