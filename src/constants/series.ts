@@ -14,9 +14,8 @@ export const EPISODE_RANGE_SIZE = 30;
 /** Free episodes when Admin hasn't set a number (3.1-B). */
 export const DEFAULT_FREE_EPISODES = 4;
 
-/** Most related series the fetch returns; desktop shows the first 6 (3.1-O). */
+/** Most related series the fetch returns (phone rail, Up next). */
 export const RELATED_LIMIT = 10;
-export const RELATED_DESKTOP_COUNT = 6;
 
 /** Sample price drawn on the locked card. Display only: payments are production-only. */
 export const SAMPLE_EPISODE_PRICE = 60;
@@ -49,6 +48,13 @@ export const SERIES_COPY = {
   completed: 'Completed',
   ongoing: 'Ongoing',
   episodes: 'Episodes',
+  allEpisodes: 'All episodes',
+  allEpisodesLabel: (showingAll: boolean) => (showingAll ? 'Show episodes by range' : 'Show all episodes'),
+  episodeTitle: (episode: number, title: string) => `Episode ${episode} – ${title}`,
+  episodeCrumb: (episode: number) => `Episode ${episode}`,
+  plotOf: (episode: number) => `Plot of Episode ${episode}`,
+  plot: 'Plot',
+  likeCount: (count: number) => `${count} likes`,
   freeRange: (free: number) => (free === 1 ? 'EP 1 free' : `EP 1–${free} free`),
   freeRangeLabel: (free: number) => (free === 1 ? 'Episode 1 is free' : `Episodes 1 to ${free} are free`),
   rangeGroupLabel: 'Episode range',
@@ -117,7 +123,6 @@ export const SERIES_LAYOUT = {
   coverAspect: 0.68,
   coverButtonSize: Layout.minTouchTarget,
   phoneColumns: 6,
-  desktopColumns: 10,
   keyGap: 8,
   desktopKeyGap: 6,
   keyRadius: 8,
@@ -129,12 +134,20 @@ export const SERIES_LAYOUT = {
   sectionTitleFontSize: 18,
   smallFontSize: 13,
   sectionGap: 16,
-  /** Desktop: the 9:16 player column, narrowing between 768 and 1024 px (3.1-P). */
-  playerMaxWidth: 340,
-  playerMinWidth: 200,
+  /** Desktop episode page (ReelShort-style): back · tall 9:16 player · details panel. */
   columnGap: 24,
-  /** Desktop details need room for 10 keys of at least 44 px. */
-  detailsMinWidth: 10 * 44 + 9 * 6,
+  panelMinWidth: 300,
+  panelMaxWidth: 400,
+  /** Share of the column the details panel takes, between the two limits above. */
+  panelFraction: 0.3,
+  /** Player height = window − top bar − this (top and bottom breathing room). */
+  playerViewportRoom: 32,
+  playerMinHeight: 360,
+  /** Episode grid in the panel: square tiles in 6 columns. */
+  panelColumns: 6,
+  panelTitleFontSize: 24,
+  actionCountFontSize: 13,
+  playingIconSize: 10,
   phoneRailVisible: 3.2,
   buttonRadius: 10,
   playButtonHeight: 52,

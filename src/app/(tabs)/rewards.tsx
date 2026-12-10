@@ -1,6 +1,14 @@
+import { OverlayPanel } from '@/components/OverlayPanel';
 import { PendingFeatureScreen } from '@/components/PendingFeatureScreen';
 import { PENDING_FEATURE_COPY } from '@/constants/pending-features';
+import { useCloseOverlay } from '@/hooks/use-close-overlay';
 
+/** Desktop: a panel over Home like the other top-bar pages; Esc or × returns. Phones: the tab itself. */
 export default function RewardsRoute() {
-  return <PendingFeatureScreen {...PENDING_FEATURE_COPY.rewards} />;
+  const close = useCloseOverlay();
+  return (
+    <OverlayPanel title={PENDING_FEATURE_COPY.rewards.title} onClose={close}>
+      <PendingFeatureScreen {...PENDING_FEATURE_COPY.rewards} />
+    </OverlayPanel>
+  );
 }

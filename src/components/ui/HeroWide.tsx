@@ -1,0 +1,231 @@
+import { Image } from 'expo-image';
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+
+import { applyInert } from '@/components/InactiveTabGuard';
+import { Button } from '@/components/ui/Button';
+import { GradientBox, pickGradient } from '@/components/ui/gradient';
+import type { HeroSlide } from '@/components/ui/HeroBanner';
+import { HERO_AUTOSCROLL_MS } from '@/constants/config';
+import { HERO_CAROUSEL } from '@/constants/home';
+import { Colors, Gradients, Layout, Motion, Radius, Spacing, Type } from '@/constants/theme';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
+
+type HeroWideProps = { slides: readonly HeroSlide[]; width: number; height: number; topInset: number; still?: boolean };
+
+const EASE = Easing.out(Easing.cubic);
+const ARROW = Layout.minTouchTarget;
+
+/** First poster of the strip window that keeps `active` in view, moving the window as little as possible. */
+export function stripStartFor(active: number, start: number, visible: number, count: number): number {
+  const maxStart = Math.max(0, count - visible);
+  if (active < start) return active;
+  if (active >= start + visible) return Math.min(maxStart, active - visible + 1);
+  return Math.min(start, maxStart);
+}
+
+/** False while the browser tab (or the app) is in the background. */
+function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(AppState.currentState !== 'background');
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => setVisible(state === 'active'));
+    return () => subscription.remove();
+  }, []);
+  return visible;
+}
+
+/**
+ * Desktop hero (≥ 1024 px): slides stacked and cross-faded rather than scrolled, so there is no
+ * loop seam to hide. The active artwork drifts in (Ken Burns 1 → 1.04) and its text rises 12 px.
+ * Lower right, a strip of at most 5 posters with ‹ › to page through more. Advances every
+ * HERO_AUTOSCROLL_MS; pauses on hover, while focus is inside, while the tab is hidden, and always
+ * with reduced motion on (which also drops the animation).
+ */
+export function HeroWide({ slides, width, height, topInset, still = false }: HeroWideProps) {
+  const reduced = useReducedMotion();
+  const pageVisible = usePageVisible();
+  const count = slides.length;
+  const [picked, setIndex] = useState(0);
+  // The featured list can shrink under us (refetch): never point past its end.
+  const index = picked < count ? picked : 0;
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const visible = Math.min(count, width >= HERO_CAROUSEL.stripFullWidth ? HERO_CAROUSEL.stripVisible : HERO_CAROUSEL.stripNarrowVisible);
+  const [start, setStart] = useState(0);
+  // Arrows may page away from the active poster; the next move pulls the strip back (see `show`).
+  const windowStart = Math.min(start, Math.max(0, count - visible));
+  // Every move (auto-advance or a click) also pulls the strip onto the active poster.
+  const show = (next: number) => {
+    setIndex(next);
+    setStart((current) => stripStartFor(next, current, visible, count));
+  };
+
+  const paused = still || count < 2 || reduced !== false || hovered || focused || !pageVisible;
+  useEffect(() => {
+    if (paused) return;
+    const timer = setTimeout(() => {
+      const next = (index + 1) % count;
+      setIndex(next);
+      setStart((current) => stripStartFor(next, current, visible, count));
+    }, HERO_AUTOSCROLL_MS);
+    return () => clearTimeout(timer);
+  }, [paused, index, count, visible]);
+
+  const page = (dir: -1 | 1) => setStart(Math.max(0, Math.min(count - visible, windowStart + dir * visible)));
+  const stripWidth = visible * HERO_CAROUSEL.thumbWidth + (visible - 1) * HERO_CAROUSEL.thumbGap + (count > visible ? 2 * (ARROW + Spacing.two) : 0);
+  const textMaxWidth = Math.min(width * 0.45, width - stripWidth - Spacing.six * 3);
+  const hoverProps = Platform.OS === 'web' ? ({ onPointerEnter: () => setHovered(true), onPointerLeave: () => setHovered(false) } as object) : {};
+
+  return (
+    <View
+      role="region"
+      aria-label="Featured series"
+      testID="hero-wide"
+      style={{ width, height, paddingTop: topInset, overflow: 'hidden' }}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      {...hoverProps}>
+      {slides.map((slide, i) => (
+        <WideSlide key={slide.id} slide={slide} active={i === index} first={i === 0} animate={reduced === false} textMaxWidth={textMaxWidth} />
+      ))}
+
+      <View style={styles.strip}>
+        {windowStart > 0 ? <StripArrow dir={-1} onPress={() => page(-1)} /> : count > visible ? <View style={styles.arrowSpace} /> : null}
+        <View role="tablist" aria-label="Choose featured series" style={styles.thumbs}>
+          {slides.slice(windowStart, windowStart + visible).map((slide, offset) => {
+            const i = windowStart + offset;
+            return (
+              <Pressable
+                key={slide.id}
+                role="tab"
+                testID={`hero-thumb-${i}`}
+                aria-selected={i === index}
+                aria-label={`${slide.title}, featured ${i + 1} of ${count}`}
+                onPress={() => show(i)}
+                style={[styles.thumb, i === index ? styles.thumbOn : null]}>
+                {slide.imageUrl ? (
+                  <Image source={{ uri: slide.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={Motion.fast} accessibilityIgnoresInvertColors />
+                ) : (
+                  <GradientBox gradient={pickGradient(Gradients.poster, slide.id)} direction="diagonal" style={StyleSheet.absoluteFill} />
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+        {windowStart + visible < count ? <StripArrow dir={1} onPress={() => page(1)} /> : count > visible ? <View style={styles.arrowSpace} /> : null}
+      </View>
+    </View>
+  );
+}
+
+function StripArrow({ dir, onPress }: { dir: -1 | 1; onPress: () => void }) {
+  const Icon = dir < 0 ? ChevronLeft : ChevronRight;
+  return (
+    <Pressable
+      role="button"
+      testID={dir < 0 ? 'hero-strip-prev' : 'hero-strip-next'}
+      aria-label={dir < 0 ? 'Previous featured series' : 'More featured series'}
+      onPress={onPress}
+      style={({ hovered }: { hovered?: boolean }) => [styles.arrow, hovered ? styles.arrowHover : null]}>
+      <Icon size={24} color={Colors.dark.onVideo} aria-hidden />
+    </Pressable>
+  );
+}
+
+type WideSlideProps = { slide: HeroSlide; active: boolean; first: boolean; animate: boolean; textMaxWidth: number };
+
+function WideSlide({ slide, active, first, animate, textMaxWidth }: WideSlideProps) {
+  const layerRef = useRef<View>(null);
+  // Web: a faded-out slide's Play button must leave the Tab order, not only the accessibility tree.
+  useEffect(() => applyInert(layerRef.current as unknown as { inert?: boolean } | null, active), [active]);
+  const shown = useSharedValue(active ? 1 : 0);
+  const zoom = useSharedValue(1);
+  useEffect(() => {
+    const fade = animate ? HERO_CAROUSEL.fadeMs : 0;
+    shown.value = withTiming(active ? 1 : 0, { duration: fade, easing: EASE });
+    if (active) {
+      zoom.value = 1;
+      if (animate) zoom.value = withTiming(HERO_CAROUSEL.kenBurnsScale, { duration: HERO_AUTOSCROLL_MS + fade, easing: Easing.out(Easing.quad) });
+    }
+  }, [active, animate, shown, zoom]);
+
+  const layerStyle = useAnimatedStyle(() => ({ opacity: shown.value }));
+  const imageStyle = useAnimatedStyle(() => ({ transform: [{ scale: zoom.value }] }));
+  const textStyle = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: (1 - shown.value) * HERO_CAROUSEL.textRise }] }));
+
+  return (
+    <Animated.View ref={layerRef} aria-hidden={!active} pointerEvents={active ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, layerStyle]}>
+      <Animated.View style={[StyleSheet.absoluteFill, imageStyle]}>
+        {slide.imageUrl ? (
+          <Image
+            source={{ uri: slide.imageUrl }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            priority={first ? 'high' : 'normal'}
+            transition={Motion.base}
+            accessibilityIgnoresInvertColors
+          />
+        ) : (
+          <GradientBox gradient={pickGradient(Gradients.poster, slide.id)} direction="diagonal" style={StyleSheet.absoluteFill} />
+        )}
+      </Animated.View>
+      <GradientBox gradient={Gradients.heroSideScrim} direction="right" style={StyleSheet.absoluteFill} />
+      <GradientBox gradient={Gradients.bannerScrim} style={StyleSheet.absoluteFill} />
+      <Pressable role="link" aria-label={`Open ${slide.title}`} onPress={slide.onOpen} style={StyleSheet.absoluteFill} tabIndex={active ? 0 : -1} />
+      <Animated.View pointerEvents="box-none" style={[styles.text, { maxWidth: textMaxWidth }, textStyle]}>
+        <View pointerEvents="none" style={styles.titleBlock}>
+          <Text role="heading" aria-level={2} numberOfLines={2} style={[Type.display, styles.title]}>
+            {slide.title}
+          </Text>
+          <Text numberOfLines={1} style={[Type.bodyStrong, { color: Colors.dark.textSecondary }]}>
+            {slide.tags.join('  ·  ')}
+          </Text>
+          {slide.synopsis ? (
+            <Text numberOfLines={2} style={[Type.body, { color: Colors.dark.text }]}>
+              {slide.synopsis}
+            </Text>
+          ) : null}
+        </View>
+        <Button
+          label="Play"
+          icon={<Play size={20} color={Colors.dark.onAccent} fill={Colors.dark.onAccent} aria-hidden />}
+          onPress={slide.onPlay}
+          style={styles.play}
+        />
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  text: { position: 'absolute', left: Spacing.six, bottom: Spacing.six, gap: Spacing.four },
+  titleBlock: { gap: Spacing.three - Spacing.one },
+  title: { color: Colors.dark.text, fontSize: HERO_CAROUSEL.wideTitleFontSize, lineHeight: HERO_CAROUSEL.wideTitleLineHeight },
+  play: { alignSelf: 'flex-start', minWidth: 180, minHeight: Layout.minTouchTarget + Spacing.three },
+  strip: { position: 'absolute', right: Spacing.six, bottom: Spacing.six, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  thumbs: { flexDirection: 'row', gap: HERO_CAROUSEL.thumbGap },
+  thumb: {
+    width: HERO_CAROUSEL.thumbWidth,
+    height: HERO_CAROUSEL.thumbHeight,
+    borderRadius: Radius.md,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: 'transparent',
+    opacity: 0.6,
+  },
+  thumbOn: { borderColor: Colors.dark.onVideo, opacity: 1 },
+  arrow: {
+    width: ARROW,
+    height: ARROW,
+    borderRadius: ARROW / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.dark.videoControlBg,
+    borderWidth: 1,
+    borderColor: Colors.dark.border,
+  },
+  arrowHover: { borderColor: Colors.dark.borderStrong },
+  arrowSpace: { width: ARROW },
+});

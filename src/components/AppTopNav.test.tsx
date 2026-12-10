@@ -1,8 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { StyleSheet } from 'react-native';
+
 import { AppTopNav } from '@/components/AppTopNav';
 import { APP_NAV_COPY } from '@/constants/app-nav';
 import { ROUTES } from '@/constants/routes';
+import { Colors } from '@/constants/theme';
 
 const mockRouter = { navigate: jest.fn(), push: jest.fn() };
 
@@ -21,6 +24,23 @@ describe('AppTopNav', () => {
     expect(screen.getByRole('tab', { name: 'My List' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Home' })).not.toBeSelected();
     expect(screen.getByRole('tab', { name: 'Categories' })).not.toBeSelected();
+  });
+
+  it('colours only the current link blue, with no box behind any link', async () => {
+    for (const link of ['home', 'for-you', 'browse', 'my-list', 'rewards'] as const) {
+      await render(<AppTopNav active={link} topInset={0} />);
+      for (const other of ['home', 'for-you', 'browse', 'my-list', 'rewards'] as const) {
+        const style = StyleSheet.flatten(screen.getByTestId(`top-nav-link-${other}`).props.style);
+        expect(style.color).toBe(other === link ? Colors.dark.accentText : Colors.dark.text);
+      }
+      for (const tab of screen.getAllByRole('tab')) expect(StyleSheet.flatten(tab.props.style)?.backgroundColor).toBeUndefined();
+    }
+  });
+
+  it('links the logo and name to Home', async () => {
+    await render(<AppTopNav active={null} topInset={0} />);
+    await fireEvent.press(screen.getByRole('link', { name: APP_NAV_COPY.homeLink }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.home);
   });
 
   it('can show no link as current (Series page, 3.1-P)', async () => {

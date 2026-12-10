@@ -1,7 +1,7 @@
 /** Behaviour numbers in one place. Change them here, not in components. */
 
 /** Home hero banner: time each series stays on screen before the next one slides in. */
-export const HERO_AUTOSCROLL_MS = 1000;
+export const HERO_AUTOSCROLL_MS = 1500;
 
 /** Up next (wireframe 3.5): seconds shown on the card before the next episode plays by itself. */
 export const UP_NEXT_COUNTDOWN_S = 3;

@@ -19,3 +19,5 @@ export const withSequence = (...values: unknown[]) => values[values.length - 1];
 export const useAnimatedStyle = (factory: () => object) => factory();
 export const cancelAnimation = () => {};
 export const runOnJS = <A extends unknown[]>(fn: (...args: A) => void) => fn;
+const curve = () => (t: number) => t;
+export const Easing = { linear: (t: number) => t, quad: (t: number) => t, cubic: (t: number) => t, out: curve, in: curve, inOut: curve };

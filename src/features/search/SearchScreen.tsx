@@ -1,5 +1,5 @@
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
+import { OverlayPanel } from '@/components/OverlayPanel';
 import { genreHref, playerHref, ROUTES, seriesHref } from '@/constants/routes';
 import { SEARCH_COPY, SEARCH_LAYOUT, SEARCH_PARAMS, SEARCH_TIMING } from '@/constants/search';
 import { Fonts, Spacing } from '@/constants/theme';
@@ -36,6 +37,7 @@ import { useDebouncedState } from '@/features/search/use-debounced-value';
 import { useRecentSearches } from '@/features/search/use-recent-searches';
 import { useSearchResults, useTrendingSearches } from '@/features/search/use-search';
 import { useSearchScreenKeys, type SearchKeyAction } from '@/features/search/use-search-shortcuts';
+import { useCloseOverlay } from '@/hooks/use-close-overlay';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { useProfilePreferences } from '@/hooks/use-profile-preferences';
 import { useTheme } from '@/hooks/use-theme';
@@ -55,12 +57,29 @@ const paramText = (value: string | string[] | undefined) => (typeof value === 's
  */
 export function SearchScreen() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { isWide } = useLayoutMetrics();
+  const inputRef = useRef<TextInput>(null);
+  const close = useCloseOverlay();
+  if (!isWide) return <SearchPage inputRef={inputRef} />;
+  // Desktop: the top bar stays put and Search opens as a panel over Home; the bar's search box focuses the field.
+  return (
+    <View style={[styles.frame, { backgroundColor: theme.background }]}>
+      <AppTopNav active="browse" topInset={insets.top} onSearch={() => inputRef.current?.focus()} />
+      <OverlayPanel title={SEARCH_COPY.heading} onClose={close} closeOnEscape={false}>
+        <SearchPage inputRef={inputRef} />
+      </OverlayPanel>
+    </View>
+  );
+}
+
+function SearchPage({ inputRef }: { inputRef: RefObject<TextInput | null> }) {
+  const theme = useTheme();
   const router = useRouter();
   const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
   const { isWide, contentWidth } = useLayoutMetrics();
   const params = useLocalSearchParams<SearchParams>();
-  const inputRef = useRef<TextInput>(null);
 
   const urlQuery = paramText(params.q);
   const text = useDebouncedState(urlQuery, SEARCH_TIMING.debounceMs);
@@ -146,8 +165,6 @@ export function SearchScreen() {
     else if (action === 'clear') clearQuery();
     else leave();
   });
-
-  const topNav = isWide ? <AppTopNav active="browse" topInset={insets.top} onSearch={focusField} /> : null;
 
   // Width is unknown until the web page hydrates: show only the loading shell (2.1 rule).
   if (contentWidth === null) {
@@ -262,7 +279,6 @@ export function SearchScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      {topNav}
       <Text role="heading" aria-level={1} style={styles.visuallyHidden}>
         {SEARCH_COPY.heading}
       </Text>
@@ -292,6 +308,7 @@ export function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
+  frame: { flex: 1 },
   screen: {
     flex: 1,
     alignItems: 'center',

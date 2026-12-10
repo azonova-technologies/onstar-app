@@ -3,6 +3,7 @@ import { AccessibilityInfo, ScrollView } from 'react-native';
 
 import { SaveIcon } from '@/components/icons/SaveIcon';
 import { HeroBanner, type HeroSlide } from '@/components/ui/HeroBanner';
+import { stripStartFor } from '@/components/ui/HeroWide';
 import { PosterCard } from '@/components/ui/PosterCard';
 import { CONTINUE_PREVIEW_EPISODES, HERO_AUTOSCROLL_MS, UP_NEXT_COUNTDOWN_S } from '@/constants/config';
 import { Colors } from '@/constants/theme';
@@ -12,7 +13,7 @@ const slides = (onPlay = jest.fn(), onOpen = jest.fn()): HeroSlide[] =>
 
 describe('behaviour constants', () => {
   it('are the agreed numbers', () => {
-    expect(HERO_AUTOSCROLL_MS).toBe(1000);
+    expect(HERO_AUTOSCROLL_MS).toBe(1500);
     expect(UP_NEXT_COUNTDOWN_S).toBe(3);
     expect(CONTINUE_PREVIEW_EPISODES).toBeGreaterThan(0);
   });
@@ -66,6 +67,60 @@ describe('HeroBanner', () => {
       await jest.advanceTimersByTimeAsync(HERO_AUTOSCROLL_MS * 3);
     });
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('HeroBanner, desktop strip', () => {
+  const many = (n: number): HeroSlide[] =>
+    Array.from({ length: n }, (_, i) => ({ id: `s${i}`, title: `Series ${i}`, tags: ['Drama'], onPlay: jest.fn(), onOpen: jest.fn() }));
+  const thumbs = () => screen.getAllByRole('tab').map((tab) => tab.props.testID as string);
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('keeps the strip window on the active slide', () => {
+    expect(stripStartFor(0, 0, 5, 8)).toBe(0);
+    expect(stripStartFor(5, 0, 5, 8)).toBe(1);
+    expect(stripStartFor(7, 1, 5, 8)).toBe(3);
+    expect(stripStartFor(0, 3, 5, 8)).toBe(0);
+  });
+
+  it('shows no arrows with 5 or fewer featured series', async () => {
+    await render(<HeroBanner wide slides={many(5)} width={1440} height={600} />);
+    expect(thumbs()).toHaveLength(5);
+    expect(screen.queryByTestId('hero-strip-prev')).toBeNull();
+    expect(screen.queryByTestId('hero-strip-next')).toBeNull();
+  });
+
+  it('shows at most 5 thumbnails and pages with the arrows, hiding each at its end', async () => {
+    await render(<HeroBanner wide slides={many(8)} width={1440} height={600} />);
+    expect(thumbs()).toEqual(['hero-thumb-0', 'hero-thumb-1', 'hero-thumb-2', 'hero-thumb-3', 'hero-thumb-4']);
+    expect(screen.queryByTestId('hero-strip-prev')).toBeNull();
+    await fireEvent.press(screen.getByTestId('hero-strip-next'));
+    expect(thumbs()).toEqual(['hero-thumb-3', 'hero-thumb-4', 'hero-thumb-5', 'hero-thumb-6', 'hero-thumb-7']);
+    expect(screen.queryByTestId('hero-strip-next')).toBeNull();
+    await fireEvent.press(screen.getByTestId('hero-strip-prev'));
+    expect(thumbs()[0]).toBe('hero-thumb-0');
+  });
+
+  it('auto-advances every HERO_AUTOSCROLL_MS and pulls the active thumbnail into view', async () => {
+    await render(<HeroBanner wide slides={many(8)} width={1440} height={600} />);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    for (let i = 0; i < 6; i += 1) {
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(HERO_AUTOSCROLL_MS);
+      });
+    }
+    expect(screen.getByRole('tab', { selected: true })).toHaveProp('testID', 'hero-thumb-6');
+    expect(thumbs()).toContain('hero-thumb-6');
   });
 });
 

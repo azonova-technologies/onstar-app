@@ -32,6 +32,7 @@ jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
     useRouter: () => mockRouter,
+    useIsFocused: () => true,
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(() => effect(), [effect]),
   };
 });
@@ -40,7 +41,9 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
+jest.mock('@/hooks/use-layout-metrics', () => ({ ...jest.requireActual('@/hooks/use-layout-metrics'), useLayoutMetrics: jest.fn() }));
+// Desktop Profile opens over Home; Home itself has its own tests.
+jest.mock('@/features/home/HomeScreen', () => ({ HomeScreen: () => null }));
 jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'dark') }));
 
 const layout = jest.mocked(useLayoutMetrics);

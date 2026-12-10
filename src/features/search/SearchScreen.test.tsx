@@ -38,7 +38,9 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
+jest.mock('@/hooks/use-layout-metrics', () => ({ ...jest.requireActual('@/hooks/use-layout-metrics'), useLayoutMetrics: jest.fn() }));
+// Desktop Search opens over Home; Home itself has its own tests.
+jest.mock('@/features/home/HomeScreen', () => ({ HomeScreen: () => null }));
 jest.mock('@/features/search/search-catalogue', () => ({
   ...jest.requireActual('@/features/search/search-catalogue'),
   fetchSearch: jest.fn(),

@@ -2,7 +2,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useRef, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { HOME_LAYOUT } from '@/constants/home';
 import { Colors, Layout, Spacing, Type } from '@/constants/theme';
+import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 type ContentRailProps<T> = {
@@ -23,6 +25,7 @@ export function ContentRail<T>({ title, items, keyOf, renderItem, onViewAll, gut
   const listRef = useRef<FlatList<T>>(null);
   const offset = useRef(0);
   const reduced = useReducedMotion();
+  const { isWide } = useLayoutMetrics();
   const [viewport, setViewport] = useState(0);
   const page = (dir: 1 | -1) => {
     const next = Math.max(0, offset.current + dir * viewport * 0.8);
@@ -31,7 +34,7 @@ export function ContentRail<T>({ title, items, keyOf, renderItem, onViewAll, gut
   return (
     <View role="region" aria-label={title} style={styles.rail}>
       <View style={[styles.header, { paddingHorizontal: gutter }]}>
-        <Text role="heading" aria-level={2} style={[Type.title2, styles.title]}>
+        <Text role="heading" aria-level={2} style={[Type.title2, styles.title, isWide ? styles.titleWide : null]}>
           {title}
         </Text>
         {onViewAll ? (
@@ -78,6 +81,7 @@ const styles = StyleSheet.create({
   rail: { gap: Spacing.three },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { color: Colors.dark.text, flexShrink: 1 },
+  titleWide: { fontSize: HOME_LAYOUT.wideRailTitleFontSize, lineHeight: HOME_LAYOUT.wideRailTitleLineHeight },
   viewAll: { flexDirection: 'row', alignItems: 'center', minHeight: Layout.minTouchTarget, paddingLeft: Spacing.two },
   viewAllText: { color: Colors.dark.accentText },
 });

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 import { WIDE_LAYOUT_BREAKPOINT } from '@/constants/app-nav';
@@ -17,9 +17,15 @@ const getServerSnapshot = () => false;
 export function useLayoutMetrics(): LayoutMetrics {
   const isHydrated = useSyncExternalStore(subscribeToNothing, getClientSnapshot, getServerSnapshot);
   const { width } = useWindowDimensions();
+  const panelWidth = useContext(PanelWidthContext);
 
-  return layoutMetricsFor(width, isHydrated);
+  const metrics = layoutMetricsFor(width, isHydrated);
+  // Inside a desktop overlay panel the page lays out to the panel, not the window.
+  return metrics.isWide && panelWidth !== null ? { isWide: true, contentWidth: Math.min(panelWidth, metrics.contentWidth ?? panelWidth) } : metrics;
 }
+
+/** Set by `OverlayPanel`: the width its page may use. Null everywhere else. */
+export const PanelWidthContext = createContext<number | null>(null);
 
 export function layoutMetricsFor(windowWidth: number, isHydrated: boolean): LayoutMetrics {
   if (!isHydrated || windowWidth <= 0) return { isWide: false, contentWidth: null };

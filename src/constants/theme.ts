@@ -26,6 +26,8 @@ export const Colors = {
     inputBorder: '#6B6B85',
     overlay: 'rgba(5, 5, 9, 0.72)',
     scrim: 'rgba(5, 5, 9, 0.55)',
+    /** Over Home while a desktop overlay panel (For You, Search, My List, Profile) is open. */
+    overlayScrim: 'rgba(0, 0, 0, 0.66)',
     pressedOverlay: 'rgba(255, 255, 255, 0.08)',
 
     // Brand accent (blue, from the OnStar logo).
@@ -75,6 +77,11 @@ export const Scrims = {
 export const Gradients = {
   /** Page background: near-black with a faint blue bloom. */
   screen: { colors: ['#0A0A10', '#0B1424'] },
+  /** Desktop hero: dark from the left edge so the title and synopsis read over any artwork. */
+  heroSideScrim: {
+    colors: ['rgba(10, 10, 16, 0.92)', 'rgba(10, 10, 16, 0.55)', 'rgba(10, 10, 16, 0)'],
+    locations: [0, 0.38, 0.7],
+  },
   /** Bottom scrim over hero artwork, fades into the page background. */
   bannerScrim: {
     colors: ['rgba(10, 10, 16, 0)', 'rgba(10, 10, 16, 0.72)', '#0A0A10'],

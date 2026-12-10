@@ -1,0 +1,124 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { useContext } from 'react';
+import { Dimensions, Text } from 'react-native';
+
+import RewardsRoute from '@/app/(tabs)/rewards';
+import { OverlayPanel } from '@/components/OverlayPanel';
+import { OVERLAY_COPY } from '@/constants/app-nav';
+import { PanelWidthContext, useLayoutMetrics } from '@/hooks/use-layout-metrics';
+
+jest.mock('expo-router', () => ({ useIsFocused: () => true, useRouter: () => ({ push: jest.fn(), navigate: jest.fn() }) }));
+const mockClose = jest.fn();
+jest.mock('@/hooks/use-close-overlay', () => ({ useCloseOverlay: () => mockClose }));
+jest.mock('@/features/home/HomeScreen', () => {
+  const { Text: MockText } = jest.requireActual('react-native');
+  return { HomeScreen: () => <MockText testID="home-backdrop">Home</MockText> };
+});
+jest.mock('@/hooks/use-layout-metrics', () => {
+  const actual = jest.requireActual('@/hooks/use-layout-metrics');
+  return { ...actual, useLayoutMetrics: jest.fn(() => ({ isWide: true, contentWidth: 1440 })) };
+});
+
+const mockMetrics = useLayoutMetrics as jest.Mock;
+
+function escape() {
+  const event = new Event('keydown', { cancelable: true });
+  Object.assign(event, { key: 'Escape' });
+  return event;
+}
+
+/** Reads the width the page inside is laid out to. */
+function PanelWidthProbe() {
+  return <Text testID="probe">{String(useContext(PanelWidthContext))}</Text>;
+}
+
+describe('OverlayPanel', () => {
+  beforeEach(() => mockMetrics.mockReturnValue({ isWide: true, contentWidth: 1440 }));
+
+  it('desktop: draws the page in a panel over Home, and the × closes it', async () => {
+    const onClose = jest.fn();
+    await render(
+      <OverlayPanel title="For You" onClose={onClose} keyTarget={null}>
+        <Text>feed</Text>
+      </OverlayPanel>,
+    );
+    expect(screen.getByTestId('home-backdrop', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('overlay-panel')).toHaveProp('aria-label', 'For You');
+    await fireEvent.press(screen.getByRole('button', { name: OVERLAY_COPY.close('For You') }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on Esc, unless the page handles Esc itself', async () => {
+    const target = new EventTarget();
+    const onClose = jest.fn();
+    const { unmount } = await render(
+      <OverlayPanel title="My List" onClose={onClose} keyTarget={target}>
+        <Text>list</Text>
+      </OverlayPanel>,
+    );
+    target.dispatchEvent(escape());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await unmount();
+
+    const own = jest.fn();
+    await render(
+      <OverlayPanel title="Search" onClose={own} closeOnEscape={false} keyTarget={target}>
+        <Text>search</Text>
+      </OverlayPanel>,
+    );
+    target.dispatchEvent(escape());
+    expect(own).not.toHaveBeenCalled();
+  });
+
+  it('leaves Esc to a dialog of the page that is open (Episodes side panel, Unlock)', async () => {
+    const target = new EventTarget();
+    const onClose = jest.fn();
+    const querySelector = jest.fn(() => ({}));
+    Object.defineProperty(globalThis, 'document', { value: { querySelector }, configurable: true });
+    try {
+      await render(
+        <OverlayPanel title="For You" onClose={onClose} keyTarget={target}>
+          <Text>feed</Text>
+        </OverlayPanel>,
+      );
+      target.dispatchEvent(escape());
+      expect(onClose).not.toHaveBeenCalled();
+      // Overlay panels are dialogs too; they must not count as "a dialog of the page".
+      expect(querySelector).toHaveBeenCalledWith(expect.stringContaining(':not([data-testid="overlay-panel"])'));
+    } finally {
+      delete (globalThis as { document?: unknown }).document;
+    }
+  });
+
+  it('lays the page out to the panel, not the window', async () => {
+    const window = Dimensions.get('window');
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ ...window, width: 1440, height: 900 });
+    await render(
+      <OverlayPanel title="Profile" onClose={jest.fn()} keyTarget={null}>
+        <PanelWidthProbe />
+      </OverlayPanel>,
+    );
+    // useLayoutMetrics reads this on wide windows (see its test); capped at the old page column.
+    expect(screen.getByTestId('probe')).toHaveTextContent('960');
+    jest.restoreAllMocks();
+  });
+
+  it('phone: the page itself, no panel and no Home behind', async () => {
+    mockMetrics.mockReturnValue({ isWide: false, contentWidth: 390 });
+    await render(
+      <OverlayPanel title="For You" onClose={jest.fn()} keyTarget={null}>
+        <Text>feed</Text>
+      </OverlayPanel>,
+    );
+    expect(screen.getByText('feed')).toBeTruthy();
+    expect(screen.queryByTestId('overlay-panel')).toBeNull();
+    expect(screen.queryByTestId('home-backdrop', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('Rewards opens in the same panel; × returns', async () => {
+    await render(<RewardsRoute />);
+    expect(screen.getByTestId('overlay-panel')).toHaveProp('aria-label', 'Rewards');
+    await fireEvent.press(screen.getByRole('button', { name: OVERLAY_COPY.close('Rewards') }));
+    expect(mockClose).toHaveBeenCalledTimes(1);
+  });
+});

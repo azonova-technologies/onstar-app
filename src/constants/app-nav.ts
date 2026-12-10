@@ -32,6 +32,7 @@ export const DUMMY_COIN_BALANCE = 120;
 
 export const APP_NAV_COPY = {
   brand: 'OnStar',
+  homeLink: 'OnStar, Home',
   mainNavLabel: 'Main',
   tabsLabel: 'Sections',
   search: 'Search',
@@ -39,6 +40,7 @@ export const APP_NAV_COPY = {
   coinBalanceLabel: (coins: number) => `${coins} coins`,
   getCoins: 'Get coins',
   profile: 'Profile',
+  myList: 'My List',
   comingSoonLabel: (label: string) => `${label}, coming soon`,
 } as const;
 
@@ -48,10 +50,18 @@ export const ICON_STROKE = 2;
 export const APP_NAV_LAYOUT = {
   tabBarHeight: 56,
   tabLabelFontSize: 11,
-  topNavHeight: 64,
-  topNavMaxWidth: 960,
-  brandFontSize: 22,
-  linkFontSize: 14,
+  topNavHeight: 68,
+  brandFontSize: 25,
+  linkFontSize: 18,
+  /** Space between the top bar's text links (ReelShort-style spacing, 2026-12 polish). */
+  linkGap: 32,
+  /** Tablet widths (768–1023 px): smaller, tighter links so search, VIP and the avatar still fit. */
+  compactLinkGap: 16,
+  compactLinkFontSize: 16,
+  /** Resting opacity of an inactive link; hover lifts it to 1. */
+  linkIdleOpacity: 0.85,
+  /** Ring around the avatar while Profile is open. */
+  avatarActiveBorderWidth: 2,
   searchMinWidth: 220,
   controlHeight: Layout.minTouchTarget,
   controlRadius: 999,
@@ -60,4 +70,23 @@ export const APP_NAV_LAYOUT = {
   avatarSize: Layout.minTouchTarget,
   coinIconSize: 16,
   minTouchTarget: Layout.minTouchTarget,
+} as const;
+
+/** Desktop pages shown as a panel over a dimmed Home (For You, Categories / Search, My List, Profile). */
+export const OVERLAY_LAYOUT = {
+  /** Share of the window the panel covers, up to `maxWidth`. */
+  widthFraction: 0.9,
+  heightFraction: 0.9,
+  maxWidth: 1600,
+  /** The page inside keeps the column it had as a full page. */
+  contentMaxWidth: 960,
+  radius: 16,
+  headerHeight: 64,
+  closeSize: Layout.minTouchTarget,
+  /** Margin kept between the panel and the top bar / window edge. */
+  margin: 16,
+} as const;
+
+export const OVERLAY_COPY = {
+  close: (title: string) => `Close ${title}`,
 } as const;

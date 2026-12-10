@@ -12,7 +12,7 @@ import { HeroBanner, type HeroSlide } from '@/components/ui/HeroBanner';
 import { PosterCard, type PosterBadge } from '@/components/ui/PosterCard';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { WordmarkFooter } from '@/components/ui/WordmarkFooter';
-import { CONTINUE_BAR, HOME_COPY, HOME_RAIL_IDS } from '@/constants/home';
+import { CONTINUE_BAR, HOME_COPY, HOME_LAYOUT, HOME_RAIL_IDS } from '@/constants/home';
 import { collectionHref, resumeHref, ROUTES, seriesHref } from '@/constants/routes';
 import { Colors, Layout, Spacing } from '@/constants/theme';
 import { ContinuePreview } from '@/features/home/ContinuePreview';
@@ -31,7 +31,6 @@ const NO_SERIES: readonly Series[] = [];
 const GUTTER_PHONE = Spacing.three;
 const GUTTER_WIDE = Spacing.five;
 const GAP = Spacing.two + 4;
-const MAX_WIDTH = 1600;
 
 /** Cards visible in a rail: about three on phones so the next peeks in, more on wider screens. */
 function postersPerRow(width: number): number {
@@ -41,8 +40,11 @@ function postersPerRow(width: number): number {
   return Layout.phoneRailCards;
 }
 
-/** Home: full-bleed hero under a transparent header, Trending, New releases, genre rails, wordmark. */
-export function HomeScreen() {
+/**
+ * Home: full-bleed hero under a transparent header, Trending, New releases, genre rails, wordmark.
+ * `backdrop`: drawn still behind a desktop overlay panel (no hero autoplay, no Continue bar).
+ */
+export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isWide, contentWidth } = useLayoutMetrics();
@@ -57,7 +59,7 @@ export function HomeScreen() {
   const resumeItem = feed.data?.continueWatching.find((item) => !feed.data?.historyHidden?.[item.series.id]);
   const previewSources = useContinuePreviewSources(resumeItem?.series.id);
 
-  const width = Math.min(windowWidth, MAX_WIDTH);
+  const width = Math.min(windowWidth, HOME_LAYOUT.pageMaxWidth);
   const heroHeight = isWide ? Math.round(Math.min(width * 0.46, windowHeight * 0.8)) : Math.round(Math.min(width * 1.45, windowHeight * 0.74));
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const past = event.nativeEvent.contentOffset.y > heroHeight - 96;
@@ -110,6 +112,7 @@ export function HomeScreen() {
     id: banner.id,
     title: banner.series.title,
     tags: [genreLabel(banner.series.genre), languageLabel(banner.series.language), HOME_COPY.episodeCountLong(banner.series.episodeCount)],
+    synopsis: banner.series.hook,
     imageUrl: banner.series.posterUrl,
     onPlay: () => openSeries(banner.series.id),
     onOpen: () => openSeries(banner.series.id),
@@ -126,7 +129,7 @@ export function HomeScreen() {
     <View style={styles.root}>
       {isWide ? null : <HomeHeader topInset={insets.top} solid={scrolledPastHero} onSearch={() => router.push(ROUTES.search)} />}
       <ScrollView onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={[styles.scroll, { paddingBottom: resume && isWide ? barSpace : 0 }]}>
-        <View style={[styles.column, { width }]}>
+        <View style={[styles.column, { width }, isWide ? styles.columnWide : null]}>
           {isWide ? (
             <Text role="heading" aria-level={1} style={styles.visuallyHidden}>
               {HOME_COPY.brand}
@@ -134,7 +137,7 @@ export function HomeScreen() {
           ) : null}
           {isEmpty ? <ErrorState title={HOME_COPY.emptyFeed} /> : null}
 
-          {slides.length > 0 ? <HeroBanner slides={slides} width={width} height={heroHeight} wide={isWide && windowWidth >= Layout.breakpoints.desktop} topInset={topPad} /> : <View style={{ height: topPad + 56 }} />}
+          {slides.length > 0 ? <HeroBanner slides={slides} width={width} height={heroHeight} wide={isWide && windowWidth >= Layout.breakpoints.desktop} topInset={topPad} still={backdrop} /> : <View style={{ height: topPad + 56 }} />}
 
           {trending.length > 0 ? (
             <ContentRail
@@ -193,7 +196,7 @@ export function HomeScreen() {
         {isWide ? <HomeFooter year={new Date().getFullYear()} /> : null}
       </ScrollView>
 
-      {resume ? (
+      {resume && !backdrop ? (
         <View pointerEvents="box-none" style={styles.dock}>
           <View style={styles.dockInner}>
             <ContinueBar
@@ -214,6 +217,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.dark.background },
   scroll: { alignItems: 'center' },
   column: { gap: Spacing.four },
+  columnWide: { gap: HOME_LAYOUT.wideSectionGap },
   chips: { gap: Spacing.two },
   skeletons: { padding: Spacing.three, gap: Spacing.three },
   skeletonRow: { flexDirection: 'row', gap: Spacing.two + 4 },
