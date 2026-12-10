@@ -49,6 +49,8 @@ function toSeriesFields(values: SeriesFormValues): TablesUpdate<'series'> {
     free_episode_count: values.free_episode_count,
     poster_url: values.poster_url,
     poster_r2_key: values.poster_r2_key,
+    banner_url: values.banner_url,
+    banner_r2_key: values.banner_r2_key,
   };
 }
 

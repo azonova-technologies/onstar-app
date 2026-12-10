@@ -22,6 +22,8 @@ export type Series = {
   freeEpisodes: number;
   /** Null until artwork exists; the card draws a themed 9:16 tile instead. */
   posterUrl: string | null;
+  /** Wide 16:9 artwork for the desktop hero; the poster stands in while it is missing. */
+  bannerUrl?: string | null;
   /** Likes from everyone (For You heart count), not counting this viewer's own like. */
   likeCount: number;
   /** Free-form labels Search matches on (2.3), e.g. "CEO", "contract marriage". */

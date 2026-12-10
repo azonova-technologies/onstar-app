@@ -201,6 +201,7 @@ describe('series form', () => {
   it('detects unsaved changes ignoring whitespace-only differences', () => {
     expect(isDirty(base, { ...base, title: ' T ' })).toBe(false);
     expect(isDirty(base, { ...base, title: 'U' })).toBe(true);
+    expect(isDirty(base, { ...base, banner_url: 'https://pub.r2.dev/b.jpg', banner_r2_key: 'posters/x/1.jpg' })).toBe(true);
     expect(isDirty(base, { ...base, tags: ['a'] })).toBe(true);
     expect(isDirty(base, { ...base, free_episode_count: 5 })).toBe(true);
   });

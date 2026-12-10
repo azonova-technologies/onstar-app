@@ -15,6 +15,7 @@ export type LiveSeriesRow = {
   planned_episodes: number | null;
   free_episode_count: number | null;
   poster_url: string | null;
+  banner_url: string | null;
   hero_position: number | null;
   trending_rank: number | null;
   tags: string[] | null;
@@ -107,6 +108,7 @@ export function buildLiveCatalogue(
       synopsis: row.synopsis ?? '',
       freeEpisodes: row.free_episode_count ?? 0,
       posterUrl: row.poster_url,
+      bannerUrl: row.banner_url,
       likeCount: row.like_count ?? 0,
       tags: row.tags ?? [],
       cast: row.cast_members ?? [],
@@ -144,7 +146,7 @@ export function buildLiveCatalogue(
 }
 
 const SERIES_COLUMNS =
-  'id,title,hook,synopsis,genre,language,run_status,planned_episodes,free_episode_count,poster_url,hero_position,trending_rank,tags,cast_members,published_at,like_count';
+  'id,title,hook,synopsis,genre,language,run_status,planned_episodes,free_episode_count,poster_url,banner_url,hero_position,trending_rank,tags,cast_members,published_at,like_count';
 const EPISODE_COLUMNS = 'series_id,position,title,cliffhanger,stream_uid,duration_seconds,thumbnail_url';
 
 /** Reads the live catalogue from Supabase as the signed-in (or guest) viewer. */

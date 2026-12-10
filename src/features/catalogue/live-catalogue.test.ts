@@ -13,6 +13,7 @@ const series = (over: Partial<LiveSeriesRow> = {}): LiveSeriesRow => ({
   planned_episodes: null,
   free_episode_count: 3,
   poster_url: 'https://pub.r2.dev/p.png',
+  banner_url: null,
   hero_position: null,
   trending_rank: null,
   tags: ['hills'],
@@ -77,6 +78,11 @@ describe('buildLiveCatalogue', () => {
       streamUid: 'uid-2',
       durationSeconds: 12,
     });
+  });
+
+  it('carries the wide hero banner when the series has one', () => {
+    const { catalogue } = buildLiveCatalogue([series({ banner_url: 'https://pub.r2.dev/b.jpg' })], [episode(1)], NOW);
+    expect(catalogue[0]).toMatchObject({ posterUrl: 'https://pub.r2.dev/p.png', bannerUrl: 'https://pub.r2.dev/b.jpg' });
   });
 
   it('uses the planned total when it is higher than what is released', () => {

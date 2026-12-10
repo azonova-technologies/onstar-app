@@ -239,6 +239,8 @@ export type SeriesFormValues = {
   trending_rank: number | null;
   poster_url: string | null;
   poster_r2_key: string | null;
+  banner_url: string | null;
+  banner_r2_key: string | null;
 };
 
 export const EMPTY_SERIES_FORM: SeriesFormValues = {
@@ -256,6 +258,8 @@ export const EMPTY_SERIES_FORM: SeriesFormValues = {
   trending_rank: null,
   poster_url: null,
   poster_r2_key: null,
+  banner_url: null,
+  banner_r2_key: null,
 };
 
 export const GENRES = ['romance', 'revenge', 'thriller', 'comedy', 'crime', 'historical', 'drama', 'fantasy'] as const;
@@ -277,6 +281,8 @@ export function toFormValues(series: Tables<'series'>): SeriesFormValues {
     trending_rank: series.trending_rank,
     poster_url: series.poster_url,
     poster_r2_key: series.poster_r2_key,
+    banner_url: series.banner_url,
+    banner_r2_key: series.banner_r2_key,
   };
 }
 
