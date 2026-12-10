@@ -2,11 +2,14 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useContext } from 'react';
 import { Dimensions, Text } from 'react-native';
 
+import RewardsRoute from '@/app/(tabs)/rewards';
 import { OverlayPanel } from '@/components/OverlayPanel';
 import { OVERLAY_COPY } from '@/constants/app-nav';
 import { PanelWidthContext, useLayoutMetrics } from '@/hooks/use-layout-metrics';
 
-jest.mock('expo-router', () => ({ useIsFocused: () => true }));
+jest.mock('expo-router', () => ({ useIsFocused: () => true, useRouter: () => ({ push: jest.fn(), navigate: jest.fn() }) }));
+const mockClose = jest.fn();
+jest.mock('@/hooks/use-close-overlay', () => ({ useCloseOverlay: () => mockClose }));
 jest.mock('@/features/home/HomeScreen', () => {
   const { Text: MockText } = jest.requireActual('react-native');
   return { HomeScreen: () => <MockText testID="home-backdrop">Home</MockText> };
@@ -110,5 +113,12 @@ describe('OverlayPanel', () => {
     expect(screen.getByText('feed')).toBeTruthy();
     expect(screen.queryByTestId('overlay-panel')).toBeNull();
     expect(screen.queryByTestId('home-backdrop', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('Rewards opens in the same panel; × returns', async () => {
+    await render(<RewardsRoute />);
+    expect(screen.getByTestId('overlay-panel')).toHaveProp('aria-label', 'Rewards');
+    await fireEvent.press(screen.getByRole('button', { name: OVERLAY_COPY.close('Rewards') }));
+    expect(mockClose).toHaveBeenCalledTimes(1);
   });
 });

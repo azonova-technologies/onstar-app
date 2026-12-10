@@ -1,5 +1,6 @@
 import { X } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { EpisodeGrid } from '@/components/ui/EpisodeGrid';
 import { Sheet } from '@/components/ui/Sheet';
@@ -13,10 +14,30 @@ type EpisodesPanelProps = {
   wide: boolean;
   onClose: () => void;
   onSelect: (seriesId: string, episode: number) => void;
+  /** Where Esc is heard; the document on web. Tests pass their own. */
+  keyTarget?: Pick<EventTarget, 'addEventListener' | 'removeEventListener'> | null;
 };
 
+function defaultKeyTarget() {
+  return Platform.OS === 'web' && typeof document !== 'undefined' ? document : null;
+}
+
 /** R13: For You "Episodes" opens over the feed, never a new screen. */
-export function EpisodesPanel({ series, wide, onClose, onSelect }: EpisodesPanelProps) {
+export function EpisodesPanel({ series, wide, onClose, onSelect, keyTarget = defaultKeyTarget() }: EpisodesPanelProps) {
+  // Desktop side panel: Esc closes it (the phone sheet is a Modal, which already does). It is handled
+  // here, so the For You pop-up underneath stays open.
+  const open = wide && series !== null;
+  useEffect(() => {
+    if (!open || !keyTarget) return;
+    const onKey = (event: Event) => {
+      if ((event as KeyboardEvent).key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      onClose();
+    };
+    keyTarget.addEventListener('keydown', onKey);
+    return () => keyTarget.removeEventListener('keydown', onKey);
+  }, [open, keyTarget, onClose]);
+
   const title = series ? `Episodes · ${series.title}` : 'Episodes';
   const grid = series ? (
     <EpisodeGrid
