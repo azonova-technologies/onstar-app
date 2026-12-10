@@ -32,6 +32,7 @@ export const DUMMY_COIN_BALANCE = 120;
 
 export const APP_NAV_COPY = {
   brand: 'OnStar',
+  homeLink: 'OnStar, Home',
   mainNavLabel: 'Main',
   tabsLabel: 'Sections',
   search: 'Search',
@@ -48,10 +49,15 @@ export const ICON_STROKE = 2;
 export const APP_NAV_LAYOUT = {
   tabBarHeight: 56,
   tabLabelFontSize: 11,
-  topNavHeight: 64,
-  topNavMaxWidth: 960,
-  brandFontSize: 22,
-  linkFontSize: 14,
+  topNavHeight: 68,
+  brandFontSize: 25,
+  linkFontSize: 18,
+  /** Space between the top bar's text links (ReelShort-style spacing, 2026-12 polish). */
+  linkGap: 32,
+  /** Resting opacity of an inactive link; hover lifts it to 1. */
+  linkIdleOpacity: 0.85,
+  /** Ring around the avatar while Profile is open. */
+  avatarActiveBorderWidth: 2,
   searchMinWidth: 220,
   controlHeight: Layout.minTouchTarget,
   controlRadius: 999,

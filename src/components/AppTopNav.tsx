@@ -7,7 +7,7 @@ import { VipButton } from '@/components/ui/VipButton';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { APP_NAV_COPY, APP_NAV_LAYOUT, TOP_NAV_LINKS } from '@/constants/app-nav';
 import { ROUTES } from '@/constants/routes';
-import { Colors, Fonts, Layout, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, Fonts, Layout, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import { useNavChrome } from '@/store/nav-chrome';
@@ -49,9 +49,16 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
         },
       ]}>
       <View style={styles.row}>
-        <Wordmark heading={false} size={APP_NAV_LAYOUT.brandFontSize} />
+        <Pressable
+          role="link"
+          aria-label={APP_NAV_COPY.homeLink}
+          testID="top-nav-home-link"
+          onPress={() => router.navigate(ROUTES.home)}
+          style={(state: PressableInteractionState) => ({ opacity: pressableOpacity(state) })}>
+          <Wordmark logo heading={false} size={APP_NAV_LAYOUT.brandFontSize} />
+        </Pressable>
 
-        <View role="tablist" aria-label={APP_NAV_COPY.tabsLabel} style={styles.links}>
+        <View role="tablist" aria-label={APP_NAV_COPY.tabsLabel} style={[styles.links, compact ? styles.linksCompact : null]}>
           {TOP_NAV_LINKS.map((link) => {
             const isActive = link.id === active;
             return (
@@ -60,16 +67,12 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
                 role="tab"
                 aria-selected={isActive}
                 onPress={() => router.navigate(link.href)}
-                style={(state: PressableInteractionState) => [
-                  styles.link,
-                  {
-                    backgroundColor: isActive ? theme.backgroundSelected : 'transparent',
-                    opacity: pressableOpacity(state),
-                  },
-                ]}>
-                <Text style={[styles.linkLabel, { color: theme.text, fontWeight: isActive ? '700' : '500' }]}>
-                  {link.label}
-                </Text>
+                style={styles.link}>
+                {(state: PressableInteractionState) => (
+                  <Text testID={`top-nav-link-${link.id}`} style={[styles.linkLabel, navLinkTextStyle(isActive, state)]}>
+                    {link.label}
+                  </Text>
+                )}
               </Pressable>
             );
           })}
@@ -100,8 +103,9 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
             style={(state: PressableInteractionState) => [
               styles.avatar,
               {
-                borderColor: theme.borderStrong,
-                backgroundColor: active === 'profile' ? theme.backgroundSelected : theme.backgroundElement,
+                borderColor: active === 'profile' ? Colors.dark.accentText : theme.borderStrong,
+                borderWidth: active === 'profile' ? APP_NAV_LAYOUT.avatarActiveBorderWidth : APP_NAV_LAYOUT.borderWidth,
+                backgroundColor: theme.backgroundElement,
                 opacity: pressableOpacity(state),
               },
             ]}>
@@ -111,6 +115,21 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
       </View>
     </View>
   );
+}
+
+/**
+ * No box for any state: the current link is the accent blue (the "Star" of the wordmark), the rest
+ * white; hover lifts an inactive link to full opacity with a thin underline.
+ */
+export function navLinkTextStyle(isActive: boolean, { hovered, pressed }: PressableInteractionState) {
+  if (isActive) return { color: Colors.dark.accentText, fontFamily: FontFamily.textBold };
+  const lifted = hovered || pressed;
+  return {
+    color: Colors.dark.text,
+    fontFamily: FontFamily.textSemiBold,
+    opacity: lifted ? 1 : APP_NAV_LAYOUT.linkIdleOpacity,
+    textDecorationLine: hovered ? ('underline' as const) : ('none' as const),
+  };
 }
 
 const styles = StyleSheet.create({
@@ -129,23 +148,18 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingHorizontal: Spacing.four,
   },
-  brand: {
-    fontFamily: Fonts.sans,
-    fontSize: APP_NAV_LAYOUT.brandFontSize,
-    fontWeight: '800',
-  },
   links: {
     flexDirection: 'row',
-    gap: Spacing.one,
+    gap: APP_NAV_LAYOUT.linkGap,
+    marginLeft: Spacing.four,
   },
+  // Tablet widths: tighter links so search, VIP and the avatar still fit.
+  linksCompact: { gap: Spacing.three + Spacing.one, marginLeft: Spacing.two },
   link: {
     minHeight: APP_NAV_LAYOUT.controlHeight,
-    paddingHorizontal: Spacing.two + Spacing.one,
-    borderRadius: Spacing.two,
     justifyContent: 'center',
   },
   linkLabel: {
-    fontFamily: Fonts.sans,
     fontSize: APP_NAV_LAYOUT.linkFontSize,
   },
   actions: {
