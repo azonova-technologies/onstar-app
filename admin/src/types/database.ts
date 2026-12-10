@@ -139,6 +139,8 @@ export type Database = {
           language: string | null;
           like_count: number;
           planned_episodes: number;
+          banner_r2_key: string | null;
+          banner_url: string | null;
           poster_r2_key: string | null;
           poster_url: string | null;
           published_at: string | null;
@@ -163,6 +165,8 @@ export type Database = {
           language?: string | null;
           like_count?: number;
           planned_episodes?: number;
+          banner_r2_key?: string | null;
+          banner_url?: string | null;
           poster_r2_key?: string | null;
           poster_url?: string | null;
           published_at?: string | null;
@@ -187,6 +191,8 @@ export type Database = {
           language?: string | null;
           like_count?: number;
           planned_episodes?: number;
+          banner_r2_key?: string | null;
+          banner_url?: string | null;
           poster_r2_key?: string | null;
           poster_url?: string | null;
           published_at?: string | null;

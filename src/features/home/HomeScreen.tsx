@@ -114,6 +114,7 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
     tags: [genreLabel(banner.series.genre), languageLabel(banner.series.language), HOME_COPY.episodeCountLong(banner.series.episodeCount)],
     synopsis: banner.series.hook,
     imageUrl: banner.series.posterUrl,
+    bannerUrl: banner.series.bannerUrl,
     onPlay: () => openSeries(banner.series.id),
     onOpen: () => openSeries(banner.series.id),
   }));

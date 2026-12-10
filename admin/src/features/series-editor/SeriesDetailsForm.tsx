@@ -36,10 +36,8 @@ export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onS
   const [values, setValues] = useState<SeriesFormValues>(saved);
   const [tagsText, setTagsText] = useState(saved.tags.join(', '));
   const [castText, setCastText] = useState(saved.cast_members.join(', '));
-  const [posterError, setPosterError] = useState<string | null>(null);
   const [posterBusy, setPosterBusy] = useState(false);
-  const [localPreview, setLocalPreview] = useState<string | null>(null);
-  const previewUrl = useRef<string | null>(null);
+  const [bannerBusy, setBannerBusy] = useState(false);
 
   const current = useMemo<SeriesFormValues>(
     () => ({ ...values, tags: parseList(tagsText), cast_members: parseList(castText) }),
@@ -49,29 +47,6 @@ export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onS
   const dirty = isDirty(saved, current);
   const set = <K extends keyof SeriesFormValues>(key: K, value: SeriesFormValues[K]) => setValues((v) => ({ ...v, [key]: value }));
 
-  async function onPoster(file: File): Promise<void> {
-    setPosterError(null);
-    const check = checkPosterFile(file);
-    if (!check.ok) {
-      setPosterError(check.message);
-      return;
-    }
-    setPosterBusy(true);
-    try {
-      const ticket = await requestPosterUpload({ seriesId: posterScopeId, contentType: file.type, fileSize: file.size });
-      await uploadPosterFile(ticket.uploadUrl, file);
-      if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
-      previewUrl.current = URL.createObjectURL(file);
-      setLocalPreview(previewUrl.current);
-      setValues((v) => ({ ...v, poster_url: ticket.publicUrl, poster_r2_key: ticket.key }));
-    } catch (error) {
-      setPosterError(error instanceof Error ? error.message : 'The poster upload failed');
-    } finally {
-      setPosterBusy(false);
-    }
-  }
-
-  const posterSrc = localPreview ?? current.poster_url;
   const stepperId = 'free-count';
 
   return (
@@ -86,26 +61,26 @@ export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onS
 
       <div className="grid grid-cols-[16rem_minmax(0,1fr)] gap-8">
         <div className="flex flex-col gap-6">
-          <div>
-            <p className="mb-1 text-sm font-bold">Poster</p>
-            {posterSrc ? (
-              <img src={posterSrc} alt="Series poster" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} className="mb-2 aspect-[9/16] w-full rounded-lg border-2 border-line object-cover" />
-            ) : null}
-            <DropZone
-              title="Drop 9:16 poster"
-              hint="JPG, PNG or WebP · up to 2 MB"
-              buttonLabel={posterSrc ? 'Replace poster' : 'Choose poster'}
-              accept="image/jpeg,image/png,image/webp"
-              disabled={posterBusy}
-              onFile={(file) => void onPoster(file)}
-            />
-            {posterBusy ? <p className="mt-1 text-sm">Uploading poster…</p> : null}
-            {posterError ? (
-              <p role="alert" className="mt-1 text-sm font-semibold text-red-800">
-                {posterError}
-              </p>
-            ) : null}
-          </div>
+          <ArtworkUpload
+            label="Poster"
+            noun="poster"
+            aspectClass="aspect-[9/16]"
+            hint="JPG, PNG or WebP · up to 2 MB"
+            scopeId={posterScopeId}
+            url={current.poster_url}
+            onBusyChange={setPosterBusy}
+            onUploaded={(url, key) => setValues((v) => ({ ...v, poster_url: url, poster_r2_key: key }))}
+          />
+          <ArtworkUpload
+            label="Desktop banner (optional)"
+            noun="banner"
+            aspectClass="aspect-video"
+            hint="16:9, at least 1920 px wide · JPG, PNG or WebP · up to 2 MB. Without one, the desktop hero uses the poster."
+            scopeId={posterScopeId}
+            url={current.banner_url}
+            onBusyChange={setBannerBusy}
+            onUploaded={(url, key) => setValues((v) => ({ ...v, banner_url: url, banner_r2_key: key }))}
+          />
 
           <div>
             <p className="text-sm font-bold">Access</p>
@@ -252,7 +227,7 @@ export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onS
           </button>
           <button
             type="submit"
-            disabled={saving || posterBusy || hasErrors(errors) || !dirty}
+            disabled={saving || posterBusy || bannerBusy || hasErrors(errors) || !dirty}
             className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white enabled:hover:bg-accent-hover disabled:opacity-40"
           >
             {saving ? 'Saving…' : 'Save changes'}
@@ -260,5 +235,73 @@ export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onS
         </div>
       </div>
     </form>
+  );
+}
+
+type ArtworkUploadProps = {
+  label: string;
+  noun: 'poster' | 'banner';
+  aspectClass: string;
+  hint: string;
+  scopeId: string;
+  url: string | null;
+  onBusyChange: (busy: boolean) => void;
+  onUploaded: (url: string, key: string) => void;
+};
+
+/** One image field (poster or banner): checks the file, uploads it to R2 and shows a local preview. */
+function ArtworkUpload({ label, noun, aspectClass, hint, scopeId, url, onBusyChange, onUploaded }: ArtworkUploadProps) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
+  const previewUrl = useRef<string | null>(null);
+
+  async function onFile(file: File): Promise<void> {
+    setError(null);
+    const check = checkPosterFile(file);
+    if (!check.ok) {
+      setError(noun === 'poster' ? check.message : check.message.replace('poster', 'banner'));
+      return;
+    }
+    setBusy(true);
+    onBusyChange(true);
+    try {
+      // Banners share the poster upload (same image rules and bucket), so the upload function needs no change.
+      const ticket = await requestPosterUpload({ seriesId: scopeId, contentType: file.type, fileSize: file.size });
+      await uploadPosterFile(ticket.uploadUrl, file);
+      if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+      previewUrl.current = URL.createObjectURL(file);
+      setLocalPreview(previewUrl.current);
+      onUploaded(ticket.publicUrl, ticket.key);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : `The ${noun} upload failed`);
+    } finally {
+      setBusy(false);
+      onBusyChange(false);
+    }
+  }
+
+  const src = localPreview ?? url;
+  return (
+    <div>
+      <p className="mb-1 text-sm font-bold">{label}</p>
+      {src ? (
+        <img src={src} alt={`Series ${noun}`} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} className={`mb-2 ${aspectClass} w-full rounded-lg border-2 border-line object-cover`} />
+      ) : null}
+      <DropZone
+        title={noun === 'poster' ? 'Drop 9:16 poster' : 'Drop 16:9 banner'}
+        hint={hint}
+        buttonLabel={src ? `Replace ${noun}` : `Choose ${noun}`}
+        accept="image/jpeg,image/png,image/webp"
+        disabled={busy}
+        onFile={(file) => void onFile(file)}
+      />
+      {busy ? <p className="mt-1 text-sm">Uploading {noun}…</p> : null}
+      {error ? (
+        <p role="alert" className="mt-1 text-sm font-semibold text-red-800">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }

@@ -17,6 +17,8 @@ export type HeroSlide = {
   /** Desktop only: two lines under the tags. */
   synopsis?: string;
   imageUrl?: string | null;
+  /** Wide artwork for the desktop hero background; thumbnails keep the poster. */
+  bannerUrl?: string | null;
   /** The Play button. */
   onPlay: () => void;
   /** Tapping anywhere else on the banner. */

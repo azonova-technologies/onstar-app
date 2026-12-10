@@ -11,6 +11,12 @@ import { Colors } from '@/constants/theme';
 const slides = (onPlay = jest.fn(), onOpen = jest.fn()): HeroSlide[] =>
   ['a', 'b', 'c'].map((id) => ({ id, title: `Series ${id}`, tags: ['Drama'], onPlay, onOpen }));
 
+// expo-image's native view hides `source`; this stand-in exposes it for the hero banner test.
+jest.mock('expo-image', () => {
+  const { View } = jest.requireActual('react-native');
+  return { Image: ({ source }: { source?: { uri?: string } }) => <View testID={`image:${source?.uri}`} /> };
+});
+
 describe('behaviour constants', () => {
   it('are the agreed numbers', () => {
     expect(HERO_AUTOSCROLL_MS).toBe(1500);
@@ -89,6 +95,16 @@ describe('HeroBanner, desktop strip', () => {
     expect(stripStartFor(5, 0, 5, 8)).toBe(1);
     expect(stripStartFor(7, 1, 5, 8)).toBe(3);
     expect(stripStartFor(0, 3, 5, 8)).toBe(0);
+  });
+
+  it('paints the background from the wide banner and keeps posters in the strip', async () => {
+    const two: HeroSlide[] = many(2).map((slide) => ({ ...slide, imageUrl: `poster-${slide.id}`, bannerUrl: `banner-${slide.id}` }));
+    two[1] = { ...two[1], bannerUrl: null };
+    await render(<HeroBanner wide slides={two} width={1440} height={600} />);
+    const uris = screen.queryAllByTestId(/^image:/, { includeHiddenElements: true }).map((node) => String(node.props.testID).slice('image:'.length));
+    expect(uris).toEqual(expect.arrayContaining([`banner-${two[0].id}`, `poster-${two[1].id}`]));
+    expect(uris).toEqual(expect.arrayContaining([`poster-${two[0].id}`]));
+    expect(uris).not.toContain(`banner-${two[1].id}`);
   });
 
   it('shows no arrows with 5 or fewer featured series', async () => {

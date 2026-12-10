@@ -158,9 +158,9 @@ function WideSlide({ slide, active, first, animate, textMaxWidth }: WideSlidePro
   return (
     <Animated.View ref={layerRef} aria-hidden={!active} pointerEvents={active ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, layerStyle]}>
       <Animated.View style={[StyleSheet.absoluteFill, imageStyle]}>
-        {slide.imageUrl ? (
+        {(slide.bannerUrl ?? slide.imageUrl) ? (
           <Image
-            source={{ uri: slide.imageUrl }}
+            source={{ uri: slide.bannerUrl ?? slide.imageUrl ?? undefined }}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             priority={first ? 'high' : 'normal'}
