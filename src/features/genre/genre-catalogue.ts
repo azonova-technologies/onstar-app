@@ -4,6 +4,7 @@ import {
   GENRE_PAGE_SIZE,
   GENRE_QUERY_KEY,
 } from '@/constants/genre';
+import { CATEGORIES_COPY } from '@/constants/categories';
 import { HOME_COPY, HOME_RAIL_IDS, HOME_RAIL_TITLES } from '@/constants/home';
 import { loadCatalogue } from '@/features/catalogue/catalogue';
 import { buildFixedRails, fetchHomeFeed, genreLabel } from '@/features/home/home-feed';
@@ -41,6 +42,20 @@ export function genrePageFrom(catalogue: readonly Series[], { genreId, sort, cur
   const series = selectGenreSeries(catalogue, genreId, sort);
   return { ...pageOf(series, cursor, GENRE_PAGE_SIZE), genre: { id: genreId, label: genreLabel(genreId) } };
 }
+
+/** Every live series, most liked first, for Categories' "All series" grid. */
+export async function fetchAllSeries(cursor: string | null): Promise<CollectionPage> {
+  const { catalogue } = await loadCatalogue();
+  return allSeriesPageFrom(catalogue, cursor);
+}
+
+/** Pure body of `fetchAllSeries`. */
+export function allSeriesPageFrom(catalogue: readonly Series[], cursor: string | null): CollectionPage {
+  const cards = [...catalogue].sort(byPopular).map(genreCard);
+  return { ...pageOf(cards, cursor, GENRE_PAGE_SIZE), title: CATEGORIES_COPY.allSeries };
+}
+
+export const ALL_SERIES_QUERY_KEY = [GENRE_QUERY_KEY, { genreId: 'all' }] as const;
 
 /** Pure body of `fetchCollection`: the rail's own cards and order, as Home shows them. */
 export function collectionPageFrom(feed: HomeFeed, { collectionId, cursor }: CollectionRequest): CollectionPage {

@@ -7,7 +7,7 @@ import { useCloseOverlay } from '@/hooks/use-close-overlay';
 export default function MyListRoute() {
   const close = useCloseOverlay();
   return (
-    <OverlayPanel title={APP_NAV_COPY.myList} onClose={close}>
+    <OverlayPanel title={APP_NAV_COPY.myList} onClose={close} size="myList">
       <MyListScreen />
     </OverlayPanel>
   );

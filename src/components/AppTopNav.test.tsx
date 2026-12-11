@@ -58,7 +58,7 @@ describe('AppTopNav', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.forYou);
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Categories' }));
-    expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.search);
+    expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.categories);
 
     await fireEvent.press(screen.getByRole('button', { name: APP_NAV_COPY.search }));
     expect(mockRouter.push).toHaveBeenCalledWith(ROUTES.search);

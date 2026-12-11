@@ -7,7 +7,7 @@ import { useCloseOverlay } from '@/hooks/use-close-overlay';
 export default function RewardsRoute() {
   const close = useCloseOverlay();
   return (
-    <OverlayPanel title={PENDING_FEATURE_COPY.rewards.title} onClose={close}>
+    <OverlayPanel title={PENDING_FEATURE_COPY.rewards.title} onClose={close} size="notice">
       <PendingFeatureScreen {...PENDING_FEATURE_COPY.rewards} />
     </OverlayPanel>
   );

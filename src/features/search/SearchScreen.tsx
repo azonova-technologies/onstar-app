@@ -65,8 +65,8 @@ export function SearchScreen() {
   // Desktop: the top bar stays put and Search opens as a panel over Home; the bar's search box focuses the field.
   return (
     <View style={[styles.frame, { backgroundColor: theme.background }]}>
-      <AppTopNav active="browse" topInset={insets.top} onSearch={() => inputRef.current?.focus()} />
-      <OverlayPanel title={SEARCH_COPY.heading} onClose={close} closeOnEscape={false}>
+      <AppTopNav active={null} topInset={insets.top} onSearch={() => inputRef.current?.focus()} />
+      <OverlayPanel title={SEARCH_COPY.heading} onClose={close} size="search" closeOnEscape={false}>
         <SearchPage inputRef={inputRef} />
       </OverlayPanel>
     </View>

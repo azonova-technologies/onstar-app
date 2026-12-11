@@ -19,7 +19,7 @@ export const APP_TABS: readonly AppTab[] = [
 export const TOP_NAV_LINKS: readonly TopNavLink[] = [
   { id: 'home', label: 'Home', href: ROUTES.home },
   { id: 'for-you', label: 'For You', href: ROUTES.forYou },
-  { id: 'browse', label: 'Categories', href: ROUTES.search },
+  { id: 'browse', label: 'Categories', href: ROUTES.categories },
   { id: 'my-list', label: 'My List', href: ROUTES.myList },
   { id: 'rewards', label: 'Rewards', href: ROUTES.rewards },
 ];
@@ -74,18 +74,34 @@ export const APP_NAV_LAYOUT = {
 
 /** Desktop pages shown as a panel over a dimmed Home (For You, Categories / Search, My List, Profile). */
 export const OVERLAY_LAYOUT = {
-  /** Share of the window the panel covers, up to `maxWidth`. */
-  widthFraction: 0.9,
-  heightFraction: 0.9,
-  maxWidth: 1600,
-  /** The page inside keeps the column it had as a full page. */
-  contentMaxWidth: 960,
+  /**
+   * Panel width per page, so the page fills it and no empty bands sit at its sides. Capped by the
+   * window less `edge` on each side.
+   */
+  width: {
+    /** Search's own column is 720 px plus its gutters. */
+    search: 768,
+    categories: 1280,
+    /** The 9:16 player and its action rail, with room beside them for the Episodes column. */
+    forYou: 900,
+    myList: 1200,
+    profile: 840,
+    /** Coming-soon notices (Rewards, Subscription). */
+    notice: 560,
+  },
+  /** Least gap between the panel and the window's sides. */
+  edge: 32,
+  /** Gap under the top bar, and above the window's bottom edge. */
+  top: 12,
+  bottom: 24,
   radius: 16,
-  headerHeight: 64,
   closeSize: Layout.minTouchTarget,
-  /** Margin kept between the panel and the top bar / window edge. */
-  margin: 16,
+  /** Drop-in from under the bar: short and ease-out (an occasional, pointer-led open). */
+  enterMs: 200,
+  enterOffset: 8,
 } as const;
+
+export type OverlaySize = keyof typeof OVERLAY_LAYOUT.width;
 
 export const OVERLAY_COPY = {
   close: (title: string) => `Close ${title}`,

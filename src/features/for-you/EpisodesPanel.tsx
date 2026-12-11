@@ -76,11 +76,9 @@ export function EpisodesPanel({ series, wide, onClose, onSelect, keyTarget = def
 }
 
 const styles = StyleSheet.create({
+  // A column beside the For You stage (the screen lays out in a row on desktop).
   side: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
+    alignSelf: 'stretch',
     width: 380,
     padding: Spacing.three,
     gap: Spacing.three,

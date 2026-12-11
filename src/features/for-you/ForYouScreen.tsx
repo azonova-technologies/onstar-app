@@ -270,7 +270,8 @@ export function ForYouScreen() {
 
   return (
     <View
-      style={[styles.screen, { backgroundColor: isWide ? theme.background : FOR_YOU_COLORS.stage }]}
+      // Desktop: the Episodes panel sits beside the stage (not over it), so the video stays whole in a snug panel.
+      style={[styles.screen, isWide ? styles.screenRow : null, { backgroundColor: isWide ? theme.background : FOR_YOU_COLORS.stage }]}
       testID="for-you-screen">
       {renderBody()}
 
@@ -309,6 +310,9 @@ export function ForYouScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+  },
+  screenRow: {
+    flexDirection: 'row',
   },
   centered: {
     flex: 1,

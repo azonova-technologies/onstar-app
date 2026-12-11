@@ -29,6 +29,10 @@ type SeriesGridScreenProps = {
   empty: EmptyState;
   /** Sort chips (genre pages); See all passes nothing. */
   controls?: ReactNode;
+  /** Above the title, drawn to the grid's inner width (Categories: Browse genres). */
+  lead?: (innerWidth: number) => ReactNode;
+  /** Drawn inside an overlay panel (Categories): no top bar or breadcrumb of its own; the title is a section heading. */
+  inPanel?: boolean;
   onOpenSeries: (seriesId: string) => void;
   onBack: () => void;
   onSearch: () => void;
@@ -53,6 +57,8 @@ export function SeriesGridScreen({
   results,
   empty,
   controls,
+  lead,
+  inPanel = false,
   onOpenSeries,
   onBack,
   onSearch,
@@ -140,10 +146,11 @@ export function SeriesGridScreen({
 
   const listHeader = (
     <View style={styles.listHeader}>
+      {lead?.(innerWidth)}
       {isWide ? (
         <>
-          <Breadcrumb current={title} onHome={onHome} />
-          <Text role="heading" aria-level={1} style={[styles.wideTitle, { color: theme.text }]}>
+          {inPanel ? null : <Breadcrumb current={title} onHome={onHome} />}
+          <Text role="heading" aria-level={inPanel ? 2 : 1} style={[styles.wideTitle, { color: theme.text }]}>
             {title}
           </Text>
         </>
@@ -152,15 +159,8 @@ export function SeriesGridScreen({
     </View>
   );
 
-  return (
-    <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      {isWide ? (
-        <AppTopNav active={activeNav} topInset={insets.top} />
-      ) : (
-        <View style={[styles.phoneHeader, { width: contentWidth, paddingTop: insets.top }]}>
-          <GridHeader title={title} onBack={onBack} onSearch={onSearch} />
-        </View>
-      )}
+  const grid = (
+    <>
       <FlatList
         // A new column count needs a fresh list (React Native can't change numColumns in place).
         key={`grid-${columns}`}
@@ -183,6 +183,21 @@ export function SeriesGridScreen({
       <View aria-live="polite" style={styles.visuallyHidden}>
         <Text testID="grid-announcement">{announcement}</Text>
       </View>
+    </>
+  );
+
+  if (inPanel) return <View style={[styles.screen, { backgroundColor: theme.background }]}>{grid}</View>;
+
+  return (
+    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+      {isWide ? (
+        <AppTopNav active={activeNav} topInset={insets.top} />
+      ) : (
+        <View style={[styles.phoneHeader, { width: contentWidth, paddingTop: insets.top }]}>
+          <GridHeader title={title} onBack={onBack} onSearch={onSearch} />
+        </View>
+      )}
+      {grid}
     </View>
   );
 }
