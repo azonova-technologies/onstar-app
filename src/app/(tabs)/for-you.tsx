@@ -9,7 +9,7 @@ import { ForYouScreen } from '@/features/for-you/ForYouScreen';
 export default function ForYouRoute() {
   const router = useRouter();
   return (
-    <OverlayPanel title={FOR_YOU_COPY.title} onClose={() => router.navigate(ROUTES.home)} size="forYou">
+    <OverlayPanel title={FOR_YOU_COPY.title} onClose={() => router.navigate(ROUTES.home)} size="forYou" anchor="for-you">
       <ForYouScreen />
     </OverlayPanel>
   );

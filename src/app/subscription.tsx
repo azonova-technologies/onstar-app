@@ -18,7 +18,7 @@ export default function SubscriptionRoute() {
   return (
     <View style={styles.frame}>
       <AppTopNav active={null} topInset={insets.top} />
-      <OverlayPanel title={PENDING_FEATURE_COPY.subscription.title} onClose={close} size="notice">
+      <OverlayPanel title={PENDING_FEATURE_COPY.subscription.title} onClose={close} size="notice" anchor="vip">
         <PendingFeatureScreen {...PENDING_FEATURE_COPY.subscription} />
       </OverlayPanel>
     </View>

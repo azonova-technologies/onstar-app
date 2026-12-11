@@ -80,7 +80,7 @@ export function CategoriesScreen() {
   return (
     <View style={styles.frame}>
       <AppTopNav active="browse" topInset={insets.top} />
-      <OverlayPanel title={CATEGORIES_COPY.title} onClose={close} size="categories">
+      <OverlayPanel title={CATEGORIES_COPY.title} onClose={close} size="categories" anchor="browse">
         {grid}
       </OverlayPanel>
     </View>
