@@ -1,11 +1,10 @@
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GradientBox, pickGradient } from '@/components/ui/gradient';
-import { Colors, Gradients, Layout, Motion, Radius, Spacing, Type } from '@/constants/theme';
+import { GenreIcon } from '@/components/ui/genre-icons';
+import { Sheen } from '@/components/ui/Sheen';
+import { Colors, Gradients, Layout, Radius, Spacing, Type } from '@/constants/theme';
 import { HOVER, HOVER_TRANSITION, liftStyle, useMouseHover } from '@/hooks/use-mouse-hover';
-
-/** The sweep band, as a share of the tile's width. */
-const SHEEN_WIDTH = 0.6;
 
 type GenreChipProps = { label: string; selected?: boolean; onPress: () => void };
 
@@ -45,7 +44,6 @@ type GenreTileProps = {
 export function GenreTile({ id, label, icon, width, onPress, selected }: GenreTileProps) {
   const filter = selected !== undefined;
   const { hovered, moving, hoverProps } = useMouseHover();
-  const band = width * SHEEN_WIDTH;
   return (
     <Pressable
       role={filter ? 'radio' : 'link'}
@@ -62,18 +60,34 @@ export function GenreTile({ id, label, icon, width, onPress, selected }: GenreTi
           {label}
         </Text>
         {icon ? <View style={styles.tileIcon}>{icon}</View> : null}
-        {/* Hover (audit H2-C): a light band sweeps across once; it jumps back unseen, outside the tile. */}
-        <GradientBox
-          gradient={Gradients.sheen}
-          direction="diagonal"
-          style={[
-            styles.sheen,
-            { width: band },
-            HOVER_TRANSITION,
-            { transitionDuration: moving ? `${Motion.slow}ms` : '0ms', transform: [{ translateX: moving ? width : -band }] } as ViewStyle,
-          ]}
-        />
+        <Sheen active={moving} />
       </GradientBox>
+    </Pressable>
+  );
+}
+
+/**
+ * A genre in its Categories-tile colours and icon (Series page, desktop hero). With `onPress` it is a
+ * link to the genre that lifts and sweeps on mouse hover (P3); without, a static label.
+ */
+export function GenreBadge({ id, label, onPress }: { id: string; label: string; onPress?: () => void }) {
+  const { moving, hoverProps } = useMouseHover();
+  const badge = (
+    <GradientBox gradient={pickGradient(Gradients.genre, id)} direction="diagonal" style={styles.badge}>
+      <GenreIcon id={id} size={16} color={Colors.dark.onVideo} />
+      <Text style={[Type.caption, { color: Colors.dark.onVideo }]}>{label}</Text>
+      {onPress ? <Sheen active={moving} /> : null}
+    </GradientBox>
+  );
+  if (!onPress) return badge;
+  return (
+    <Pressable
+      role="link"
+      aria-label={label}
+      onPress={onPress}
+      {...hoverProps}
+      style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }, HOVER_TRANSITION, liftStyle(moving, -2, 1)]}>
+      {badge}
     </Pressable>
   );
 }
@@ -87,5 +101,13 @@ const styles = StyleSheet.create({
   tileOn: { borderWidth: 2, borderColor: Colors.dark.onVideo },
   tileLabel: { color: Colors.dark.onVideo, textShadowColor: Colors.dark.textShadow, textShadowRadius: 6 },
   tileIcon: { position: 'absolute', top: Spacing.three, right: Spacing.three, opacity: 0.9 },
-  sheen: { position: 'absolute', top: 0, bottom: 0, left: 0, pointerEvents: 'none' },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one + 2,
+    borderRadius: Radius.pill,
+    overflow: 'hidden',
+    paddingHorizontal: Spacing.three - Spacing.one,
+    paddingVertical: Spacing.one + 3,
+  },
 });

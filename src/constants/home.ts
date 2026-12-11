@@ -72,7 +72,13 @@ export const HERO_CAROUSEL = {
   thumbHeight: 136,
   thumbGap: 12,
   /** Desktop slide change: eased cross-fade, Ken Burns zoom on the artwork, text rising this far. */
-  fadeMs: 500,
+  /** Transition B (2026-12-11): the new slide fades in over the old one, which stays fully shown until covered. */
+  fadeMs: 700,
+  /** The old text leaves first; the new title, tags and Play rise in after a pause, one after another. */
+  textOutMs: 150,
+  textDelayMs: 220,
+  textInMs: 420,
+  textStaggerMs: 70,
   kenBurnsScale: 1.04,
   textRise: 12,
   wideTitleFontSize: 46,

@@ -8,6 +8,8 @@ import { HOME_LAYOUT } from '@/constants/home';
 import { SERIES_COPY, SERIES_LAYOUT } from '@/constants/series';
 import { Fonts, Spacing } from '@/constants/theme';
 import { episodeRanges, rangeIndexFor } from '@/features/series/series-detail';
+import { HOVER_TRANSITION } from '@/hooks/use-mouse-hover';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import type { PressableInteractionState } from '@/types/onboarding';
@@ -57,6 +59,9 @@ export function EpisodeGrid({
   panel = false,
 }: EpisodeGridProps) {
   const theme = useTheme();
+  // P1 (2026-12-11): mouse hover lifts a key 2 px (not under reduced motion) and tints its border.
+  const reduced = useReducedMotion();
+  const canLift = Platform.OS === 'web' && reduced === false;
   const ranges = episodeRanges(episodes.length);
   const defaultIndex = rangeIndexFor(currentEpisode, undefined, episodes.length);
   // A chip the viewer picked stays picked until the page moves to another episode.
@@ -126,14 +131,18 @@ export function EpisodeGrid({
               onPress={() => onSelect(episode)}
               style={(state: PressableInteractionState) => [
                 styles.key,
+                HOVER_TRANSITION,
                 {
                   width: keyWidth,
                   backgroundColor: isCurrent ? (panel ? theme.accentSoft : theme.accent) : isLocked ? theme.backgroundElement : 'transparent',
-                  borderColor: isCurrent ? theme.accent : isLocked ? theme.border : theme.borderStrong,
+                  borderColor: isCurrent || state.hovered ? theme.accent : isLocked ? theme.border : theme.borderStrong,
                   opacity: pressableOpacity(state),
+                  transform: [{ translateY: state.hovered && !isCurrent && canLift ? -2 : 0 }],
                 },
                 panel ? { height: keyWidth } : null,
               ]}>
+              {(state: PressableInteractionState) => (
+              <>
               <Text
                 style={[
                   styles.keyLabel,
@@ -148,9 +157,11 @@ export function EpisodeGrid({
               ) : null}
               {isLocked ? (
                 <View testID="episode-key-lock" style={styles.lock}>
-                  <LockIcon color={theme.textSecondary} size={SERIES_LAYOUT.lockIconSize} />
+                  <LockIcon color={state.hovered ? theme.text : theme.textSecondary} size={SERIES_LAYOUT.lockIconSize} />
                 </View>
               ) : null}
+              </>
+              )}
             </Pressable>
           );
         })}
