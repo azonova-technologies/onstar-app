@@ -6,7 +6,6 @@ import { ComingSoonToast } from '@/components/ComingSoonToast';
 import { HOME_LAYOUT } from '@/constants/home';
 import { PROFILE_COPY, PROFILE_LAYOUT, PROFILE_ROWS } from '@/constants/profile-screen';
 import { Fonts, Spacing } from '@/constants/theme';
-import { Breadcrumb } from '@/features/genre/Breadcrumb';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { GuestSignInCard } from '@/features/profile/GuestSignInCard';
 import { ProfileIdentity } from '@/features/profile/ProfileIdentity';
@@ -27,7 +26,7 @@ export function ProfileScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { isWide, contentWidth } = useLayoutMetrics();
-  const { identity, language, toast, register, openRow, openSettings, openEdit, signIn, rememberBell, goHome } =
+  const { identity, language, toast, register, openRow, openSettings, openEdit, signIn, rememberBell } =
     useProfile();
 
   if (contentWidth === null) {
@@ -92,7 +91,6 @@ export function ProfileScreen() {
           <View testID="profile-inner" style={isWide ? styles.wideInner : null}>
             {isWide ? (
               <View testID="profile-header" style={styles.wideHeader}>
-                <Breadcrumb current={PROFILE_COPY.title} onHome={goHome} />
                 <View style={styles.headerRow}>
                   {title}
                   {actions}

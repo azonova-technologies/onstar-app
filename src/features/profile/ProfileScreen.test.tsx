@@ -313,15 +313,12 @@ describe('Profile (6.1)', () => {
       expect(screen.queryByTestId('genre-breadcrumb')).toBeNull();
     });
 
-    it('desktop: Home › Profile, 32 px title, a 720 px column; the tabs layout draws the top bar', async () => {
+    it('desktop: no Home › Profile trail (its panel closes with × / Esc), 32 px title, a 720 px column; the tabs layout draws the top bar', async () => {
       layout.mockReturnValue(DESKTOP);
       await renderScreen();
       // The tab navigator already draws the top bar on wide screens; a second one here would stack (§6).
       expect(screen.queryByTestId('app-top-nav')).toBeNull();
-      const crumb = screen.getByTestId('genre-breadcrumb');
-      await fireEvent.press(within(crumb).getByRole('link', { name: 'Home' }));
-      expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.home);
-      expect(within(crumb).getByText(PROFILE_COPY.title)).toBeTruthy();
+      expect(screen.queryByTestId('genre-breadcrumb')).toBeNull();
       expect(flat(heading(PROFILE_COPY.title, 1)).fontSize).toBe(
         PROFILE_LAYOUT.wideTitleFontSize,
       );
