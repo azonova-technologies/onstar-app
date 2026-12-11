@@ -30,13 +30,27 @@ type GenreTileProps = {
   icon?: React.ReactNode;
   width: number;
   onPress: () => void;
+  /**
+   * Set when the tiles filter in place (Categories): the tile is a radio, the chosen one gets a ring
+   * and the rest dim. Left out, the tile is a link to the genre page.
+   */
+  selected?: boolean;
 };
 
 /** Gradient tile for "Browse genres" and the taste picker. The gradient is stable per genre id. */
-export function GenreTile({ id, label, icon, width, onPress }: GenreTileProps) {
+export function GenreTile({ id, label, icon, width, onPress, selected }: GenreTileProps) {
+  const filter = selected !== undefined;
   return (
-    <Pressable role="link" aria-label={label} onPress={onPress} style={({ pressed }) => ({ width, opacity: pressed ? 0.85 : 1 })}>
-      <GradientBox gradient={pickGradient(Gradients.genre, id)} direction="diagonal" style={[styles.tile, { height: Math.max(Layout.minTouchTarget, width * 0.55) }]}>
+    <Pressable
+      role={filter ? 'radio' : 'link'}
+      aria-checked={filter ? selected : undefined}
+      aria-label={label}
+      onPress={onPress}
+      style={({ pressed }) => ({ width, opacity: pressed ? 0.85 : filter && !selected ? 0.7 : 1 })}>
+      <GradientBox
+        gradient={pickGradient(Gradients.genre, id)}
+        direction="diagonal"
+        style={[styles.tile, selected ? styles.tileOn : null, { height: Math.max(Layout.minTouchTarget, width * 0.55) }]}>
         <Text numberOfLines={2} style={[Type.title3, styles.tileLabel]}>
           {label}
         </Text>
@@ -51,6 +65,8 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: Colors.dark.accent, borderColor: Colors.dark.accent },
   chipOff: { backgroundColor: Colors.dark.backgroundElement, borderColor: Colors.dark.border },
   tile: { borderRadius: Radius.lg, padding: Spacing.three, justifyContent: 'flex-end', overflow: 'hidden' },
+  // The chosen filter: a white ring inside the tile, so the tile keeps its size.
+  tileOn: { borderWidth: 2, borderColor: Colors.dark.onVideo },
   tileLabel: { color: Colors.dark.onVideo, textShadowColor: Colors.dark.textShadow, textShadowRadius: 6 },
   tileIcon: { position: 'absolute', top: Spacing.three, right: Spacing.three, opacity: 0.9 },
 });

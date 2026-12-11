@@ -95,6 +95,13 @@ export const OVERLAY_LAYOUT = {
   top: 12,
   bottom: 24,
   radius: 16,
+  /** The close button, outside the panel's top-right corner, and its gap from the panel. */
+  closeSize: Layout.minTouchTarget,
+  closeGap: 12,
+} as const;
+
+export const OVERLAY_COPY = {
+  close: (title: string) => `Close ${title}`,
 } as const;
 
 export type OverlaySize = keyof typeof OVERLAY_LAYOUT.width;

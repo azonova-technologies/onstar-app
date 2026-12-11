@@ -4,7 +4,6 @@ import { useMemo } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 
 import { PosterCard } from '@/components/ui/PosterCard';
-import { HOME_LAYOUT } from '@/constants/home';
 import { MY_LIST_COPY } from '@/constants/my-list';
 import { ROUTES, seriesHref } from '@/constants/routes';
 import { Colors, Spacing } from '@/constants/theme';
@@ -12,10 +11,10 @@ import { useLikesStore } from '@/features/for-you/use-series-likes';
 import { ListEmptyState } from '@/features/my-list/ListEmptyState';
 import { useHomeFeed } from '@/features/home/use-home-feed';
 
-type LikedGridProps = { columns: number; cardWidth: number; contentWidth: number; gutter: number };
+type LikedGridProps = { columns: number; cardWidth: number; cardGap: number; contentWidth: number; gutter: number };
 
 /** R20 "Liked" tab: every series this viewer hearted, newest catalogue order. */
-export function LikedGrid({ columns, cardWidth, contentWidth, gutter }: LikedGridProps) {
+export function LikedGrid({ columns, cardWidth, cardGap, contentWidth, gutter }: LikedGridProps) {
   const router = useRouter();
   const { data } = useHomeFeed();
   const likedIds = useLikesStore((state) => state.likedIds);
@@ -36,8 +35,8 @@ export function LikedGrid({ columns, cardWidth, contentWidth, gutter }: LikedGri
       data={items}
       numColumns={columns}
       keyExtractor={(series) => series.id}
-      columnWrapperStyle={columns > 1 ? { gap: HOME_LAYOUT.cardGap } : undefined}
-      ItemSeparatorComponent={() => <View style={{ height: HOME_LAYOUT.cardGap }} />}
+      columnWrapperStyle={columns > 1 ? { gap: cardGap } : undefined}
+      ItemSeparatorComponent={() => <View style={{ height: cardGap }} />}
       renderItem={({ item }) => (
         <PosterCard id={item.id} title={item.title} imageUrl={item.posterUrl} width={cardWidth} onPress={() => router.push(seriesHref(item.id))} />
       )}

@@ -13,6 +13,8 @@ export const SEARCH_COPY = {
   removeRecentLabel: (query: string) => `Remove ${query} from recent searches`,
   trending: 'Trending searches',
   browseGenres: 'Browse genres',
+  /** First tile of the Categories filter. */
+  allGenres: 'All',
   filtersLabel: 'Filter results',
   filterAll: 'All',
   filterCompleted: 'Completed',

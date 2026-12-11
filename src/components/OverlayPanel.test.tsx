@@ -66,14 +66,16 @@ describe('OverlayPanel', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('has no close button of its own: Esc, a click outside or the top bar close it', async () => {
+  it('has a visible × beside its top-right corner that closes it', async () => {
+    const onClose = jest.fn();
     await render(
-      <OverlayPanel size="forYou" title="For You" onClose={jest.fn()} keyTarget={null}>
+      <OverlayPanel size="forYou" title="For You" onClose={onClose} keyTarget={null}>
         <Text>feed</Text>
       </OverlayPanel>,
     );
-    expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByTestId('overlay-panel')).toHaveProp('role', 'region');
+    await fireEvent.press(screen.getByRole('button', { name: 'Close For You' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('closes on Esc, unless the page handles Esc itself', async () => {

@@ -14,6 +14,8 @@ import type { WebKeyboardProps } from '@/types/taste-picker';
 type MyListCardProps = {
   item: MyListItem;
   width: number;
+  /** Desktop: larger title and status text, to match the larger poster. */
+  large?: boolean;
   editing: boolean;
   selected: boolean;
   onOpen: (item: MyListItem) => void;
@@ -26,7 +28,7 @@ type MyListCardProps = {
  * Wireframe 5.1 grid card: 9:16 poster, a 3 px bar, title, status line. One element with one name.
  * Edit mode turns it into a checkbox with a check on the poster (5.1-H).
  */
-export function MyListCard({ item, width, editing, selected, onOpen, onToggle, cardRef }: MyListCardProps) {
+export function MyListCard({ item, width, large = false, editing, selected, onOpen, onToggle, cardRef }: MyListCardProps) {
   const theme = useTheme();
   const { series } = item;
   const posterHeight = width / Layout.posterAspectRatio;
@@ -80,11 +82,11 @@ export function MyListCard({ item, width, editing, selected, onOpen, onToggle, c
           <View testID="my-list-card-progress" style={[styles.progressFill, { width: `${Math.round(item.progress * 100)}%` }]} />
         </View>
       </View>
-      <Text aria-hidden numberOfLines={1} style={[styles.title, { color: theme.text }]}>
+      <Text aria-hidden numberOfLines={1} style={[styles.title, large && styles.titleLarge, { color: theme.text }]}>
         {series.title}
       </Text>
       {chip ? null : (
-        <Text aria-hidden numberOfLines={1} style={[styles.status, { color: theme.textSecondary }]}>
+        <Text aria-hidden numberOfLines={1} style={[styles.status, large && styles.statusLarge, { color: theme.textSecondary }]}>
           {statusLine(item.status)}
         </Text>
       )}
@@ -134,4 +136,6 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.sans,
     fontSize: HOME_LAYOUT.smallFontSize,
   },
+  titleLarge: { fontSize: MY_LIST_LAYOUT.wideCardTitleFontSize },
+  statusLarge: { fontSize: MY_LIST_LAYOUT.wideCardMetaFontSize },
 });

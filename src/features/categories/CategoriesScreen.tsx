@@ -1,18 +1,19 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
 import { OverlayPanel } from '@/components/OverlayPanel';
-import { CATEGORIES_COPY, CATEGORIES_LAYOUT } from '@/constants/categories';
-import { genreHref } from '@/constants/routes';
+import { CATEGORIES_COPY, CATEGORIES_LAYOUT, CATEGORIES_PARAMS } from '@/constants/categories';
+import { GENRE_COPY } from '@/constants/genre';
 import { SEARCH_LAYOUT } from '@/constants/search';
 import { GENRES } from '@/constants/taste-picker';
 import { Colors } from '@/constants/theme';
 import { SeriesGridScreen } from '@/features/genre/SeriesGridScreen';
-import { allSeriesGridResults, useAllSeries } from '@/features/genre/use-genre-series';
+import { allSeriesGridResults, genreGridResults, useAllSeries, useGenreSeries } from '@/features/genre/use-genre-series';
 import { useGridNavigation } from '@/features/genre/use-grid-navigation';
-import { BrowseGenresGrid } from '@/features/search/BrowseGenresGrid';
+import { genreLabel } from '@/features/home/home-feed';
+import { ALL_GENRES, BrowseGenresGrid } from '@/features/search/BrowseGenresGrid';
 import { useCloseOverlay } from '@/hooks/use-close-overlay';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 
@@ -20,29 +21,46 @@ import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 export function genreColumnsFor(innerWidth: number): number {
   const gap = SEARCH_LAYOUT.genreGap;
   const fit = Math.floor((innerWidth + gap) / (CATEGORIES_LAYOUT.minGenreTileWidth + gap));
-  return Math.min(GENRES.length, Math.max(CATEGORIES_LAYOUT.minGenreColumns, fit));
+  // + 1: the "All" tile.
+  return Math.min(GENRES.length + 1, Math.max(CATEGORIES_LAYOUT.minGenreColumns, fit));
 }
+
+type CategoriesParams = { genre?: string };
 
 /**
  * Desktop top bar's Categories (separate from Search, which keeps recent and trending searches):
- * Browse genres on top, then every series in the catalogue. Opens as a panel over Home.
+ * Browse genres on top as a filter, then the series below: every series, or the chosen genre's.
+ * The choice lives in the URL (`/categories?genre=romance`) so Back and refresh keep it.
+ * Opens as a panel over Home.
  */
 export function CategoriesScreen() {
   const router = useRouter();
   const nav = useGridNavigation();
   const close = useCloseOverlay();
-  const results = allSeriesGridResults(useAllSeries());
+  const params = useLocalSearchParams<CategoriesParams>();
+  const genre = typeof params.genre === 'string' && GENRES.some((option) => option.id === params.genre) ? params.genre : null;
+  // Both queries stay mounted (hooks can't be conditional); the genre one is idle while All is chosen.
+  const all = allSeriesGridResults(useAllSeries());
+  const inGenre = genreGridResults(useGenreSeries(genre ?? '', 'popular'));
+  const results = genre ? inGenre : all;
+  const title = genre ? genreLabel(genre) : CATEGORIES_COPY.allSeries;
   const { isWide } = useLayoutMetrics();
   const insets = useSafeAreaInsets();
+  // In place, without a new Back step for each tap (like the Genre page's sort).
+  const choose = (id: string) => router.setParams({ [CATEGORIES_PARAMS.genre]: id === ALL_GENRES ? undefined : id });
+
+  const empty = genre
+    ? { message: GENRE_COPY.emptyGenre(title), action: { label: CATEGORIES_COPY.showAll, onPress: () => choose(ALL_GENRES) } }
+    : { message: CATEGORIES_COPY.emptyCatalogue, action: { label: CATEGORIES_COPY.goHome, onPress: nav.goHome } };
 
   const grid = (
     <SeriesGridScreen
-      title={CATEGORIES_COPY.allSeries}
+      title={title}
       activeNav="browse"
       results={results}
-      empty={{ message: CATEGORIES_COPY.emptyCatalogue, action: { label: CATEGORIES_COPY.goHome, onPress: nav.goHome } }}
+      empty={empty}
       lead={(innerWidth) => (
-        <BrowseGenresGrid width={innerWidth} columns={genreColumnsFor(innerWidth)} onOpenGenre={(id) => router.push(genreHref(id))} />
+        <BrowseGenresGrid width={innerWidth} columns={genreColumnsFor(innerWidth)} selected={genre ?? ALL_GENRES} onOpenGenre={choose} />
       )}
       inPanel={isWide}
       onOpenSeries={nav.openSeries}
