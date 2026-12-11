@@ -18,6 +18,7 @@ import { collectionHref, resumeHref, ROUTES, seriesHref } from '@/constants/rout
 import { Colors, Gradients, Layout, RailTints, Spacing } from '@/constants/theme';
 import { ContinuePreview } from '@/features/home/ContinuePreview';
 import { useContinuePreviewSources } from '@/features/home/use-continue-preview-sources';
+import { useScreenVisible } from '@/features/for-you/use-screen-visible';
 import { HomeFooter } from '@/features/home/HomeFooter';
 import { deriveGenres, episodesLongLabel, genreLabel, languageLabel } from '@/features/home/home-feed';
 import { HomeHeader } from '@/features/home/HomeHeader';
@@ -52,6 +53,8 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const feed = useHomeFeed();
   const network = useNetworkState();
+  // Tabs stay mounted: stop the hero autoplay while another tab shows or the app is in the background.
+  const visible = useScreenVisible();
   const offline = network.isConnected === false || network.isInternetReachable === false;
   const [filter, setFilter] = useState<GenreFilter>('all');
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
@@ -143,7 +146,7 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
           ) : null}
           {isEmpty ? <ErrorState title={HOME_COPY.emptyFeed} /> : null}
 
-          {slides.length > 0 ? <HeroBanner slides={slides} width={width} height={heroHeight} wide={isWide && windowWidth >= Layout.breakpoints.desktop} topInset={topPad} still={backdrop} /> : <View style={{ height: topPad + 56 }} />}
+          {slides.length > 0 ? <HeroBanner slides={slides} width={width} height={heroHeight} wide={isWide && windowWidth >= Layout.breakpoints.desktop} topInset={topPad} still={backdrop || !visible} /> : <View style={{ height: topPad + 56 }} />}
 
           {trending.length > 0 ? (
             <ContentRail
