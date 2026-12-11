@@ -95,14 +95,6 @@ export const OVERLAY_LAYOUT = {
   top: 12,
   bottom: 24,
   radius: 16,
-  closeSize: Layout.minTouchTarget,
-  /** Drop-in from under the bar: short and ease-out (an occasional, pointer-led open). */
-  enterMs: 200,
-  enterOffset: 8,
 } as const;
 
 export type OverlaySize = keyof typeof OVERLAY_LAYOUT.width;
-
-export const OVERLAY_COPY = {
-  close: (title: string) => `Close ${title}`,
-} as const;

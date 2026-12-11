@@ -3,6 +3,7 @@ export const CATEGORIES_COPY = {
   title: 'Categories',
   allSeries: 'All series',
   emptyCatalogue: 'No series yet. Check back soon.',
+  goHome: 'Go to Home',
 } as const;
 
 export const CATEGORIES_LAYOUT = {

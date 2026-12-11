@@ -40,7 +40,7 @@ export function CategoriesScreen() {
       title={CATEGORIES_COPY.allSeries}
       activeNav="browse"
       results={results}
-      empty={{ message: CATEGORIES_COPY.emptyCatalogue }}
+      empty={{ message: CATEGORIES_COPY.emptyCatalogue, action: { label: CATEGORIES_COPY.goHome, onPress: nav.goHome } }}
       lead={(innerWidth) => (
         <BrowseGenresGrid width={innerWidth} columns={genreColumnsFor(innerWidth)} onOpenGenre={(id) => router.push(genreHref(id))} />
       )}

@@ -5,7 +5,7 @@ import { Dimensions, Text } from 'react-native';
 import RewardsRoute from '@/app/(tabs)/rewards';
 import SubscriptionRoute from '@/app/subscription';
 import { OverlayPanel } from '@/components/OverlayPanel';
-import { OVERLAY_COPY, OVERLAY_LAYOUT } from '@/constants/app-nav';
+import { OVERLAY_LAYOUT } from '@/constants/app-nav';
 import { PanelWidthContext, useLayoutMetrics } from '@/hooks/use-layout-metrics';
 
 jest.mock('expo-router', () => ({ useIsFocused: () => true, useRouter: () => ({ push: jest.fn(), navigate: jest.fn() }) }));
@@ -66,22 +66,14 @@ describe('OverlayPanel', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps its × hidden and click-through until it has keyboard focus', async () => {
-    const onClose = jest.fn();
+  it('has no close button of its own: Esc, a click outside or the top bar close it', async () => {
     await render(
-      <OverlayPanel size="forYou" title="For You" onClose={onClose} keyTarget={null}>
+      <OverlayPanel size="forYou" title="For You" onClose={jest.fn()} keyTarget={null}>
         <Text>feed</Text>
       </OverlayPanel>,
     );
-    const close = screen.getByRole('button', { name: OVERLAY_COPY.close('For You') });
-    expect(close).toHaveStyle({ opacity: 0, pointerEvents: 'none' });
-    await fireEvent.press(close);
-    expect(onClose).not.toHaveBeenCalled();
-
-    await fireEvent(close, 'focus');
-    expect(close).not.toHaveStyle({ opacity: 0 });
-    await fireEvent.press(close);
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByTestId('overlay-panel')).toHaveProp('role', 'region');
   });
 
   it('closes on Esc, unless the page handles Esc itself', async () => {
@@ -119,8 +111,7 @@ describe('OverlayPanel', () => {
       );
       target.dispatchEvent(escape());
       expect(onClose).not.toHaveBeenCalled();
-      // Overlay panels are dialogs too; they must not count as "a dialog of the page".
-      expect(querySelector).toHaveBeenCalledWith(expect.stringContaining(':not([data-testid="overlay-panel"])'));
+      expect(querySelector).toHaveBeenCalledWith(expect.stringContaining('[role="dialog"]'));
     } finally {
       delete (globalThis as { document?: unknown }).document;
     }
