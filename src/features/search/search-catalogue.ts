@@ -129,7 +129,7 @@ export function pageOfResults(results: readonly SearchResult[], cursor: string |
 
 /** "60 eps · Revenge · Hindi" (wireframe 2.4). */
 export function searchResultMeta(series: Series): string {
-  return [HOME_COPY.episodeCount(series.episodeCount), genreLabel(series.genre), languageLabel(series.language)].join(
+  return [HOME_COPY.episodeCount(series.releasedEpisodeCount), genreLabel(series.genre), languageLabel(series.language)].join(
     HOME_COPY.metaSeparator,
   );
 }

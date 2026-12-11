@@ -13,7 +13,6 @@ export const FOR_YOU_COPY = {
   backToHome: 'Back to Home',
   startOver: 'Start over',
   episodeLabel: (episode: number) => `EP ${episode}`,
-  episodesLong: (count: number) => `${count} episodes`,
   metaSeparator: ' · ',
   watchFullSeries: 'Watch full series',
   watchFullSeriesLabel: (title: string) => `Watch full series: ${title}`,

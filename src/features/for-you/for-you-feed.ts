@@ -2,7 +2,7 @@ import { FOR_YOU_COPY, FOR_YOU_FEED, FOR_YOU_FEED_QUERY_KEY } from '@/constants/
 import { GENRES } from '@/constants/taste-picker';
 import { mockFirstEpisode, MOCK_FOR_YOU_SERIES } from '@/data/mock-for-you';
 import { loadCatalogue } from '@/features/catalogue/catalogue';
-import { genreLabel } from '@/features/home/home-feed';
+import { episodesLongLabel, genreLabel } from '@/features/home/home-feed';
 import { catalogueSource } from '@/lib/catalogue-source';
 import { streamHlsUrl } from '@/lib/stream';
 import type {
@@ -117,13 +117,13 @@ export function forYouMeta(item: ForYouItem): string {
   return [
     FOR_YOU_COPY.episodeLabel(item.episode.number),
     genreLabel(item.series.genre),
-    FOR_YOU_COPY.episodesLong(item.series.episodeCount),
+    episodesLongLabel(item.series),
   ].join(FOR_YOU_COPY.metaSeparator);
 }
 
 /** Screen-reader name of a card: "Title, EP 1, Romance · 60 episodes". */
 export function forYouCardLabel(item: ForYouItem): string {
-  const genreAndCount = [genreLabel(item.series.genre), FOR_YOU_COPY.episodesLong(item.series.episodeCount)].join(
+  const genreAndCount = [genreLabel(item.series.genre), episodesLongLabel(item.series)].join(
     FOR_YOU_COPY.metaSeparator,
   );
   return `${item.series.title}, ${FOR_YOU_COPY.episodeLabel(item.episode.number)}, ${genreAndCount}`;

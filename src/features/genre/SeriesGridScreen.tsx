@@ -3,6 +3,8 @@ import { AccessibilityInfo, ActivityIndicator, FlatList, Platform, StyleSheet, T
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
+import { PanelBackLink } from '@/components/PanelBackLink';
+import { PANEL_BACK_COPY } from '@/constants/app-nav';
 import { SeriesCard } from '@/components/SeriesCard';
 import { GENRE_COPY, GENRE_LAYOUT } from '@/constants/genre';
 import { HOME_LAYOUT } from '@/constants/home';
@@ -29,6 +31,12 @@ type SeriesGridScreenProps = {
   empty: EmptyState;
   /** Sort chips (genre pages); See all passes nothing. */
   controls?: ReactNode;
+  /** Above the title, drawn to the grid's inner width (Categories: Browse genres). */
+  lead?: (innerWidth: number) => ReactNode;
+  /** Drawn inside an overlay panel (Categories): no top bar or breadcrumb of its own; the title is a section heading. */
+  inPanel?: boolean;
+  /** In a panel: a "‹ Back" link above the title (Genre, View all). Categories is a top-bar tab and has none. */
+  panelBack?: boolean;
   onOpenSeries: (seriesId: string) => void;
   onBack: () => void;
   onSearch: () => void;
@@ -53,6 +61,9 @@ export function SeriesGridScreen({
   results,
   empty,
   controls,
+  lead,
+  inPanel = false,
+  panelBack = false,
   onOpenSeries,
   onBack,
   onSearch,
@@ -140,10 +151,12 @@ export function SeriesGridScreen({
 
   const listHeader = (
     <View style={styles.listHeader}>
+      {inPanel && panelBack ? <PanelBackLink label={PANEL_BACK_COPY.back} onPress={onBack} /> : null}
+      {lead?.(innerWidth)}
       {isWide ? (
         <>
-          <Breadcrumb current={title} onHome={onHome} />
-          <Text role="heading" aria-level={1} style={[styles.wideTitle, { color: theme.text }]}>
+          {inPanel ? null : <Breadcrumb current={title} onHome={onHome} />}
+          <Text role="heading" aria-level={inPanel ? 2 : 1} style={[styles.wideTitle, { color: theme.text }]}>
             {title}
           </Text>
         </>
@@ -152,15 +165,8 @@ export function SeriesGridScreen({
     </View>
   );
 
-  return (
-    <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      {isWide ? (
-        <AppTopNav active={activeNav} topInset={insets.top} />
-      ) : (
-        <View style={[styles.phoneHeader, { width: contentWidth, paddingTop: insets.top }]}>
-          <GridHeader title={title} onBack={onBack} onSearch={onSearch} />
-        </View>
-      )}
+  const grid = (
+    <>
       <FlatList
         // A new column count needs a fresh list (React Native can't change numColumns in place).
         key={`grid-${columns}`}
@@ -183,6 +189,21 @@ export function SeriesGridScreen({
       <View aria-live="polite" style={styles.visuallyHidden}>
         <Text testID="grid-announcement">{announcement}</Text>
       </View>
+    </>
+  );
+
+  if (inPanel) return <View style={[styles.screen, { backgroundColor: theme.background }]}>{grid}</View>;
+
+  return (
+    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+      {isWide ? (
+        <AppTopNav active={activeNav} topInset={insets.top} />
+      ) : (
+        <View style={[styles.phoneHeader, { width: contentWidth, paddingTop: insets.top }]}>
+          <GridHeader title={title} onBack={onBack} onSearch={onSearch} />
+        </View>
+      )}
+      {grid}
     </View>
   );
 }

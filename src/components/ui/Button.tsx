@@ -3,6 +3,8 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, t
 
 import { GradientBox } from '@/components/ui/gradient';
 import { Colors, Gradients, Layout, Radius, Spacing, Type } from '@/constants/theme';
+import { PRESS_SCALE } from '@/hooks/use-mouse-hover';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 type ButtonProps = {
   label: string;
@@ -22,6 +24,7 @@ type ButtonProps = {
  * outline. The label is always visible, the target is at least 44pt (iOS) / 48dp (Android).
  */
 export function Button({ label, onPress, variant = 'primary', icon, busy, disabled, block, style, testID }: ButtonProps) {
+  const reduced = useReducedMotion();
   const inactive = disabled || busy;
   const content = (
     <View style={styles.row}>
@@ -45,6 +48,8 @@ export function Button({ label, onPress, variant = 'primary', icon, busy, disabl
         block ? styles.block : null,
         variant === 'secondary' ? styles.secondary : null,
         { opacity: inactive ? 0.5 : pressed ? 0.85 : hovered ? 0.92 : 1 },
+        // M3: a press sinks the button slightly (not under reduced motion).
+        pressed && !inactive && reduced === false ? { transform: [{ scale: PRESS_SCALE }] } : null,
         style,
       ]}>
       {variant === 'primary' ? (

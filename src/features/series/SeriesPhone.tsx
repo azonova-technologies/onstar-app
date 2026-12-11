@@ -7,10 +7,12 @@ import { SaveIcon } from '@/components/icons/SaveIcon';
 import { PlayPauseGlyph } from '@/components/icons/PlayPauseGlyph';
 import { ShareIcon } from '@/components/icons/ShareIcon';
 import { SeriesPoster } from '@/components/SeriesPoster';
+import { GenreBadge } from '@/components/ui/Genre';
 import { HOME_LAYOUT } from '@/constants/home';
 import { SERIES_COPY, SERIES_LAYOUT } from '@/constants/series';
 import { Fonts, Spacing } from '@/constants/theme';
 import { useSeriesSave } from '@/features/for-you/use-series-saves';
+import { genreLabel } from '@/features/home/home-feed';
 import { SeriesPlayer } from '@/features/player/SeriesPlayer';
 import { EpisodeGrid } from '@/features/series/EpisodeGrid';
 import { RelatedSeries } from '@/features/series/RelatedSeries';
@@ -97,7 +99,11 @@ export function SeriesPhone({ detail, contentWidth, isVisible, nav, onShare, onC
           <Text role="heading" aria-level={1} style={[styles.title, { color: theme.text }]}>
             {series.title}
           </Text>
-          <Text style={[styles.meta, { color: theme.textSecondary }]}>{seriesMeta(series)}</Text>
+          {/* M2: the genre as its Categories badge (a link to it), then the rest of the line. */}
+          <View style={styles.metaRow}>
+            <GenreBadge id={series.genre} label={genreLabel(series.genre)} onPress={() => nav.openGenre(series.genre)} />
+            <Text style={[styles.meta, styles.metaText, { color: theme.textSecondary }]}>{seriesMeta(series, { withGenre: false })}</Text>
+          </View>
         </View>
         <SeriesSynopsis synopsis={series.synopsis} clamp />
 
@@ -182,6 +188,8 @@ const styles = StyleSheet.create({
     fontSize: SERIES_LAYOUT.titleFontSize,
     fontWeight: '800',
   },
+  metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Spacing.two },
+  metaText: { flexShrink: 1 },
   meta: {
     fontFamily: Fonts.sans,
     fontSize: SERIES_LAYOUT.metaFontSize,

@@ -26,8 +26,10 @@ export const HOME_COPY = {
   emptyFeed: 'Nothing to watch yet. Check back soon.',
   emptyGenreRail: (genre: string) => `No ${genre} series yet.`,
   episodeProgress: (episode: number, total: number) => `EP ${episode} / ${total}`,
-  episodeCount: (count: number) => `${count} eps`,
-  episodeCountLong: (count: number) => `${count} episodes`,
+  episodeCount: (count: number) => `${count} ${count === 1 ? 'ep' : 'eps'}`,
+  episodeCountLong: (count: number) => `${count} ${count === 1 ? 'episode' : 'episodes'}`,
+  /** Fewer out than planned: "1 of 5 episodes". */
+  episodesOutOf: (released: number, planned: number) => `${released} of ${planned} episodes`,
   newEpisodes: (released: number, total: number) =>
     released < total ? `New · ${released} of ${total} eps` : `New · ${total} eps`,
   rankLabel: (rank: number) => `Number ${rank}`,
@@ -70,7 +72,13 @@ export const HERO_CAROUSEL = {
   thumbHeight: 136,
   thumbGap: 12,
   /** Desktop slide change: eased cross-fade, Ken Burns zoom on the artwork, text rising this far. */
-  fadeMs: 500,
+  /** Transition B (2026-12-11): the new slide fades in over the old one, which stays fully shown until covered. */
+  fadeMs: 700,
+  /** The old text leaves first; the new title, tags and Play rise in after a pause, one after another. */
+  textOutMs: 150,
+  textDelayMs: 220,
+  textInMs: 420,
+  textStaggerMs: 70,
   kenBurnsScale: 1.04,
   textRise: 12,
   wideTitleFontSize: 46,

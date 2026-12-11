@@ -310,12 +310,12 @@ describe('SearchScreen', () => {
   });
 
   describe('desktop', () => {
-    it('shows the top bar with Browse as the current link', async () => {
+    it('shows the top bar with no current link: Categories is its own page now', async () => {
       layout.mockReturnValue(DESKTOP);
       await renderSearch();
 
       expect(screen.getByTestId('app-top-nav')).toBeTruthy();
-      expect(screen.getByRole('tab', { name: 'Categories' })).toBeSelected();
+      expect(screen.getByRole('tab', { name: 'Categories' })).not.toBeSelected();
       expect(screen.getByTestId('search-input')).toBeTruthy();
       expect(within(screen.getByTestId('browse-genres')).getAllByRole('link')).toHaveLength(8);
     });

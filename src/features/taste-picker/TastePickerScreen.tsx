@@ -2,13 +2,19 @@ import { useEffect } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useRouter } from 'expo-router';
+
 import { BackButton } from '@/components/BackButton';
+import { PanelBackLink } from '@/components/PanelBackLink';
+import { PagePanel } from '@/components/PagePanel';
+import { ROUTES } from '@/constants/routes';
 import { GENRES, LANGUAGES, TASTE_PICKER_COPY, TASTE_PICKER_LAYOUT } from '@/constants/taste-picker';
 import { Fonts, Spacing } from '@/constants/theme';
 import { GenreIcon } from '@/components/ui/genre-icons';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { TasteChipGroup } from '@/features/taste-picker/TasteChipGroup';
 import { useTastePicker } from '@/features/taste-picker/use-taste-picker';
+import { useInPanel } from '@/hooks/use-layout-metrics';
 import { useProfilePreferences } from '@/hooks/use-profile-preferences';
 import { useTheme } from '@/hooks/use-theme';
 import type { TastePickerMode, TastePickerSection, TastePreferences } from '@/types/taste-picker';
@@ -22,7 +28,14 @@ type TastePickerScreenProps = {
 
 /** Wireframe 1.5 — pick 3+ genres (and languages); saved to the profile, then Home. */
 export function TastePickerScreen({ mode = 'onboarding', section = 'all' }: TastePickerScreenProps) {
-  return mode === 'edit' ? <EditTastePicker section={section} /> : <TastePicker />;
+  const router = useRouter();
+  if (mode !== 'edit') return <TastePicker />;
+  // Desktop: Profile's Language row (and Settings' Content languages) open in a panel like Profile's.
+  return (
+    <PagePanel title={TASTE_PICKER_COPY.panelTitle} onClose={() => router.navigate(ROUTES.home)}>
+      <EditTastePicker section={section} />
+    </PagePanel>
+  );
 }
 
 /** Waits for the saved picks so the chips start from them (an error starts from the defaults). */
@@ -45,6 +58,7 @@ function TastePicker({ mode, section, initial }: TastePickerProps) {
   const theme = useTheme();
   const picker = useTastePicker({ mode, section, initial });
   const { errorMessage, isEdit, languagesOnly } = picker;
+  const inPanel = useInPanel();
 
   // iOS has no live regions, so VoiceOver needs an explicit announcement.
   useEffect(() => {
@@ -53,9 +67,11 @@ function TastePicker({ mode, section, initial }: TastePickerProps) {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      <View style={styles.column}>
-        <View style={[styles.header, isEdit ? styles.editHeader : null]}>
-          {isEdit ? (
+      <View style={[styles.column, inPanel ? styles.panelColumn : null]}>
+        <View style={[styles.header, isEdit ? styles.editHeader : null, inPanel ? styles.panelHeader : null]}>
+          {inPanel ? (
+            <PanelBackLink label={languagesOnly ? TASTE_PICKER_COPY.backToSettings : TASTE_PICKER_COPY.backToProfile} onPress={picker.skip} />
+          ) : isEdit ? (
             <BackButton label={TASTE_PICKER_COPY.back} onPress={picker.skip} />
           ) : (
             <OnboardingButton
@@ -145,6 +161,14 @@ const styles = StyleSheet.create({
   },
   editHeader: {
     justifyContent: 'flex-start',
+  },
+  // Desktop panel: the chips use the panel's width; the back link lines up with the content.
+  panelColumn: {
+    maxWidth: '100%',
+  },
+  panelHeader: {
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.four,
   },
   scroll: {
     flex: 1,

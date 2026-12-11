@@ -20,8 +20,8 @@ export function useLayoutMetrics(): LayoutMetrics {
   const panelWidth = useContext(PanelWidthContext);
 
   const metrics = layoutMetricsFor(width, isHydrated);
-  // Inside a desktop overlay panel the page lays out to the panel, not the window.
-  return metrics.isWide && panelWidth !== null ? { isWide: true, contentWidth: Math.min(panelWidth, metrics.contentWidth ?? panelWidth) } : metrics;
+  // Inside a desktop overlay panel the page lays out to the panel (sized for that page), not the window's column.
+  return metrics.isWide && panelWidth !== null ? { isWide: true, contentWidth: panelWidth } : metrics;
 }
 
 /** Set by `OverlayPanel`: the width its page may use. Null everywhere else. */
@@ -33,4 +33,9 @@ export function layoutMetricsFor(windowWidth: number, isHydrated: boolean): Layo
     isWide: windowWidth >= WIDE_LAYOUT_BREAKPOINT,
     contentWidth: Math.min(windowWidth, HOME_LAYOUT.maxContentWidth),
   };
+}
+
+/** True inside a desktop overlay panel. */
+export function useInPanel(): boolean {
+  return useContext(PanelWidthContext) !== null;
 }

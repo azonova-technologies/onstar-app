@@ -34,6 +34,10 @@ export const SAVE_ERROR_REDIRECT_DELAY_MS = 2500;
 
 export const TASTE_PICKER_COPY = {
   skip: 'Skip',
+  /** Desktop panel name (edit mode) and the "‹" link back to where it opened from. */
+  panelTitle: 'Language',
+  backToProfile: 'Profile',
+  backToSettings: 'Settings',
   title: 'What do you like to watch?',
   subtitle: 'Pick 3 or more. We’ll tune your feed.',
   // No visible label in the wireframe; still named for screen readers.

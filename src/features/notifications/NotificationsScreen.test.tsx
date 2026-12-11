@@ -41,6 +41,18 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// Desktop wraps the page in Profile's panel; here a stand-in with its × (the panel has its own tests).
+jest.mock('@/components/PagePanel', () => {
+  const { Pressable, View } = jest.requireActual('react-native');
+  return {
+    PagePanel: ({ children, onClose }: { children: React.ReactNode; onClose: () => void }) => (
+      <View testID="subpage-panel">
+        <Pressable role="button" aria-label="Close panel" onPress={onClose} />
+        {children}
+      </View>
+    ),
+  };
+});
 jest.mock('@/hooks/use-layout-metrics', () => ({ ...jest.requireActual('@/hooks/use-layout-metrics'), useLayoutMetrics: jest.fn() }));
 // Desktop Profile opens over Home; Home itself has its own tests.
 jest.mock('@/features/home/HomeScreen', () => ({ HomeScreen: () => null }));
@@ -242,16 +254,15 @@ describe('Notifications (5.3)', () => {
       expect(flat(screen.getByTestId(`notification-dot-${NEW_EPS}`, { includeHiddenElements: true })).backgroundColor).toBe(Colors.dark.text);
     });
 
-    it('desktop: top bar, Home › Profile › Notifications, 32 px title, 720 px list, 12 px inside rows', async () => {
+    it('desktop: in Profile\'s panel with ‹ Profile, 32 px title, 720 px list, 12 px inside rows', async () => {
       layout.mockReturnValue(DESKTOP);
       await renderScreen();
-      expect(screen.getByTestId('app-top-nav')).toBeTruthy();
-      expect(within(screen.getByTestId('genre-breadcrumb')).getByText(NOTIFICATIONS_COPY.profile)).toBeTruthy();
+      expect(screen.getByTestId('subpage-panel')).toBeTruthy();
       expect(flat(screen.getByRole('heading', { name: NOTIFICATIONS_COPY.title })).fontSize).toBe(32);
       expect(flat(row(NEW_EPS)).paddingHorizontal).toBe(12);
       expect(flat(screen.getByTestId('notifications-header')).maxWidth).toBe(720);
       expect(flat(screen.getByTestId(`notification-cell-${NEW_EPS}`)).maxWidth).toBe(720);
-      await fireEvent.press(within(screen.getByTestId('genre-breadcrumb')).getByText(NOTIFICATIONS_COPY.profile));
+      await fireEvent.press(screen.getByRole('button', { name: 'Back to Profile' }));
       expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.profile);
     });
 

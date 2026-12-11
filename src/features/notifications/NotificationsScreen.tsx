@@ -2,13 +2,13 @@ import type { Ref } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppTopNav } from '@/components/AppTopNav';
 import { BackButton } from '@/components/BackButton';
+import { PanelBackLink } from '@/components/PanelBackLink';
+import { PagePanel } from '@/components/PagePanel';
 import { ComingSoonToast } from '@/components/ComingSoonToast';
 import { HOME_COPY, HOME_LAYOUT } from '@/constants/home';
 import { NOTIFICATIONS_COPY, NOTIFICATIONS_LAYOUT } from '@/constants/notifications';
 import { Fonts, Spacing } from '@/constants/theme';
-import { Breadcrumb } from '@/features/genre/Breadcrumb';
 import { NotificationRow } from '@/features/notifications/NotificationRow';
 import { NotificationsEmpty } from '@/features/notifications/NotificationsEmpty';
 import { useNotifications } from '@/features/notifications/use-notifications';
@@ -24,6 +24,17 @@ import type { PressableInteractionState } from '@/types/onboarding';
  * with Mark all read on the right, and a list up to 720 px.
  */
 export function NotificationsScreen() {
+  const state = useNotifications();
+  // Desktop: in a panel the size of Profile's; × and Esc go Home through the page's own handler.
+  return (
+    <PagePanel title={NOTIFICATIONS_COPY.title} onClose={state.goHome}>
+      <NotificationsPage state={state} />
+    </PagePanel>
+  );
+}
+
+/** Laid out inside the panel, so it sizes to it on desktop. */
+function NotificationsPage({ state }: { state: ReturnType<typeof useNotifications> }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { isWide, contentWidth } = useLayoutMetrics();
@@ -43,7 +54,7 @@ export function NotificationsScreen() {
     headingRef,
     emptyHeadingRef,
     registerRow,
-  } = useNotifications();
+  } = state;
 
   if (contentWidth === null) {
     return (
@@ -134,14 +145,10 @@ export function NotificationsScreen() {
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       {isWide ? (
         <>
-          <AppTopNav active="profile" topInset={insets.top} />
+          {/* Desktop: inside Profile's panel (the route adds it), under the top bar. */}
           <View style={column}>
             <View testID="notifications-header" style={[styles.wideHeader, inner]}>
-              <Breadcrumb
-                current={NOTIFICATIONS_COPY.title}
-                onHome={goHome}
-                trail={[{ label: NOTIFICATIONS_COPY.profile, onPress: goProfile }]}
-              />
+              <PanelBackLink label={NOTIFICATIONS_COPY.profile} onPress={goProfile} />
               <View style={styles.wideTitleRow}>
                 {title}
                 {markAll}

@@ -38,11 +38,12 @@ describe('useLayoutMetrics', () => {
   });
 
   it('lays out to an overlay panel on wide windows, and ignores it on phones', async () => {
-    const inPanel = ({ children }: { children: ReactNode }) => createElement(PanelWidthContext.Provider, { value: 960 }, children);
+    const inPanel = ({ children }: { children: ReactNode }) => createElement(PanelWidthContext.Provider, { value: 1200 }, children);
     const window = Dimensions.get('window');
     const spy = jest.spyOn(Dimensions, 'get').mockReturnValue({ ...window, width: 1440 });
     const wide = await renderHook(() => useLayoutMetrics(), { wrapper: inPanel });
-    expect(wide.result.current).toEqual({ isWide: true, contentWidth: 960 });
+    // The panel's width, even past the 960 px column of ordinary pages.
+    expect(wide.result.current).toEqual({ isWide: true, contentWidth: 1200 });
     spy.mockReturnValue({ ...window, width: 390 });
     const phone = await renderHook(() => useLayoutMetrics(), { wrapper: inPanel });
     expect(phone.result.current).toEqual({ isWide: false, contentWidth: 390 });

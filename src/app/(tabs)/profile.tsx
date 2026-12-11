@@ -7,7 +7,7 @@ import { useCloseOverlay } from '@/hooks/use-close-overlay';
 export default function ProfileRoute() {
   const close = useCloseOverlay();
   return (
-    <OverlayPanel title={APP_NAV_COPY.profile} onClose={close}>
+    <OverlayPanel title={APP_NAV_COPY.profile} onClose={close} size="profile">
       <ProfileScreen />
     </OverlayPanel>
   );

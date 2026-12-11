@@ -1,13 +1,16 @@
 import { Play } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { Image } from 'expo-image';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { HeroWide } from '@/components/ui/HeroWide';
+import { GenreBadge } from '@/components/ui/Genre';
+import { HeroWide, TEXT_TOTAL_MS, textPiece } from '@/components/ui/HeroWide';
 import { GradientBox, pickGradient } from '@/components/ui/gradient';
 import { HERO_AUTOSCROLL_MS } from '@/constants/config';
-import { Colors, Gradients, Layout, Radius, Spacing, Type } from '@/constants/theme';
+import { HERO_CAROUSEL } from '@/constants/home';
+import { Colors, Gradients, Layout, Motion, Radius, Spacing, Type } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 export type HeroSlide = {
@@ -16,6 +19,8 @@ export type HeroSlide = {
   tags: readonly string[];
   /** Desktop only: two lines under the tags. */
   synopsis?: string;
+  /** Drawn as a genre badge before the other tags; on desktop the hover bloom takes its Categories colours. */
+  genre?: { id: string; label: string };
   imageUrl?: string | null;
   /** Wide artwork for the desktop hero background; thumbnails keep the poster. */
   bannerUrl?: string | null;
@@ -134,27 +139,40 @@ function HeroScroll({ slides, width, height, topInset = 0, still = false }: Hero
         {items.map((slide, i) => {
           // The two copies at the ends exist only for the seamless wrap; assistive tech skips them.
           const copy = loop && (i === 0 || i === items.length - 1);
+          const real = loop ? (i - 1 + count) % count : i;
           return (
             <View key={`${slide.id}-${i}`} aria-hidden={copy} style={{ width: w, height }}>
+              {/* M1: the poster gradient shows until the artwork arrives, so the hero is never black. */}
+              <GradientBox gradient={pickGradient(Gradients.poster, slide.id)} direction="diagonal" style={StyleSheet.absoluteFill} />
               {slide.imageUrl ? (
-                <Image source={{ uri: slide.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
-              ) : (
-                <GradientBox gradient={pickGradient(Gradients.poster, slide.id)} direction="diagonal" style={StyleSheet.absoluteFill} />
-              )}
+                <Image source={{ uri: slide.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={Motion.base} accessibilityIgnoresInvertColors />
+              ) : null}
               <GradientBox gradient={Gradients.bannerScrim} style={StyleSheet.absoluteFill} />
               {/* One tap area for the whole banner; the text block lets taps through and Play sits on top. */}
               <Pressable role="link" aria-label={`Open ${slide.title}`} onPress={slide.onOpen} style={StyleSheet.absoluteFill} tabIndex={copy ? -1 : 0} />
+              <SlideText active={real === index} animate={reduced === false}>
+                {(rise) => (
               <View pointerEvents="box-none" style={styles.text}>
                 <View pointerEvents="none" style={styles.titleBlock}>
+                  <Animated.View style={rise[0]}>
                   <Text role="heading" aria-level={2} numberOfLines={2} style={[Type.display, { color: Colors.dark.text }]}>
                     {slide.title}
                   </Text>
-                  <Text numberOfLines={1} style={[Type.caption, { color: Colors.dark.textSecondary }]}>
-                    {slide.tags.join('  ·  ')}
-                  </Text>
+                  </Animated.View>
+                  {/* M2: the genre as its Categories badge, then the other tags. */}
+                  <Animated.View style={[styles.metaRow, rise[1]]}>
+                    {slide.genre ? <GenreBadge id={slide.genre.id} label={slide.genre.label} /> : null}
+                    <Text numberOfLines={1} style={[Type.caption, styles.tags]}>
+                      {(slide.genre ? slide.tags.filter((tag) => tag !== slide.genre?.label) : slide.tags).join('  ·  ')}
+                    </Text>
+                  </Animated.View>
                 </View>
-                <Button label="Play" icon={<Play size={18} color={Colors.dark.onAccent} fill={Colors.dark.onAccent} aria-hidden />} onPress={slide.onPlay} style={styles.play} />
+                <Animated.View style={rise[2]}>
+                  <Button label="Play" icon={<Play size={18} color={Colors.dark.onAccent} fill={Colors.dark.onAccent} aria-hidden />} onPress={slide.onPlay} style={styles.play} />
+                </Animated.View>
               </View>
+                )}
+              </SlideText>
             </View>
           );
         })}
@@ -170,8 +188,29 @@ function HeroScroll({ slides, width, height, topInset = 0, still = false }: Hero
   );
 }
 
+/**
+ * M6 (2026-12-11): when a slide becomes the current one, its title, tags and Play rise in one after
+ * another, as on the desktop hero. A slide that has been left hides its text once off screen, so it
+ * rises again next time. Reduced motion: always shown, no movement.
+ */
+function SlideText({ active, animate, children }: { active: boolean; animate: boolean; children: (rise: readonly [object, object, object]) => ReactNode }) {
+  const progress = useSharedValue(active || !animate ? 1 : 0);
+  useEffect(() => {
+    if (!animate) progress.value = 1;
+    else if (active) progress.value = withDelay(HERO_CAROUSEL.textDelayMs, withTiming(1, { duration: TEXT_TOTAL_MS, easing: Easing.linear }));
+    // Hidden only once it has slid away, so a slide leaving the screen keeps its text on the way out.
+    else progress.value = withDelay(HERO_CAROUSEL.fadeMs, withTiming(0, { duration: 0 }));
+  }, [active, animate, progress]);
+  const title = useAnimatedStyle(() => textPiece(progress.value, 1, 0));
+  const meta = useAnimatedStyle(() => textPiece(progress.value, 1, 1));
+  const play = useAnimatedStyle(() => textPiece(progress.value, 1, 2));
+  return <>{children([title, meta, play])}</>;
+}
+
 const styles = StyleSheet.create({
   titleBlock: { gap: Spacing.two },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  tags: { color: Colors.dark.textSecondary, flexShrink: 1 },
   text: { position: 'absolute', left: Spacing.three, right: Spacing.three, bottom: Spacing.six - 8, gap: Spacing.two },
   play: { alignSelf: 'flex-start', minWidth: 160, marginTop: Spacing.two, minHeight: Layout.minTouchTarget + 8 },
   dots: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center' },

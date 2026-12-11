@@ -2,13 +2,13 @@ import type { Ref } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppTopNav } from '@/components/AppTopNav';
 import { BackButton } from '@/components/BackButton';
+import { PanelBackLink } from '@/components/PanelBackLink';
+import { PagePanel } from '@/components/PagePanel';
 import { ComingSoonToast } from '@/components/ComingSoonToast';
 import { HOME_LAYOUT } from '@/constants/home';
 import { SETTINGS_COPY, SETTINGS_LAYOUT, TOGGLE_LABELS } from '@/constants/settings';
 import { Fonts, Spacing } from '@/constants/theme';
-import { Breadcrumb } from '@/features/genre/Breadcrumb';
 import { LogOutDialog, QualityPicker } from '@/features/settings/SettingsDialogs';
 import { SettingsRow, SettingsSection, SettingsToggleRow } from '@/features/settings/SettingsRows';
 import { useSettings } from '@/features/settings/use-settings';
@@ -23,6 +23,17 @@ import type { SettingsFocusTarget, ToggleSettingKey } from '@/types/settings';
  * `Home › Profile › Settings`, a 32 px title and a 720 px column.
  */
 export function SettingsScreen() {
+  const state = useSettings();
+  // Desktop: in a panel the size of Profile's; × and Esc go Home through the page's own handler.
+  return (
+    <PagePanel title={SETTINGS_COPY.title} onClose={state.goHome}>
+      <SettingsPage state={state} />
+    </PagePanel>
+  );
+}
+
+/** Laid out inside the panel, so it sizes to it on desktop. */
+function SettingsPage({ state }: { state: ReturnType<typeof useSettings> }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
@@ -38,7 +49,6 @@ export function SettingsScreen() {
     logOutRowRef,
     toggle,
     back,
-    goHome,
     goProfile,
     videoQualityValue,
     openQuality,
@@ -55,7 +65,7 @@ export function SettingsScreen() {
     openDeleteAccount,
     signIn,
     version,
-  } = useSettings();
+  } = state;
 
   if (contentWidth === null) {
     return (
@@ -99,14 +109,10 @@ export function SettingsScreen() {
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       {isWide ? (
         <>
-          <AppTopNav active="profile" topInset={insets.top} />
+          {/* Desktop: inside Profile's panel (the route adds it), under the top bar. */}
           <View style={column}>
             <View testID="settings-header" style={[styles.wideHeader, inner]}>
-              <Breadcrumb
-                current={SETTINGS_COPY.title}
-                onHome={goHome}
-                trail={[{ label: SETTINGS_COPY.profile, onPress: goProfile }]}
-              />
+              <PanelBackLink label={SETTINGS_COPY.profile} onPress={goProfile} />
               {title}
             </View>
           </View>

@@ -136,11 +136,11 @@ describe('MyListScreen (5.1)', () => {
       expect(flat(card('ceo-secret-bride')).width).toBe(107);
     });
 
-    it('desktop: up to 7 columns, a bigger title, the same Edit', async () => {
+    it('desktop: big posters (at least 200 px), a bigger title, the same Edit', async () => {
       layout.mockReturnValue(DESKTOP);
       await renderMyList();
-      // 7 columns: (960 − 48 − 6 × 10) / 7 → 121 px posters.
-      expect(flat(card('ceo-secret-bride')).width).toBe(121);
+      // 4 columns: (960 − 48 − 3 × 16) / 4 → 216 px posters.
+      expect(flat(card('ceo-secret-bride')).width).toBe(216);
       expect(flat(screen.getByRole('heading', { name: MY_LIST_COPY.title })).fontSize).toBe(MY_LIST_LAYOUT_WIDE_TITLE);
       // Edit works the same on desktop.
       await fireEvent.press(screen.getByTestId('my-list-edit'));
@@ -427,4 +427,4 @@ describe('MyListScreen (5.1)', () => {
   });
 });
 
-const MY_LIST_LAYOUT_WIDE_TITLE = 32;
+const MY_LIST_LAYOUT_WIDE_TITLE = 40;

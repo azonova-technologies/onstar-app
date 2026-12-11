@@ -22,8 +22,8 @@ export function relatedCard(series: Series): SeriesCardModel {
   const genre = genreLabel(series.genre);
   return {
     series,
-    subtitle: SERIES_COPY.relatedSubtitle(genre, series.episodeCount),
-    accessibleSubtitle: SERIES_COPY.relatedSpokenSubtitle(genre, series.episodeCount),
+    subtitle: SERIES_COPY.relatedSubtitle(genre, series.releasedEpisodeCount),
+    accessibleSubtitle: SERIES_COPY.relatedSpokenSubtitle(genre, series.releasedEpisodeCount),
   };
 }
 

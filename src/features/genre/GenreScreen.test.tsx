@@ -1,7 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
-import { APP_NAV_COPY } from '@/constants/app-nav';
 import { GENRE_COPY } from '@/constants/genre';
 import { ROUTES, seriesHref } from '@/constants/routes';
 import { fetchGenreSeries, genrePageFrom } from '@/features/genre/genre-catalogue';
@@ -35,6 +34,18 @@ const mockRouter = {
 };
 let mockParams: Record<string, string | undefined> = {};
 
+// Desktop wraps the page in a panel (it has its own tests); here a stand-in with its ×.
+jest.mock('@/components/PagePanel', () => {
+  const { Pressable, View } = jest.requireActual('react-native');
+  return {
+    PagePanel: ({ children, onClose }: { children: React.ReactNode; onClose: () => void }) => (
+      <View testID="page-panel">
+        <Pressable role="button" aria-label="Close panel" onPress={onClose} />
+        {children}
+      </View>
+    ),
+  };
+});
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
@@ -131,7 +142,7 @@ describe('GenreScreen', () => {
     expect(screen.getByTestId('genre-sort')).toHaveAccessibleName(GENRE_COPY.sortLabel);
     expect(chip('Popular')).toBeChecked();
     expect(chip('Newest')).not.toBeChecked();
-    expect(posterNames()).toEqual(['The CEO’s Secret Bride, 60 episodes', 'Monsoon Hearts, 50 episodes']);
+    expect(posterNames()).toEqual(['The CEO’s Secret Bride, 60 episodes', 'Monsoon Hearts, 20 episodes']);
     expect(screen.getByText('60 eps', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByTestId('app-top-nav')).toBeNull();
     expect(screen.queryByTestId('genre-breadcrumb')).toBeNull();
@@ -145,7 +156,7 @@ describe('GenreScreen', () => {
     expect(mockRouter.setParams).toHaveBeenLastCalledWith({ sort: 'newest' });
     expect(mockRouter.push).not.toHaveBeenCalled();
     await rerenderWithParams();
-    await waitFor(() => expect(posterNames()[0]).toBe('Monsoon Hearts, 50 episodes'));
+    await waitFor(() => expect(posterNames()[0]).toBe('Monsoon Hearts, 20 episodes'));
     expect(chip('Newest')).toBeChecked();
 
     await fireEvent.press(chip('Popular'));
@@ -169,7 +180,7 @@ describe('GenreScreen', () => {
   it('opens a series from a poster', async () => {
     await renderGenre();
     await settle('2 series');
-    await fireEvent.press(screen.getByRole('link', { name: 'Monsoon Hearts, 50 episodes' }));
+    await fireEvent.press(screen.getByRole('link', { name: 'Monsoon Hearts, 20 episodes' }));
     expect(mockRouter.push).toHaveBeenCalledWith(seriesHref('monsoon-hearts'));
   });
 
@@ -254,23 +265,25 @@ describe('GenreScreen', () => {
   });
 
   describe('desktop', () => {
-    it('shows the top bar with Browse current, a breadcrumb and a visible title', async () => {
+    it('opens in a panel with ‹ Back and a visible title; × closes it', async () => {
       layout.mockReturnValue(DESKTOP);
       await renderGenre();
       await settle('2 series');
 
-      const topNav = screen.getByTestId('app-top-nav');
-      expect(within(topNav).getByRole('tab', { name: 'Categories' })).toBeSelected();
-      expect(h1('Romance')).toBeTruthy();
-      expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+      expect(screen.getByTestId('page-panel')).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Romance' })).toHaveProp('aria-level', 2);
+      expect(screen.queryByTestId('genre-breadcrumb')).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+      expect(mockRouter.back).toHaveBeenCalled();
+    });
 
-      const breadcrumb = screen.getByTestId('genre-breadcrumb');
-      expect(within(breadcrumb).getByText('Romance')).toBeTruthy();
-      await fireEvent.press(within(breadcrumb).getByRole('link', { name: 'Home' }));
-      expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.home);
-
-      await fireEvent.press(within(topNav).getByRole('button', { name: APP_NAV_COPY.search }));
-      expect(mockRouter.push).toHaveBeenCalledWith(ROUTES.search);
+    it('an empty genre offers Browse all series', async () => {
+      layout.mockReturnValue(DESKTOP);
+      fetchMock.mockImplementation(async (request) => genrePageFrom([], request));
+      await renderGenre({ id: 'comedy' });
+      await settle(GENRE_COPY.emptyGenre('Comedy'));
+      await fireEvent.press(screen.getByRole('button', { name: GENRE_COPY.browseAll }));
+      expect(mockRouter.push).toHaveBeenCalledWith(ROUTES.categories);
     });
 
     it('fits 3 columns on phones and 3–7 on desktop (decision J)', () => {

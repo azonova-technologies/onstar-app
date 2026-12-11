@@ -1,6 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
+import { PagePanel } from '@/components/PagePanel';
 import { GENRE_COPY, GENRE_PARAMS } from '@/constants/genre';
+import { ROUTES } from '@/constants/routes';
 import { isGenreId, parseGenreSort, sortParam } from '@/features/genre/genre-catalogue';
 import { GenreSortChips } from '@/features/genre/GenreSortChips';
 import { GridNotFound } from '@/features/genre/GridNotFound';
@@ -8,6 +10,8 @@ import { SeriesGridScreen } from '@/features/genre/SeriesGridScreen';
 import { genreGridResults, useGenreSeries } from '@/features/genre/use-genre-series';
 import { useGridNavigation } from '@/features/genre/use-grid-navigation';
 import { genreLabel } from '@/features/home/home-feed';
+import { useCloseOverlay } from '@/hooks/use-close-overlay';
+import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import type { GenreSort } from '@/types/genre';
 
 type GenreParams = { id?: string; sort?: string };
@@ -20,6 +24,8 @@ export function GenreScreen() {
   const genreId = typeof params.id === 'string' ? params.id : '';
   const sort = parseGenreSort(params.sort);
   const query = useGenreSeries(genreId, sort);
+  const close = useCloseOverlay();
+  const { isWide } = useLayoutMetrics();
 
   if (!isGenreId(genreId)) {
     return (
@@ -39,25 +45,32 @@ export function GenreScreen() {
   const selectSort = (next: GenreSort) => router.setParams({ [GENRE_PARAMS.sort]: sortParam(next) });
   const backToPopular = { label: GENRE_COPY.showPopular, onPress: () => selectSort('popular') };
 
+  const browseAll = { label: GENRE_COPY.browseAll, onPress: () => router.push(ROUTES.categories) };
+  // Empty states always offer the next step (DESIGN.md).
   const empty =
     sort === 'popular'
-      ? { message: GENRE_COPY.emptyGenre(title) }
+      ? { message: GENRE_COPY.emptyGenre(title), action: browseAll }
       : {
           message: sort === 'completed' ? GENRE_COPY.emptyCompleted(title) : GENRE_COPY.emptyGenre(title),
           action: backToPopular,
         };
 
+  // Desktop: a panel the size of Categories', under the top bar; the grid lays out inside it.
   return (
-    <SeriesGridScreen
-      title={title}
-      activeNav="browse"
-      results={genreGridResults(query)}
-      empty={empty}
-      controls={<GenreSortChips selected={sort} onSelect={selectSort} />}
-      onOpenSeries={nav.openSeries}
-      onBack={nav.back}
-      onSearch={nav.openSearch}
-      onHome={nav.goHome}
-    />
+    <PagePanel title={title} onClose={close} size="categories" activeNav="browse">
+      <SeriesGridScreen
+        title={title}
+        activeNav="browse"
+        results={genreGridResults(query)}
+        empty={empty}
+        controls={<GenreSortChips selected={sort} onSelect={selectSort} />}
+        inPanel={isWide}
+        panelBack
+        onOpenSeries={nav.openSeries}
+        onBack={nav.back}
+        onSearch={nav.openSearch}
+        onHome={nav.goHome}
+      />
+    </PagePanel>
   );
 }

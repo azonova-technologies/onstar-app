@@ -74,7 +74,8 @@ export const FEEDBACK_LAYOUT = {
   titleFontSize: 18,
   wideTitleFontSize: 32,
   /** Desktop form column (6.4-O, as 6.3-O). */
-  wideMaxWidth: 480,
+  /** Desktop: fills most of Profile's panel (was 480 on the full page). */
+  wideMaxWidth: 720,
   minTouchTarget: Layout.minTouchTarget,
   labelFontSize: 14,
   inputFontSize: 16,

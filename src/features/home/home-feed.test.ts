@@ -59,9 +59,15 @@ describe('labels', () => {
   });
 
   it('builds the card and hero meta lines', () => {
-    const item = series({ genre: 'revenge', episodeCount: 80, language: 'english', status: 'ongoing' });
+    const item = series({ genre: 'revenge', episodeCount: 80, releasedEpisodeCount: 80, language: 'english', status: 'ongoing' });
     expect(genreMeta(item)).toBe('Revenge · 80 eps');
     expect(heroMeta(item)).toBe('80 episodes · Revenge · English · Ongoing');
+  });
+
+  it('counts what can be watched: cards the released episodes, longer lines "n of N" while more are coming', () => {
+    const item = series({ genre: 'revenge', episodeCount: 5, releasedEpisodeCount: 1, language: 'english', status: 'ongoing' });
+    expect(genreMeta(item)).toBe('Revenge · 1 ep');
+    expect(heroMeta(item)).toBe('1 of 5 episodes · Revenge · English · Ongoing');
   });
 });
 

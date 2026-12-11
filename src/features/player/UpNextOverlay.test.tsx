@@ -13,7 +13,7 @@ jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'da
 
 const series = makeSeries({ id: 'bride', title: 'The CEO’s Secret Bride', status: 'completed', episodeCount: 60, releasedEpisodeCount: 60 });
 const similar = [
-  makeSeries({ id: 'a', title: 'Monsoon Hearts', genre: 'romance', episodeCount: 50 }),
+  makeSeries({ id: 'a', title: 'Monsoon Hearts', genre: 'romance', episodeCount: 50, releasedEpisodeCount: 50 }),
   makeSeries({ id: 'b', title: 'Return of the Heiress', genre: 'revenge', episodeCount: 80 }),
   makeSeries({ id: 'c', title: 'Saas vs Bahu', genre: 'family', episodeCount: 60 }),
 ];

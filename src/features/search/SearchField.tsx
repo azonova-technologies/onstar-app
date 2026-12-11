@@ -17,8 +17,8 @@ type SearchFieldProps = {
   onSubmit: () => void;
   /** × inside the field. */
   onClear: () => void;
-  /** 2.3 Cancel: leave Search. */
-  onCancel: () => void;
+  /** 2.3 Cancel: leave Search. Left out on desktop, where the panel's × and Esc close it. */
+  onCancel?: () => void;
   /** 2.4 back arrow: back to the idle screen. */
   onBack: () => void;
   inputRef?: Ref<TextInput>;
@@ -65,7 +65,7 @@ export function SearchField({ value, onChangeText, onSubmit, onClear, onCancel, 
           </Pressable>
         ) : null}
       </View>
-      {hasText ? null : (
+      {hasText || !onCancel ? null : (
         <Pressable
           role="button"
           onPress={onCancel}

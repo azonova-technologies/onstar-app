@@ -6,6 +6,7 @@ import { DUMMY_COIN_BALANCE } from '@/constants/app-nav';
 import { SAMPLE_EPISODE_PRICE, SERIES_COPY, SERIES_LAYOUT } from '@/constants/series';
 import { Fonts, Spacing } from '@/constants/theme';
 import { SeriesButton } from '@/features/series/SeriesButton';
+import { HOVER_TRANSITION, useMouseHover } from '@/hooks/use-mouse-hover';
 import { useTheme } from '@/hooks/use-theme';
 
 type LockedEpisodeCardProps = {
@@ -28,6 +29,8 @@ export function LockedEpisodeCard({ episode, onComingSoon, cardRef }: LockedEpis
   const title = SERIES_COPY.lockedTitle(episode);
   const body = SERIES_COPY.lockedBody(SAMPLE_EPISODE_PRICE, DUMMY_COIN_BALANCE);
 
+  // P4 (2026-12-11): mouse hover turns the card's border accent blue.
+  const { hovered, hoverProps } = useMouseHover();
   return (
     <View
       ref={cardRef}
@@ -35,7 +38,8 @@ export function LockedEpisodeCard({ episode, onComingSoon, cardRef }: LockedEpis
       role="group"
       aria-label={`${title}. ${body}`}
       {...FOCUS_TARGET_PROPS}
-      style={[styles.card, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+      {...hoverProps}
+      style={[styles.card, HOVER_TRANSITION, { borderColor: hovered ? theme.accent : theme.border, backgroundColor: theme.backgroundElement }]}>
       {/* The card's own surface: a mouse / touch target only, its buttons carry the keyboard path. */}
       <Pressable
         testID="locked-card-surface"
@@ -53,7 +57,7 @@ export function LockedEpisodeCard({ episode, onComingSoon, cardRef }: LockedEpis
         <Text style={[styles.body, { color: theme.textSecondary }]}>{body}</Text>
       </View>
       <View style={styles.actions}>
-        <SeriesButton label={SERIES_COPY.getCoinsAndUnlock} variant="primary" onPress={onComingSoon} />
+        <SeriesButton label={SERIES_COPY.getCoinsAndUnlock} variant="primary" sheen onPress={onComingSoon} />
         <SeriesButton label={SERIES_COPY.goVip} variant="outline" onPress={onComingSoon} />
       </View>
     </View>

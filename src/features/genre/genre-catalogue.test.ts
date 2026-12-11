@@ -3,6 +3,7 @@ import { HOME_RAIL_IDS } from '@/constants/home';
 import { GENRES } from '@/constants/taste-picker';
 import { MOCK_HOME_FEED } from '@/data/mock-home';
 import {
+  allSeriesPageFrom,
   collectionPageFrom,
   collectionQueryKey,
   fetchCollection,
@@ -205,5 +206,24 @@ describe('ids, cards, chips and URL', () => {
     expect(genreQueryKey('romance', 'newest')).toEqual(['genre', { genreId: 'romance', sort: 'newest' }]);
     expect(genreQueryKey('romance', 'popular')).not.toEqual(genreQueryKey('romance', 'newest'));
     expect(collectionQueryKey('trending')).toEqual(['collection', { id: 'trending' }]);
+  });
+});
+
+describe('allSeriesPageFrom (Categories: every series)', () => {
+  it('lists every genre, most liked first, 30 a page', () => {
+    const catalogue = [
+      makeSeries({ id: 'a', genre: 'romance', likeCount: 5 }),
+      makeSeries({ id: 'b', genre: 'thriller', likeCount: 50 }),
+      makeSeries({ id: 'c', genre: 'comedy', likeCount: 20 }),
+    ];
+    const page = allSeriesPageFrom(catalogue, null);
+    expect(page.items.map((card) => card.series.id)).toEqual(['b', 'c', 'a']);
+    expect(page.total).toBe(3);
+    expect(page.nextCursor).toBeNull();
+
+    const big = makeCatalogue(GENRE_PAGE_SIZE + 5);
+    const first = allSeriesPageFrom(big, null);
+    expect(first.items).toHaveLength(GENRE_PAGE_SIZE);
+    expect(allSeriesPageFrom(big, first.nextCursor).items).toHaveLength(5);
   });
 });

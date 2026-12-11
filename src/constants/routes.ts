@@ -16,6 +16,8 @@ export const ROUTES = {
   subscription: '/subscription',
   profile: '/profile',
   search: '/search',
+  /** Desktop top bar's Categories: Browse genres + every series (a panel over Home). */
+  categories: '/categories',
   about: '/about',
   help: '/help',
   refundPolicy: '/refund-policy',

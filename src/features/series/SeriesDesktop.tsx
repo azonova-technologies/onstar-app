@@ -1,6 +1,6 @@
 import { useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
@@ -11,6 +11,7 @@ import { ShareIcon } from '@/components/icons/ShareIcon';
 import { FOR_YOU_COLORS } from '@/constants/for-you';
 import { HOME_LAYOUT } from '@/constants/home';
 import { PLAYER_COPY, SERIES_COPY, SERIES_LAYOUT } from '@/constants/series';
+import { GenreBadge } from '@/components/ui/Genre';
 import { Colors, Fonts, Spacing, Type } from '@/constants/theme';
 import { useSeriesLike } from '@/features/for-you/use-series-likes';
 import { useSeriesSave } from '@/features/for-you/use-series-saves';
@@ -33,8 +34,6 @@ import type { SeriesNavigation } from '@/features/series/use-series-navigation';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useScreenReaderEnabled } from '@/hooks/use-screen-reader';
 import { useTheme } from '@/hooks/use-theme';
-import { pressableOpacity } from '@/lib/pressable-opacity';
-import type { PressableInteractionState } from '@/types/onboarding';
 import type { Toast } from '@/hooks/use-toast';
 import { episodePlayUrl } from '@/lib/video-source';
 import type { SeriesDetail } from '@/types/series';
@@ -267,13 +266,8 @@ export function SeriesDesktop({
                 <SeriesSynopsis synopsis={plot ?? series.synopsis} clamp lines={3} />
               </View>
               <View style={styles.chips}>
-                <Pressable
-                  role="link"
-                  aria-label={genreLabel(series.genre)}
-                  onPress={() => nav.openGenre(series.genre)}
-                  style={(state: PressableInteractionState) => ({ opacity: pressableOpacity(state) })}>
-                  <Text style={[styles.tag, { color: theme.text, borderColor: theme.borderStrong }]}>{genreLabel(series.genre)}</Text>
-                </Pressable>
+                {/* The genre wears its Categories-tile colours and icon, so it reads as the way into that genre. */}
+                <GenreBadge id={series.genre} label={genreLabel(series.genre)} onPress={() => nav.openGenre(series.genre)} />
                 {series.tags.map((tag) => (
                   <Text key={tag} style={[styles.tag, { color: theme.textSecondary, borderColor: theme.border }]}>
                     {tag}

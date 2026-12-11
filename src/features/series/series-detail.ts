@@ -1,12 +1,20 @@
 import { DEFAULT_FREE_EPISODES, EPISODE_RANGE_SIZE, RELATED_LIMIT, SERIES_COPY, SERIES_QUERY_KEY } from '@/constants/series';
 import { MOCK_HOME_FEED } from '@/data/mock-home';
 import { loadCatalogue } from '@/features/catalogue/catalogue';
-import { genreLabel, languageLabel } from '@/features/home/home-feed';
+import { episodesLongLabel, genreLabel, languageLabel } from '@/features/home/home-feed';
 import { getAllWatchProgress } from '@/features/progress/watch-progress';
 import { mergeContinueWatching } from '@/features/progress/watch-progress-rules';
 import { catalogueSource } from '@/lib/catalogue-source';
 import type { ContinueWatchingItem, Series } from '@/types/home';
 import type { EpisodeDetails, EpisodeRange, SeriesDetail, SeriesDetailRequest, SeriesEpisode, SeriesProgress } from '@/types/series';
+
+/** The catalogue loaded but has no such series (removed, unpublished, or a mistyped link): not a network problem. */
+export class SeriesNotFoundError extends Error {
+  constructor(seriesId: string) {
+    super(`Unknown series: ${seriesId}`);
+    this.name = 'SeriesNotFoundError';
+  }
+}
 
 /**
  * Single data entry point for the Series page (3.1-A). Today it reads the sample catalogue and
@@ -28,7 +36,7 @@ export function seriesDetailFrom(
   episodeDetails: Readonly<Record<number, EpisodeDetails>> = {},
 ): SeriesDetail {
   const series = catalogue.find((candidate) => candidate.id === seriesId);
-  if (!series) throw new Error(`Unknown series: ${seriesId}`);
+  if (!series) throw new SeriesNotFoundError(seriesId);
 
   const watched = continueWatching.find((item) => item.series.id === seriesId);
   const progress: SeriesProgress | null = watched
@@ -147,10 +155,10 @@ export function relatedSeries(catalogue: readonly Series[], series: Series, limi
 }
 
 /** "60 episodes · Romance · Hindi · Completed" (phone, 3.1). */
-export function seriesMeta(series: Series): string {
+export function seriesMeta(series: Series, { withGenre = true }: { withGenre?: boolean } = {}): string {
   return [
-    SERIES_COPY.episodesLong(series.episodeCount),
-    genreLabel(series.genre),
+    episodesLongLabel(series),
+    ...(withGenre ? [genreLabel(series.genre)] : []),
     languageLabel(series.language),
     series.status === 'completed' ? SERIES_COPY.completed : SERIES_COPY.ongoing,
   ].join(SERIES_COPY.metaSeparator);

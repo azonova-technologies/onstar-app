@@ -1,7 +1,9 @@
 import { type InfiniteData, keepPreviousData, useInfiniteQuery, type UseInfiniteQueryResult } from '@tanstack/react-query';
 
 import {
+  ALL_SERIES_QUERY_KEY,
   collectionQueryKey,
+  fetchAllSeries,
   fetchCollection,
   fetchGenreSeries,
   genreCard,
@@ -44,6 +46,16 @@ export function useCollection(collectionId: string) {
   });
 }
 
+/** Categories' "All series": the whole catalogue, 30 at a time. */
+export function useAllSeries() {
+  return useInfiniteQuery({
+    queryKey: ALL_SERIES_QUERY_KEY,
+    queryFn: ({ pageParam }) => fetchAllSeries(pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage: CollectionPage) => lastPage.nextCursor,
+  });
+}
+
 const identity = (card: SeriesCardModel) => card;
 
 /** Flattens either query into what the shared grid screen draws. */
@@ -73,3 +85,4 @@ export function gridResultsFrom<TPage extends Page<TItem>, TItem>(
 
 export const genreGridResults = (query: ReturnType<typeof useGenreSeries>) => gridResultsFrom(query, genreCard);
 export const collectionGridResults = (query: ReturnType<typeof useCollection>) => gridResultsFrom(query, identity);
+export const allSeriesGridResults = (query: ReturnType<typeof useAllSeries>) => gridResultsFrom(query, identity);

@@ -59,8 +59,9 @@ export function MyListScreen() {
 
   const gutter = isWide ? HOME_LAYOUT.wideGutter : HOME_LAYOUT.mobileGutter;
   const innerWidth = contentWidth - gutter * 2;
-  const columns = gridColumns(innerWidth, isWide);
-  const cardWidth = Math.floor((innerWidth - HOME_LAYOUT.cardGap * (columns - 1)) / columns);
+  const columns = isWide ? myListWideColumns(innerWidth) : gridColumns(innerWidth, false);
+  const cardGap = isWide ? MY_LIST_LAYOUT.wideCardGap : HOME_LAYOUT.cardGap;
+  const cardWidth = Math.floor((innerWidth - cardGap * (columns - 1)) / columns);
   const onSaved = tab === 'saved';
   const showEdit = onSaved && !list.isPending && list.items.length > 0;
   const editBarShown = onSaved && list.editing;
@@ -109,12 +110,13 @@ export function MyListScreen() {
         data={list.items}
         numColumns={columns}
         keyExtractor={(item) => item.series.id}
-        columnWrapperStyle={styles.row}
+        columnWrapperStyle={{ gap: cardGap }}
         ItemSeparatorComponent={RowGap}
         renderItem={({ item }) => (
           <MyListCard
             item={item}
             width={cardWidth}
+            large={isWide}
             editing={list.editing}
             selected={list.selection.includes(item.series.id)}
             onOpen={list.open}
@@ -145,7 +147,7 @@ export function MyListScreen() {
               aria-label={list.editing ? MY_LIST_COPY.doneLabel : MY_LIST_COPY.editLabel}
               onPress={list.editing ? list.stopEditing : list.startEditing}
               style={(state: PressableInteractionState) => [styles.headerAction, { opacity: pressableOpacity(state) }]}>
-              <Text style={[styles.headerActionLabel, { color: theme.text }]}>
+              <Text style={[styles.headerActionLabel, isWide && styles.headerActionLabelWide, { color: theme.text }]}>
                 {list.editing ? MY_LIST_COPY.done : MY_LIST_COPY.edit}
               </Text>
             </Pressable>
@@ -157,7 +159,7 @@ export function MyListScreen() {
               aria-label={HISTORY_COPY.clearLabel}
               onPress={history.clear}
               style={(state: PressableInteractionState) => [styles.headerAction, { opacity: pressableOpacity(state) }]}>
-              <Text style={[styles.headerActionLabel, { color: theme.text }]}>{HISTORY_COPY.clear}</Text>
+              <Text style={[styles.headerActionLabel, isWide && styles.headerActionLabelWide, { color: theme.text }]}>{HISTORY_COPY.clear}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -165,6 +167,7 @@ export function MyListScreen() {
           active={tab}
           onChange={changeTab}
           maxWidth={isWide ? MY_LIST_LAYOUT.wideSegmentMaxWidth : undefined}
+          large={isWide}
         />
       </View>
 
@@ -172,7 +175,7 @@ export function MyListScreen() {
         {onSaved ? (
           renderSaved()
         ) : tab === 'liked' ? (
-          <LikedGrid columns={columns} cardWidth={cardWidth} contentWidth={contentWidth} gutter={gutter} />
+          <LikedGrid columns={columns} cardWidth={cardWidth} cardGap={cardGap} contentWidth={contentWidth} gutter={gutter} />
         ) : (
           <HistoryList history={history} contentWidth={contentWidth} gutter={gutter} wide={isWide} />
         )}
@@ -205,6 +208,12 @@ export function MyListScreen() {
       <ComingSoonToast toast={tab === 'history' ? history.toast : list.toast} />
     </SafeAreaView>
   );
+}
+
+/** Desktop columns: big posters (at least `wideMinPosterWidth`), 3–6 a row. */
+export function myListWideColumns(innerWidth: number): number {
+  const fit = Math.floor((innerWidth + MY_LIST_LAYOUT.wideCardGap) / (MY_LIST_LAYOUT.wideMinPosterWidth + MY_LIST_LAYOUT.wideCardGap));
+  return Math.min(MY_LIST_LAYOUT.wideMaxColumns, Math.max(MY_LIST_LAYOUT.wideMinColumns, fit));
 }
 
 function RowGap() {
@@ -250,6 +259,9 @@ const styles = StyleSheet.create({
     fontSize: MY_LIST_LAYOUT.headerActionFontSize,
     fontWeight: '700',
   },
+  headerActionLabelWide: {
+    fontSize: MY_LIST_LAYOUT.wideHeaderActionFontSize,
+  },
   body: {
     flex: 1,
     alignSelf: 'stretch',
@@ -262,9 +274,6 @@ const styles = StyleSheet.create({
   listContent: {
     alignSelf: 'center',
     paddingBottom: Spacing.five,
-  },
-  row: {
-    gap: HOME_LAYOUT.cardGap,
   },
   rowGap: {
     height: GENRE_LAYOUT.rowGap,
