@@ -74,6 +74,19 @@ describe('HeroBanner', () => {
     });
     expect(scrollTo).not.toHaveBeenCalled();
   });
+
+  it('holds still while Home is hidden (another tab, app in background)', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+    await render(<HeroBanner slides={slides()} width={300} height={400} still />);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    scrollTo.mockClear();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(HERO_AUTOSCROLL_MS * 3);
+    });
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
 });
 
 describe('HeroBanner, desktop strip', () => {
