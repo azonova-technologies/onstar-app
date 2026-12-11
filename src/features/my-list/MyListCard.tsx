@@ -1,10 +1,12 @@
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SeriesPoster } from '@/components/SeriesPoster';
+import { PosterHover } from '@/components/ui/PosterHover';
 import { HOME_LAYOUT } from '@/constants/home';
 import { MY_LIST_LAYOUT } from '@/constants/my-list';
-import { Colors, Fonts, Layout, Radius, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { cardName, statusLine } from '@/features/my-list/my-list';
+import { cardTransform, HOVER_TRANSITION, useMouseHover } from '@/hooks/use-mouse-hover';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import type { MyListItem } from '@/types/my-list';
@@ -14,8 +16,6 @@ import type { WebKeyboardProps } from '@/types/taste-picker';
 type MyListCardProps = {
   item: MyListItem;
   width: number;
-  /** Desktop: larger title and status text, to match the larger poster. */
-  large?: boolean;
   editing: boolean;
   selected: boolean;
   onOpen: (item: MyListItem) => void;
@@ -28,10 +28,12 @@ type MyListCardProps = {
  * Wireframe 5.1 grid card: 9:16 poster, a 3 px bar, title, status line. One element with one name.
  * Edit mode turns it into a checkbox with a check on the poster (5.1-H).
  */
-export function MyListCard({ item, width, large = false, editing, selected, onOpen, onToggle, cardRef }: MyListCardProps) {
+export function MyListCard({ item, width, editing, selected, onOpen, onToggle, cardRef }: MyListCardProps) {
   const theme = useTheme();
   const { series } = item;
-  const posterHeight = width / Layout.posterAspectRatio;
+  // Same 9:16 poster, corners and hover as Categories' cards (SeriesCard).
+  const posterHeight = width / HOME_LAYOUT.posterAspectRatio;
+  const { hovered, moving, canMove, hoverProps } = useMouseHover();
   const name = cardName(item, editing);
   // Not started / New EPs / Finished ride on the poster as a chip; in-progress shows "EP n / N" under the title.
   const chip = item.status.kind === 'inProgress' ? null : { label: statusLine(item.status), tone: item.status.kind === 'newEpisodes' ? ('accent' as const) : ('quiet' as const) };
@@ -57,7 +59,8 @@ export function MyListCard({ item, width, large = false, editing, selected, onOp
       aria-checked={editing ? selected : undefined}
       {...webKeyboardProps}
       onPress={() => (editing ? onToggle(series.id) : onOpen(item))}
-      style={(state: PressableInteractionState) => [styles.card, { width, opacity: pressableOpacity(state) }]}>
+      {...hoverProps}
+      style={(state: PressableInteractionState) => [styles.card, HOVER_TRANSITION, cardTransform(state.pressed, canMove, moving), { width, opacity: pressableOpacity(state) }]}>
       <View style={styles.posterBox}>
         <SeriesPoster posterUrl={series.posterUrl} width={width} height={posterHeight} />
         {chip ? (
@@ -78,15 +81,16 @@ export function MyListCard({ item, width, large = false, editing, selected, onOp
             {selected ? <View style={[styles.tick, { borderColor: theme.onAccent }]} /> : null}
           </View>
         ) : null}
+        <PosterHover hovered={hovered && !editing} radius={HOME_LAYOUT.posterRadius} />
         <View aria-hidden style={styles.progressTrack}>
           <View testID="my-list-card-progress" style={[styles.progressFill, { width: `${Math.round(item.progress * 100)}%` }]} />
         </View>
       </View>
-      <Text aria-hidden numberOfLines={1} style={[styles.title, large && styles.titleLarge, { color: theme.text }]}>
+      <Text aria-hidden numberOfLines={1} style={[styles.title, { color: theme.text }]}>
         {series.title}
       </Text>
       {chip ? null : (
-        <Text aria-hidden numberOfLines={1} style={[styles.status, large && styles.statusLarge, { color: theme.textSecondary }]}>
+        <Text aria-hidden numberOfLines={1} style={[styles.status, { color: theme.textSecondary }]}>
           {statusLine(item.status)}
         </Text>
       )}
@@ -118,7 +122,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: MY_LIST_LAYOUT.checkBorderWidth,
     transform: [{ rotate: '45deg' }],
   },
-  posterBox: { borderRadius: Radius.md, overflow: 'hidden' },
+  posterBox: { borderRadius: HOME_LAYOUT.posterRadius, overflow: 'hidden' },
   chip: { position: 'absolute', top: Spacing.two, left: Spacing.two, paddingHorizontal: Spacing.two, paddingVertical: 3, borderRadius: Radius.sm },
   chipAccent: { backgroundColor: Colors.dark.accent },
   chipQuiet: { backgroundColor: Colors.dark.videoControlBg },
@@ -136,6 +140,4 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.sans,
     fontSize: HOME_LAYOUT.smallFontSize,
   },
-  titleLarge: { fontSize: MY_LIST_LAYOUT.wideCardTitleFontSize },
-  statusLarge: { fontSize: MY_LIST_LAYOUT.wideCardMetaFontSize },
 });

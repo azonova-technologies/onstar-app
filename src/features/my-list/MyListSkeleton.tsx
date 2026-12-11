@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Skeleton } from '@/components/ui/Skeleton';
 import { HOME_LAYOUT } from '@/constants/home';
-import { Layout, Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 
 type MyListSkeletonProps = { columns: number; cardWidth: number; contentWidth: number; gutter: number; label: string };
 
@@ -13,7 +13,7 @@ export function MyListSkeleton({ columns, cardWidth, contentWidth, gutter, label
     <View aria-busy aria-label={label} testID="my-list-skeleton" style={[styles.grid, { width: contentWidth, paddingHorizontal: gutter }]}>
       {Array.from({ length: rows * columns }, (_, i) => (
         <View key={i} style={{ width: cardWidth, gap: Spacing.two }}>
-          <Skeleton width={cardWidth} height={cardWidth / Layout.posterAspectRatio} radius={Radius.md} />
+          <Skeleton width={cardWidth} height={cardWidth / HOME_LAYOUT.posterAspectRatio} radius={HOME_LAYOUT.posterRadius} />
           <Skeleton width="80%" height={14} />
           <Skeleton width="45%" height={12} />
         </View>

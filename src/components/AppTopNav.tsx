@@ -7,7 +7,6 @@ import { TopNavAvatar } from '@/components/TopNavAvatar';
 import { VipButton } from '@/components/ui/VipButton';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { APP_NAV_COPY, APP_NAV_LAYOUT, TOP_NAV_LINKS } from '@/constants/app-nav';
-import { HOME_LAYOUT } from '@/constants/home';
 import { ROUTES } from '@/constants/routes';
 import { Colors, FontFamily, Fonts, Layout, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -174,9 +173,8 @@ const styles = StyleSheet.create({
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
   searchIcon: { width: Layout.minTouchTarget, height: Layout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
   row: {
+    // Same full width and gutter as Home, so the logo lines up with the rail headings.
     width: '100%',
-    // Same column and gutter as Home, so the logo lines up with the rail headings.
-    maxWidth: HOME_LAYOUT.pageMaxWidth,
     minHeight: APP_NAV_LAYOUT.topNavHeight,
     flexDirection: 'row',
     alignItems: 'center',

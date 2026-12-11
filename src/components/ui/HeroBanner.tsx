@@ -22,7 +22,7 @@ export type HeroSlide = {
   /** Drawn as a genre badge before the other tags; on desktop the hover bloom takes its Categories colours. */
   genre?: { id: string; label: string };
   imageUrl?: string | null;
-  /** Wide artwork for the desktop hero background; thumbnails keep the poster. */
+  /** Wide artwork for the desktop hero background; the poster is the fallback. */
   bannerUrl?: string | null;
   /** The Play button. */
   onPlay: () => void;
@@ -34,7 +34,7 @@ type HeroBannerProps = {
   slides: readonly HeroSlide[];
   width: number;
   height: number;
-  /** Desktop: details on the left, a thumbnail selector on the lower right (HeroWide). */
+  /** Desktop: details on the left over full-bleed artwork (HeroWide). */
   wide?: boolean;
   /** Top padding so a transparent header can sit over the artwork. */
   topInset?: number;
@@ -45,7 +45,7 @@ type HeroBannerProps = {
 /** After the last scroll event, how long to wait before treating the scroll as finished. Works the same on iOS, Android and web. */
 const SETTLE_MS = 140;
 
-/** Desktop (≥ 1024 px) cross-fades with a thumbnail strip; phones and tablets swipe. */
+/** Desktop (≥ 1024 px) cross-fades on its own; phones and tablets swipe. */
 export function HeroBanner(props: HeroBannerProps) {
   return props.wide ? <HeroWide slides={props.slides} width={props.width} height={props.height} topInset={props.topInset ?? 0} still={props.still} /> : <HeroScroll {...props} />;
 }

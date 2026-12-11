@@ -4,7 +4,7 @@ import { AccessibilityInfo, BackHandler, StyleSheet } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { useLikesStore } from '@/features/for-you/use-series-likes';
-import { MY_LIST_COPY } from '@/constants/my-list';
+import { MY_LIST_COPY, MY_LIST_LAYOUT } from '@/constants/my-list';
 import { playerHref, resumeHref, ROUTES, seriesHref } from '@/constants/routes';
 import { MOCK_SAVED_SERIES } from '@/data/mock-my-list';
 import { useSavesStore } from '@/features/for-you/use-series-saves';
@@ -136,12 +136,12 @@ describe('MyListScreen (5.1)', () => {
       expect(flat(card('ceo-secret-bride')).width).toBe(107);
     });
 
-    it('desktop: big posters (at least 200 px), a bigger title, the same Edit', async () => {
+    it('desktop: the same grid, card and title sizes as Categories, the same Edit', async () => {
       layout.mockReturnValue(DESKTOP);
       await renderMyList();
-      // 4 columns: (960 − 48 − 3 × 16) / 4 → 216 px posters.
-      expect(flat(card('ceo-secret-bride')).width).toBe(216);
-      expect(flat(screen.getByRole('heading', { name: MY_LIST_COPY.title })).fontSize).toBe(MY_LIST_LAYOUT_WIDE_TITLE);
+      // Categories' grid: 7 columns of (960 − 48 − 6 × 10) / 7 → 121 px posters.
+      expect(flat(card('ceo-secret-bride')).width).toBe(121);
+      expect(flat(screen.getByRole('heading', { name: MY_LIST_COPY.title })).fontSize).toBe(MY_LIST_LAYOUT.titleFontSize);
       // Edit works the same on desktop.
       await fireEvent.press(screen.getByTestId('my-list-edit'));
       expect(screen.getByTestId('my-list-edit-bar')).toBeTruthy();
@@ -427,4 +427,3 @@ describe('MyListScreen (5.1)', () => {
   });
 });
 
-const MY_LIST_LAYOUT_WIDE_TITLE = 40;

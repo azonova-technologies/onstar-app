@@ -26,6 +26,7 @@ import { useGenreRails } from '@/features/home/use-genre-rails';
 import { useHomeFeed } from '@/features/home/use-home-feed';
 import { continueWatchingFraction } from '@/features/progress/watch-progress-rules';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
+import { HOVER_TRANSITION } from '@/hooks/use-mouse-hover';
 import { useNavChrome } from '@/store/nav-chrome';
 import type { GenreFilter, HomeRail, Series } from '@/types/home';
 
@@ -58,17 +59,23 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
   const offline = network.isConnected === false || network.isInternetReachable === false;
   const [filter, setFilter] = useState<GenreFilter>('all');
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
+  // Where the rails end (the wordmark block starts), and whether the user has scrolled past them.
+  const [railsEnd, setRailsEnd] = useState(0);
+  const [pastRails, setPastRails] = useState(false);
   const setNavSolid = useNavChrome((state) => state.setSolid);
   const genreRails = useGenreRails(feed.data?.catalogue ?? NO_SERIES, filter);
   const resumeItem = feed.data?.continueWatching.find((item) => !feed.data?.historyHidden?.[item.series.id]);
   const previewSources = useContinuePreviewSources(resumeItem?.series.id);
 
-  const width = Math.min(windowWidth, HOME_LAYOUT.pageMaxWidth);
+  const width = windowWidth;
   const heroHeight = isWide ? Math.round(Math.min(width * 0.46, windowHeight * 0.8)) : Math.round(Math.min(width * 1.45, windowHeight * 0.74));
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const past = event.nativeEvent.contentOffset.y > heroHeight - 96;
     setScrolledPastHero(past);
     setNavSolid(past);
+    const { contentOffset, layoutMeasurement } = event.nativeEvent;
+    // The Continue bar gets out of the way once every rail has scrolled by, and returns on the way back up.
+    setPastRails(railsEnd > 0 && contentOffset.y + layoutMeasurement.height > railsEnd + CONTINUE_BAR.height + CONTINUE_BAR.offset);
   };
   // The desktop nav starts transparent each time Home opens, and goes solid again on other tabs (it is solid there anyway).
   useEffect(() => () => setNavSolid(false), [setNavSolid]);
@@ -133,9 +140,9 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
 
   return (
     <View style={styles.root}>
-      {/* Page backdrop (H5-A desktop, M5 phones): the screen gradient with the accent bloom from the top-right; still, never animated. */}
-      <GradientBox gradient={Gradients.screen} style={styles.backdrop} />
-      <GradientBox gradient={Gradients.screenBloom} direction="fromTopRight" style={styles.backdrop} />
+      {/* Phones (M5): the screen gradient with the accent bloom from the top-right. The web page stays plain black. */}
+      {isWide ? null : <GradientBox gradient={Gradients.screen} style={styles.backdrop} />}
+      {isWide ? null : <GradientBox gradient={Gradients.screenBloom} direction="fromTopRight" style={styles.backdrop} />}
       {isWide ? null : <HomeHeader topInset={insets.top} solid={scrolledPastHero} onSearch={() => router.push(ROUTES.search)} />}
       <ScrollView onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={[styles.scroll, { paddingBottom: resume && isWide ? barSpace : 0 }]}>
         <View style={[styles.column, { width }, isWide ? styles.columnWide : null]}>
@@ -203,13 +210,19 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
               />
             ))}
 
-          <WordmarkFooter width={width} bottomPad={resume && !isWide ? barSpace : 0} />
+          <View onLayout={(event) => setRailsEnd(event.nativeEvent.layout.y)}>
+            <WordmarkFooter width={width} bottomPad={resume && !isWide ? barSpace : 0} />
+          </View>
         </View>
         {isWide ? <HomeFooter year={new Date().getFullYear()} /> : null}
       </ScrollView>
 
       {resume && !backdrop ? (
-        <View pointerEvents="box-none" style={styles.dock}>
+        <View
+          pointerEvents={pastRails ? 'none' : 'box-none'}
+          aria-hidden={pastRails}
+          testID="continue-dock"
+          style={[styles.dock, HOVER_TRANSITION, { opacity: pastRails ? 0 : 1, transform: [{ translateY: pastRails ? CONTINUE_BAR.offset : 0 }] }]}>
           <View style={styles.dockInner}>
             <ContinueBar
               seriesTitle={resume.series.title}

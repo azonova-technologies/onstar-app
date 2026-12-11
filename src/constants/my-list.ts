@@ -49,7 +49,6 @@ export const MY_LIST_TIMING = {
 export const MY_LIST_LAYOUT = {
   /** Wireframe 5.1: big title on the left. */
   titleFontSize: 28,
-  wideTitleFontSize: 40,
   headerHeight: 56,
   headerActionFontSize: 16,
   segmentHeight: Layout.minTouchTarget,
@@ -58,19 +57,6 @@ export const MY_LIST_LAYOUT = {
   segmentFontSize: 15,
   /** Desktop: the segmented control doesn't stretch across the page. */
   wideSegmentMaxWidth: 480,
-  /**
-   * Desktop sizes (2026-12): My List read small in its panel, so posters, gaps, tabs and text all
-   * step up. Posters are at least this wide (5 a row in the panel), between 3 and 6 columns.
-   */
-  wideMinPosterWidth: 200,
-  wideMinColumns: 3,
-  wideMaxColumns: 6,
-  wideCardGap: 16,
-  wideSegmentHeight: 52,
-  wideSegmentFontSize: 17,
-  wideHeaderActionFontSize: 18,
-  wideCardTitleFontSize: 16,
-  wideCardMetaFontSize: 14,
   rowGap: 20,
   sectionGap: 16,
   checkSize: 26,

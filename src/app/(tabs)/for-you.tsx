@@ -1,16 +1,12 @@
-import { useRouter } from 'expo-router';
-
-import { OverlayPanel } from '@/components/OverlayPanel';
-import { ROUTES } from '@/constants/routes';
-import { FOR_YOU_COPY } from '@/constants/for-you';
 import { ForYouScreen } from '@/features/for-you/ForYouScreen';
+import { ForYouDesktop } from '@/features/for-you/ForYouDesktop';
+import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 
-/** Desktop: a pop-up over Home; closing always lands on Home. Phones: the full-screen feed. */
+/**
+ * Desktop: its own page, the Series player page with a feed of series that scrolls. Phones: the
+ * full-screen swipe feed.
+ */
 export default function ForYouRoute() {
-  const router = useRouter();
-  return (
-    <OverlayPanel title={FOR_YOU_COPY.title} onClose={() => router.navigate(ROUTES.home)} size="forYou" anchor="for-you">
-      <ForYouScreen />
-    </OverlayPanel>
-  );
+  const { isWide } = useLayoutMetrics();
+  return isWide ? <ForYouDesktop /> : <ForYouScreen />;
 }
