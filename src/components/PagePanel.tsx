@@ -38,7 +38,7 @@ function WidePanel({ title, onClose, children, size, activeNav }: PagePanelProps
   return (
     <View style={styles.frame}>
       <AppTopNav active={activeNav ?? null} topInset={insets.top} />
-      <OverlayPanel title={title} onClose={onClose} size={size ?? 'profile'}>
+      <OverlayPanel title={title} onClose={onClose} size={size ?? 'profile'} anchor={activeNav ?? undefined}>
         {children}
       </OverlayPanel>
     </View>

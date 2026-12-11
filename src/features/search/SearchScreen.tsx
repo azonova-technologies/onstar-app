@@ -66,7 +66,7 @@ export function SearchScreen() {
   return (
     <View style={[styles.frame, { backgroundColor: theme.background }]}>
       <AppTopNav active={null} topInset={insets.top} onSearch={() => inputRef.current?.focus()} />
-      <OverlayPanel title={SEARCH_COPY.heading} onClose={close} size="search" closeOnEscape={false}>
+      <OverlayPanel title={SEARCH_COPY.heading} onClose={close} size="search" anchor="search" closeOnEscape={false}>
         <SearchPage inputRef={inputRef} />
       </OverlayPanel>
     </View>

@@ -227,7 +227,7 @@ function WideSlide({ slide, active, first, animate, textMaxWidth, hovered }: Wid
       <GradientBox gradient={Gradients.bannerScrim} style={StyleSheet.absoluteFill} />
       {/* Hover (like Home's genre rails): the series' genre colour blooms up from behind the text. */}
       <GradientBox
-        gradient={{ colors: [tint.colors[0], tint.colors[1], Colors.dark.background], locations: [0, 0.3, 0.75] }}
+        gradient={{ colors: [tint.colors[0], tint.colors[1], Colors.dark.transparent], locations: [0, 0.3, 0.75] }}
         direction="fromBottomLeft"
         style={[styles.bloom, HOVER_TRANSITION, { opacity: glow ? HERO_BLOOM_OPACITY : 0 }]}
       />
@@ -289,7 +289,8 @@ const styles = StyleSheet.create({
   },
   thumbOn: { borderColor: Colors.dark.onVideo, opacity: 1 },
   thumbHover: { borderColor: Colors.dark.accent, opacity: 1 },
-  bloom: { position: 'absolute', left: 0, bottom: 0, width: '70%', height: '80%', pointerEvents: 'none' },
+  // Full-bleed and fading to clear: a part-size box ending in a solid colour showed its edges over the artwork.
+  bloom: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, pointerEvents: 'none' },
   titleBar: { width: 56, height: 4, borderRadius: Radius.pill },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   tags: { color: Colors.dark.textSecondary, flexShrink: 1 },

@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Search } from 'lucide-react-native';
+import { useCallback, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { TopNavAvatar } from '@/components/TopNavAvatar';
@@ -11,7 +12,7 @@ import { ROUTES } from '@/constants/routes';
 import { Colors, FontFamily, Fonts, Layout, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
-import { useNavChrome } from '@/store/nav-chrome';
+import { useNavChrome, type NavAnchor } from '@/store/nav-chrome';
 import type { TopNavId } from '@/types/app-nav';
 import type { PressableInteractionState } from '@/types/onboarding';
 
@@ -34,10 +35,12 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
   const transparent = overlay && !solidAfterScroll;
   // Tablet widths: search collapses to an icon so the links, VIP and avatar all fit.
   const compact = width < Layout.breakpoints.desktop;
+  const anchors = useAnchorReport(width);
 
   return (
     <View
       testID="app-top-nav"
+      onLayout={anchors.report}
       role="navigation"
       aria-label={APP_NAV_COPY.mainNavLabel}
       style={[
@@ -59,12 +62,13 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
           <Wordmark logo heading={false} size={APP_NAV_LAYOUT.brandFontSize} />
         </Pressable>
 
-        <View role="tablist" aria-label={APP_NAV_COPY.tabsLabel} style={[styles.links, compact ? styles.linksCompact : null]}>
+        <View role="tablist" aria-label={APP_NAV_COPY.tabsLabel} onLayout={anchors.report} style={[styles.links, compact ? styles.linksCompact : null]}>
           {TOP_NAV_LINKS.map((link) => {
             const isActive = link.id === active;
             return (
               <Pressable
                 key={link.label}
+                ref={anchors.refFor(link.id)}
                 role="tab"
                 aria-selected={isActive}
                 onPress={() => router.navigate(link.href)}
@@ -82,6 +86,7 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
         <View style={styles.actions}>
           {/* WHY: a link to the Search page rather than a field typing in place (2.3 decision I). */}
           <Pressable
+            ref={anchors.refFor('search')}
             role="button"
             aria-label={APP_NAV_COPY.search}
             onPress={onSearch ?? (() => router.push(ROUTES.search))}
@@ -96,8 +101,11 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
               </Text>
             )}
           </Pressable>
-          <VipButton />
+          <View ref={anchors.refFor('vip')}>
+            <VipButton />
+          </View>
           <Pressable
+            ref={anchors.refFor('profile')}
             role="button"
             aria-label={APP_NAV_COPY.profile}
             onPress={() => router.navigate(ROUTES.profile)}
@@ -116,6 +124,29 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
       </View>
     </View>
   );
+}
+
+type Measurable = { measureInWindow?: (callback: (x: number, y: number, width: number) => void) => void };
+
+/**
+ * Tells the drop-down panels where each item sits, so each opens under its own name. Several bars
+ * can be mounted (hidden tabs keep theirs): a hidden one measures 0 wide and is ignored.
+ */
+function useAnchorReport(windowWidth: number) {
+  const setAnchor = useNavChrome((state) => state.setAnchor);
+  const nodes = useRef<Partial<Record<NavAnchor, Measurable | null>>>({});
+  const report = useCallback(() => {
+    for (const [id, node] of Object.entries(nodes.current)) {
+      node?.measureInWindow?.((x, _y, w) => {
+        if (w > 0) setAnchor(id as NavAnchor, { x: Math.round(x), width: Math.round(w) });
+      });
+    }
+  }, [setAnchor]);
+  const refFor = useCallback((id: NavAnchor) => (node: Measurable | null) => {
+    nodes.current[id] = node;
+  }, []);
+  useEffect(report, [report, windowWidth]);
+  return { report, refFor };
 }
 
 /**

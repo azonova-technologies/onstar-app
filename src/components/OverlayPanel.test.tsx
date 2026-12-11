@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useContext } from 'react';
-import { Dimensions, Text } from 'react-native';
+import { Dimensions, StyleSheet, Text } from 'react-native';
 
 import RewardsRoute from '@/app/(tabs)/rewards';
 import SubscriptionRoute from '@/app/subscription';
@@ -9,6 +9,7 @@ import { PanelBackLink } from '@/components/PanelBackLink';
 import { PagePanel } from '@/components/PagePanel';
 import { OVERLAY_LAYOUT } from '@/constants/app-nav';
 import { PanelWidthContext, useLayoutMetrics } from '@/hooks/use-layout-metrics';
+import { useNavChrome } from '@/store/nav-chrome';
 
 jest.mock('expo-router', () => ({ useIsFocused: () => true, useRouter: () => ({ push: jest.fn(), navigate: jest.fn() }) }));
 const mockClose = jest.fn();
@@ -131,6 +132,38 @@ describe('OverlayPanel', () => {
     );
     // useLayoutMetrics reads this on wide windows (see its test): the page's own panel width.
     expect(screen.getByTestId('probe')).toHaveTextContent(String(OVERLAY_LAYOUT.width.profile));
+    jest.restoreAllMocks();
+  });
+
+  it('drops down under its top-bar item, with the pointer on it and the × on the free side', async () => {
+    const window = Dimensions.get('window');
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ ...window, width: 1440, height: 900 });
+    const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style);
+    const close = () => flat('overlay-close');
+
+    // "Rewards" at x 600–680 (centre 640): the notice panel (560) centres on it; × on the right.
+    useNavChrome.getState().setAnchor('rewards', { x: 600, width: 80 });
+    const { unmount } = await render(
+      <OverlayPanel size="notice" title="Rewards" anchor="rewards" onClose={jest.fn()} keyTarget={null}>
+        <Text>soon</Text>
+      </OverlayPanel>,
+    );
+    expect(flat('overlay-frame').marginLeft).toBe(640 - 280);
+    expect(flat('overlay-caret').left).toBe(280 - OVERLAY_LAYOUT.caret / 2);
+    expect(close().left).toBe('100%');
+    await unmount();
+
+    // The avatar at the far right: the panel stays inside the window and the × moves to its left.
+    useNavChrome.getState().setAnchor('profile', { x: 1380, width: 40 });
+    await render(
+      <OverlayPanel size="profile" title="Profile" anchor="profile" onClose={jest.fn()} keyTarget={null}>
+        <Text>me</Text>
+      </OverlayPanel>,
+    );
+    const left = 1440 - OVERLAY_LAYOUT.edge - OVERLAY_LAYOUT.width.profile;
+    expect(flat('overlay-frame').marginLeft).toBe(left);
+    expect(flat('overlay-caret').left).toBe(left + OVERLAY_LAYOUT.width.profile - OVERLAY_LAYOUT.radius - OVERLAY_LAYOUT.caret - left);
+    expect(close().right).toBe('100%');
     jest.restoreAllMocks();
   });
 

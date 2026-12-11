@@ -98,6 +98,8 @@ export const OVERLAY_LAYOUT = {
   /** The close button, outside the panel's top-right corner, and its gap from the panel. */
   closeSize: Layout.minTouchTarget,
   closeGap: 12,
+  /** The pointer at the panel's top edge, aimed at the top-bar item it drops down from. */
+  caret: 14,
 } as const;
 
 /** "‹ Profile" at the top-left of a panel one level below Profile. */
