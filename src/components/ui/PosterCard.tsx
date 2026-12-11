@@ -9,7 +9,7 @@ import { PosterHover } from '@/components/ui/PosterHover';
 import { RankBadge } from '@/components/ui/RankBadge';
 import { Colors, Gradients, Layout, Radius, Spacing, Type } from '@/constants/theme';
 import { useSeriesSave } from '@/features/for-you/use-series-saves';
-import { HOVER_TRANSITION, liftStyle, useMouseHover } from '@/hooks/use-mouse-hover';
+import { cardTransform, HOVER_TRANSITION, liftStyle, useMouseHover } from '@/hooks/use-mouse-hover';
 
 export type PosterBadge = 'Hot' | 'New';
 
@@ -57,12 +57,12 @@ export function PosterCard({ id, title, imageUrl, views, badge, rank, width, sho
   const [failed, setFailed] = useState(false);
   const showImage = Boolean(imageUrl) && !failed;
   const gradient = pickGradient(Gradients.poster, id);
-  const { hovered, moving, hoverProps } = useMouseHover();
+  const { hovered, moving, canMove, hoverProps } = useMouseHover();
   const label = [title, rank === undefined ? null : `Number ${rank}`, badge, views !== undefined ? `${formatViews(views)} views` : null].filter(Boolean).join(', ');
 
   return (
     <View {...hoverProps} style={[{ width }, HOVER_TRANSITION, liftStyle(moving)]}>
-    <Pressable role="link" aria-label={label} onPress={onPress} style={({ pressed }) => [{ width, opacity: pressed ? 0.85 : 1 }]}>
+    <Pressable role="link" aria-label={label} onPress={onPress} style={({ pressed }) => [{ width, opacity: pressed ? 0.85 : 1 }, HOVER_TRANSITION, cardTransform(pressed, canMove, false)]}>
       <View style={[styles.poster, { width, height: width / Layout.posterAspectRatio }]}>
         {showImage ? (
           <Image source={{ uri: imageUrl! }} style={StyleSheet.absoluteFill} contentFit="cover" onError={() => setFailed(true)} accessibilityIgnoresInvertColors />

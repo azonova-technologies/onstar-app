@@ -55,6 +55,8 @@ const setTick = (ms: number) => {
 };
 jest.mock('@/hooks/use-reduced-motion', () => ({ useReducedMotion: jest.fn() }));
 jest.mock('@/features/for-you/share-series', () => ({ shareSeries: jest.fn() }));
+const mockTapHaptic = jest.fn();
+jest.mock('@/lib/haptics', () => ({ tapHaptic: () => mockTapHaptic() }));
 // The DOM keyboard listener is tested on its own; here we drive the actions it would send.
 jest.mock('@/features/player/use-player-keyboard', () => ({ usePlayerKeyboard: jest.fn() }));
 jest.mock('@/features/series/series-detail', () => ({
@@ -173,7 +175,10 @@ describe('SeriesScreen — phone (3.1)', () => {
     await renderSeries({ id: NEW_VIEWER });
     await loaded();
     expect(h1('Monsoon Hearts')).toBeTruthy();
-    expect(screen.getByText('20 of 50 episodes · Romance · Tamil · Ongoing')).toBeTruthy();
+    // M2: the genre is its own badge, a link to it; the line carries the rest.
+    expect(screen.getByText('20 of 50 episodes · Tamil · Ongoing')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('link', { name: 'Romance' }));
+    expect(mockRouter.push).toHaveBeenCalledWith(genreHref('romance'));
     expect(screen.getByRole('button', { name: SERIES_COPY.playEpisode(1) })).toBeTruthy();
     expect(screen.getByText('EP 1–4 free')).toBeTruthy();
 
@@ -220,14 +225,16 @@ describe('SeriesScreen — phone (3.1)', () => {
     expect(keyNames()).toHaveLength(30);
   });
 
-  it('a locked key shows the toast; an open key opens the player', async () => {
+  it('a locked key taps the haptic and shows the toast; an open key opens the player', async () => {
     await renderSeries({ id: RETURNING });
     await loaded();
     await fireEvent.press(key('Episode 13, locked'));
+    expect(mockTapHaptic).toHaveBeenCalledTimes(1);
     expect(toastText()).toHaveTextContent(SERIES_COPY.subscriptionSoon);
     expect(mockRouter.push).not.toHaveBeenCalled();
 
     await fireEvent.press(key('Episode 3'));
+    expect(mockTapHaptic).toHaveBeenCalledTimes(1);
     expect(mockRouter.push).toHaveBeenCalledWith(playerHref(RETURNING, 3));
   });
 

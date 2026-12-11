@@ -155,10 +155,10 @@ export function relatedSeries(catalogue: readonly Series[], series: Series, limi
 }
 
 /** "60 episodes · Romance · Hindi · Completed" (phone, 3.1). */
-export function seriesMeta(series: Series): string {
+export function seriesMeta(series: Series, { withGenre = true }: { withGenre?: boolean } = {}): string {
   return [
     episodesLongLabel(series),
-    genreLabel(series.genre),
+    ...(withGenre ? [genreLabel(series.genre)] : []),
     languageLabel(series.language),
     series.status === 'completed' ? SERIES_COPY.completed : SERIES_COPY.ongoing,
   ].join(SERIES_COPY.metaSeparator);

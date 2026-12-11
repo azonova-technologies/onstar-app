@@ -23,7 +23,7 @@ type ContentRailProps<T> = {
   gap?: number;
   /** Desktop web: arrow buttons at both ends. */
   arrows?: boolean;
-  /** Home genre rails: that genre's gradient, which blooms behind the section on mouse hover (audit H3). */
+  /** That rail's gradient: on desktop it blooms behind the section on mouse hover (H3); on phones only the bar after the title shows, always (M4). */
   tint?: Gradient;
 };
 
@@ -58,7 +58,7 @@ export function ContentRail<T>({ title, items, keyOf, renderItem, onViewAll, gut
             <GradientBox
               gradient={tint}
               direction="right"
-              style={[styles.titleBar, HOVER_TRANSITION, { opacity: bloom ? 1 : 0, transform: [{ translateX: moving ? 0 : -Spacing.two }] }]}
+              style={[styles.titleBar, HOVER_TRANSITION, { opacity: bloom || !isWide ? 1 : 0, transform: [{ translateX: moving || !isWide ? 0 : -Spacing.two }] }]}
             />
           ) : null}
         </View>

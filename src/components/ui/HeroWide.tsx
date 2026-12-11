@@ -20,10 +20,10 @@ type HeroWideProps = { slides: readonly HeroSlide[]; width: number; height: numb
 const EASE = Easing.out(Easing.cubic);
 /** Transition B: a strong ease-in-out, so the new slide neither jolts in nor snaps to a stop. */
 const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
-const TEXT_TOTAL_MS = HERO_CAROUSEL.textInMs + 2 * HERO_CAROUSEL.textStaggerMs;
+export const TEXT_TOTAL_MS = HERO_CAROUSEL.textInMs + 2 * HERO_CAROUSEL.textStaggerMs;
 
 /** One staggered text piece (0 title, 1 tags and synopsis, 2 Play): rises 12 px and fades in, ease-out. */
-function textPiece(textIn: number, textOut: number, index: number) {
+export function textPiece(textIn: number, textOut: number, index: number) {
   'worklet';
   const local = Math.min(1, Math.max(0, (textIn * TEXT_TOTAL_MS - index * HERO_CAROUSEL.textStaggerMs) / HERO_CAROUSEL.textInMs));
   const eased = 1 - (1 - local) ** 3;

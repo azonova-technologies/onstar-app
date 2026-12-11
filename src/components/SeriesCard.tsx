@@ -5,7 +5,7 @@ import { PosterHover } from '@/components/ui/PosterHover';
 import { RankBadge } from '@/components/ui/RankBadge';
 import { HOME_COPY, HOME_LAYOUT } from '@/constants/home';
 import { Fonts, Spacing } from '@/constants/theme';
-import { HOVER_TRANSITION, liftStyle, useMouseHover } from '@/hooks/use-mouse-hover';
+import { cardTransform, HOVER_TRANSITION, useMouseHover } from '@/hooks/use-mouse-hover';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import type { SeriesCardModel } from '@/types/home';
@@ -22,7 +22,7 @@ export function SeriesCard({ card, width, onPress }: SeriesCardProps) {
   const theme = useTheme();
   const { series, subtitle, accessibleSubtitle, rank, progress } = card;
   const posterHeight = width / HOME_LAYOUT.posterAspectRatio;
-  const { hovered, moving, hoverProps } = useMouseHover();
+  const { hovered, moving, canMove, hoverProps } = useMouseHover();
 
   const accessibleName = [series.title, rank === undefined ? null : HOME_COPY.rankLabel(rank), accessibleSubtitle ?? subtitle]
     .filter((part) => part !== null)
@@ -34,7 +34,7 @@ export function SeriesCard({ card, width, onPress }: SeriesCardProps) {
       aria-label={accessibleName}
       onPress={() => onPress(series.id)}
       {...hoverProps}
-      style={(state: PressableInteractionState) => [styles.card, HOVER_TRANSITION, liftStyle(moving), { width, opacity: pressableOpacity(state) }]}>
+      style={(state: PressableInteractionState) => [styles.card, HOVER_TRANSITION, cardTransform(state.pressed, canMove, moving), { width, opacity: pressableOpacity(state) }]}>
       <View>
         <SeriesPoster posterUrl={series.posterUrl} width={width} height={posterHeight} />
         {rank === undefined ? null : <RankBadge rank={rank} />}

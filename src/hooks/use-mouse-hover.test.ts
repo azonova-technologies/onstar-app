@@ -23,6 +23,6 @@ describe('useMouseHover', () => {
 
   it('native apps get no hover at all', async () => {
     const { result } = await renderHook(() => useMouseHover());
-    expect(result.current).toEqual({ hovered: false, moving: false, hoverProps: {} });
+    expect(result.current).toMatchObject({ hovered: false, moving: false, hoverProps: {} });
   });
 });

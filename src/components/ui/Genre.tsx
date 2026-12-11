@@ -4,7 +4,7 @@ import { GradientBox, pickGradient } from '@/components/ui/gradient';
 import { GenreIcon } from '@/components/ui/genre-icons';
 import { Sheen } from '@/components/ui/Sheen';
 import { Colors, Gradients, Layout, Radius, Spacing, Type } from '@/constants/theme';
-import { HOVER, HOVER_TRANSITION, liftStyle, useMouseHover } from '@/hooks/use-mouse-hover';
+import { cardTransform, HOVER, HOVER_TRANSITION, useMouseHover } from '@/hooks/use-mouse-hover';
 
 type GenreChipProps = { label: string; selected?: boolean; onPress: () => void };
 
@@ -43,7 +43,7 @@ type GenreTileProps = {
 /** Gradient tile for "Browse genres" and the taste picker. The gradient is stable per genre id. */
 export function GenreTile({ id, label, icon, width, onPress, selected }: GenreTileProps) {
   const filter = selected !== undefined;
-  const { hovered, moving, hoverProps } = useMouseHover();
+  const { hovered, moving, canMove, hoverProps } = useMouseHover();
   return (
     <Pressable
       role={filter ? 'radio' : 'link'}
@@ -51,7 +51,7 @@ export function GenreTile({ id, label, icon, width, onPress, selected }: GenreTi
       aria-label={label}
       onPress={onPress}
       {...hoverProps}
-      style={({ pressed }) => [{ width, opacity: pressed ? 0.85 : filter && !selected && !hovered ? 0.7 : 1 }, HOVER_TRANSITION, liftStyle(moving, HOVER.lift, 1)]}>
+      style={({ pressed }) => [{ width, opacity: pressed ? 0.85 : filter && !selected && !hovered ? 0.7 : 1 }, HOVER_TRANSITION, cardTransform(pressed, canMove, moving, HOVER.lift, 1)]}>
       <GradientBox
         gradient={pickGradient(Gradients.genre, id)}
         direction="diagonal"
@@ -71,7 +71,7 @@ export function GenreTile({ id, label, icon, width, onPress, selected }: GenreTi
  * link to the genre that lifts and sweeps on mouse hover (P3); without, a static label.
  */
 export function GenreBadge({ id, label, onPress }: { id: string; label: string; onPress?: () => void }) {
-  const { moving, hoverProps } = useMouseHover();
+  const { moving, canMove, hoverProps } = useMouseHover();
   const badge = (
     <GradientBox gradient={pickGradient(Gradients.genre, id)} direction="diagonal" style={styles.badge}>
       <GenreIcon id={id} size={16} color={Colors.dark.onVideo} />
@@ -86,7 +86,7 @@ export function GenreBadge({ id, label, onPress }: { id: string; label: string; 
       aria-label={label}
       onPress={onPress}
       {...hoverProps}
-      style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }, HOVER_TRANSITION, liftStyle(moving, -2, 1)]}>
+      style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }, HOVER_TRANSITION, cardTransform(pressed, canMove, moving, -2, 1)]}>
       {badge}
     </Pressable>
   );

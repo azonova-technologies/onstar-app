@@ -8,9 +8,10 @@ import { HOME_LAYOUT } from '@/constants/home';
 import { SERIES_COPY, SERIES_LAYOUT } from '@/constants/series';
 import { Fonts, Spacing } from '@/constants/theme';
 import { episodeRanges, rangeIndexFor } from '@/features/series/series-detail';
-import { HOVER_TRANSITION } from '@/hooks/use-mouse-hover';
+import { HOVER_TRANSITION, PRESS_SCALE } from '@/hooks/use-mouse-hover';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
+import { tapHaptic } from '@/lib/haptics';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import type { PressableInteractionState } from '@/types/onboarding';
 import type { SeriesEpisode } from '@/types/series';
@@ -59,9 +60,9 @@ export function EpisodeGrid({
   panel = false,
 }: EpisodeGridProps) {
   const theme = useTheme();
-  // P1 (2026-12-11): mouse hover lifts a key 2 px (not under reduced motion) and tints its border.
+  // P1 (2026-12-11): mouse hover lifts a key 2 px and tints its border; M7: a press sinks it (not under reduced motion).
   const reduced = useReducedMotion();
-  const canLift = Platform.OS === 'web' && reduced === false;
+  const canLift = reduced === false;
   const ranges = episodeRanges(episodes.length);
   const defaultIndex = rangeIndexFor(currentEpisode, undefined, episodes.length);
   // A chip the viewer picked stays picked until the page moves to another episode.
@@ -128,7 +129,11 @@ export function EpisodeGrid({
               aria-label={SERIES_COPY.episodeKey(episode.number, { isLocked, isCurrent })}
               {...currentProps(isCurrent)}
               accessibilityState={isCurrent ? { selected: true } : undefined}
-              onPress={() => onSelect(episode)}
+              onPress={() => {
+                // M7: a light tap tells the finger this key is locked before the Unlock sheet opens.
+                if (isLocked) tapHaptic();
+                onSelect(episode);
+              }}
               style={(state: PressableInteractionState) => [
                 styles.key,
                 HOVER_TRANSITION,
@@ -137,7 +142,7 @@ export function EpisodeGrid({
                   backgroundColor: isCurrent ? (panel ? theme.accentSoft : theme.accent) : isLocked ? theme.backgroundElement : 'transparent',
                   borderColor: isCurrent || state.hovered ? theme.accent : isLocked ? theme.border : theme.borderStrong,
                   opacity: pressableOpacity(state),
-                  transform: [{ translateY: state.hovered && !isCurrent && canLift ? -2 : 0 }],
+                  transform: canLift && state.pressed ? [{ scale: PRESS_SCALE }] : [{ translateY: state.hovered && !isCurrent && canLift ? -2 : 0 }],
                 },
                 panel ? { height: keyWidth } : null,
               ]}>

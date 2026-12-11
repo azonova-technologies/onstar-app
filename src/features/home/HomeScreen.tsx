@@ -130,13 +130,9 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
 
   return (
     <View style={styles.root}>
-      {/* Desktop page backdrop (audit H5-A): the screen gradient with the accent bloom from the top-right; still, never animated. */}
-      {isWide ? (
-        <>
-          <GradientBox gradient={Gradients.screen} style={styles.backdrop} />
-          <GradientBox gradient={Gradients.screenBloom} direction="fromTopRight" style={styles.backdrop} />
-        </>
-      ) : null}
+      {/* Page backdrop (H5-A desktop, M5 phones): the screen gradient with the accent bloom from the top-right; still, never animated. */}
+      <GradientBox gradient={Gradients.screen} style={styles.backdrop} />
+      <GradientBox gradient={Gradients.screenBloom} direction="fromTopRight" style={styles.backdrop} />
       {isWide ? null : <HomeHeader topInset={insets.top} solid={scrolledPastHero} onSearch={() => router.push(ROUTES.search)} />}
       <ScrollView onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={[styles.scroll, { paddingBottom: resume && isWide ? barSpace : 0 }]}>
         <View style={[styles.column, { width }, isWide ? styles.columnWide : null]}>
@@ -157,7 +153,7 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
               onViewAll={() => router.push(collectionHref(HOME_RAIL_IDS.trending))}
               gutter={gutter}
               arrows={isWide}
-              tint={RailTints.trending}
+              tint={isWide ? RailTints.trending : undefined}
               renderItem={(series, index) => (
                 <PosterCard showSave rank={index + 1} id={series.id} title={series.title} imageUrl={series.posterUrl} width={posterWidth} onPress={() => openSeries(series.id)} />
               )}
@@ -172,7 +168,7 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
               onViewAll={() => router.push(collectionHref(HOME_RAIL_IDS.newReleases))}
               gutter={gutter}
               arrows={isWide}
-              tint={RailTints.newReleases}
+              tint={isWide ? RailTints.newReleases : undefined}
               renderItem={(series) => <PosterCard showSave id={series.id} title={series.title} imageUrl={series.posterUrl} badge={badgeFor(series, true)} width={posterWidth} onPress={() => openSeries(series.id)} />}
             />
           ) : null}

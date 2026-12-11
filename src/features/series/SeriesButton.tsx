@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { Sheen } from '@/components/ui/Sheen';
 
 import { SERIES_LAYOUT } from '@/constants/series';
 import { Fonts, Spacing } from '@/constants/theme';
-import { HOVER_TRANSITION } from '@/hooks/use-mouse-hover';
+import { HOVER_TRANSITION, PRESS_SCALE } from '@/hooks/use-mouse-hover';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
@@ -45,7 +45,8 @@ export function SeriesButton({
   const theme = useTheme();
   // P2 (2026-12-11): hover brightens the border and lifts 1 px (mouse only, not under reduced motion); a press sinks to 0.97.
   const reduced = useReducedMotion();
-  const canMove = Platform.OS === 'web' && reduced === false;
+  // Hover never fires on phones, so this only gates motion; the press scale (M3) applies everywhere.
+  const canMove = reduced === false;
   const isPrimary = variant === 'primary';
   const color = isPrimary ? theme.onAccent : theme.text;
 
@@ -68,7 +69,7 @@ export function SeriesButton({
           paddingHorizontal: label ? Spacing.three : 0,
           minWidth: label ? undefined : height,
           opacity: pressableOpacity(state),
-          transform: canMove && state.pressed ? [{ scale: 0.97 }] : [{ translateY: canMove && state.hovered ? -1 : 0 }],
+          transform: canMove && state.pressed ? [{ scale: PRESS_SCALE }] : [{ translateY: canMove && state.hovered ? -1 : 0 }],
         },
       ]}>
       {(state: PressableInteractionState) => (
