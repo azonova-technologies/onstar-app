@@ -17,6 +17,8 @@ import { useReducedMotion } from '@/hooks/use-reduced-motion';
 type HeroWideProps = { slides: readonly HeroSlide[]; width: number; height: number; topInset: number; still?: boolean };
 
 const EASE = Easing.out(Easing.cubic);
+/** The genre colour stays a tint over the artwork, never a fill. */
+const HERO_BLOOM_OPACITY = 0.35;
 const ARROW = Layout.minTouchTarget;
 
 /** First poster of the strip window that keeps `active` in view, moving the window as little as possible. */
@@ -89,7 +91,7 @@ export function HeroWide({ slides, width, height, topInset, still = false }: Her
       onBlur={() => setFocused(false)}
       {...hoverProps}>
       {slides.map((slide, i) => (
-        <WideSlide key={slide.id} slide={slide} active={i === index} first={i === 0} animate={reduced === false} textMaxWidth={textMaxWidth} />
+        <WideSlide key={slide.id} slide={slide} active={i === index} first={i === 0} animate={reduced === false} textMaxWidth={textMaxWidth} hovered={hovered} />
       ))}
 
       <View style={styles.strip}>
@@ -150,9 +152,11 @@ function StripArrow({ dir, onPress }: { dir: -1 | 1; onPress: () => void }) {
   );
 }
 
-type WideSlideProps = { slide: HeroSlide; active: boolean; first: boolean; animate: boolean; textMaxWidth: number };
+type WideSlideProps = { slide: HeroSlide; active: boolean; first: boolean; animate: boolean; textMaxWidth: number; hovered: boolean };
 
-function WideSlide({ slide, active, first, animate, textMaxWidth }: WideSlideProps) {
+function WideSlide({ slide, active, first, animate, textMaxWidth, hovered }: WideSlideProps) {
+  const tint = pickGradient(Gradients.genre, slide.genreId ?? slide.id);
+  const glow = hovered && active;
   const layerRef = useRef<View>(null);
   // Web: a faded-out slide's Play button must leave the Tab order, not only the accessibility tree.
   useEffect(() => applyInert(layerRef.current as unknown as { inert?: boolean } | null, active), [active]);
@@ -189,12 +193,23 @@ function WideSlide({ slide, active, first, animate, textMaxWidth }: WideSlidePro
       </Animated.View>
       <GradientBox gradient={Gradients.heroSideScrim} direction="right" style={StyleSheet.absoluteFill} />
       <GradientBox gradient={Gradients.bannerScrim} style={StyleSheet.absoluteFill} />
+      {/* Hover (like Home's genre rails): the series' genre colour blooms up from behind the text. */}
+      <GradientBox
+        gradient={{ colors: [tint.colors[0], tint.colors[1], Colors.dark.background], locations: [0, 0.3, 0.75] }}
+        direction="fromBottomLeft"
+        style={[styles.bloom, HOVER_TRANSITION, { opacity: glow ? HERO_BLOOM_OPACITY : 0 }]}
+      />
       <Pressable role="link" aria-label={`Open ${slide.title}`} onPress={slide.onOpen} style={StyleSheet.absoluteFill} tabIndex={active ? 0 : -1} />
       <Animated.View pointerEvents="box-none" style={[styles.text, { maxWidth: textMaxWidth }, textStyle]}>
         <View pointerEvents="none" style={styles.titleBlock}>
           <Text role="heading" aria-level={2} numberOfLines={2} style={[Type.display, styles.title]}>
             {slide.title}
           </Text>
+          <GradientBox
+            gradient={tint}
+            direction="right"
+            style={[styles.titleBar, HOVER_TRANSITION, { opacity: glow ? 1 : 0, transform: [{ translateX: glow && animate ? 0 : -Spacing.two }] }]}
+          />
           <Text numberOfLines={1} style={[Type.bodyStrong, { color: Colors.dark.textSecondary }]}>
             {slide.tags.join('  ·  ')}
           </Text>
@@ -233,6 +248,8 @@ const styles = StyleSheet.create({
   },
   thumbOn: { borderColor: Colors.dark.onVideo, opacity: 1 },
   thumbHover: { borderColor: Colors.dark.accent, opacity: 1 },
+  bloom: { position: 'absolute', left: 0, bottom: 0, width: '70%', height: '80%', pointerEvents: 'none' },
+  titleBar: { width: 56, height: 4, borderRadius: Radius.pill },
   arrow: {
     width: ARROW,
     height: ARROW,

@@ -16,6 +16,8 @@ export type HeroSlide = {
   tags: readonly string[];
   /** Desktop only: two lines under the tags. */
   synopsis?: string;
+  /** Desktop hover: the bloom and title bar take this genre's Categories colours. */
+  genreId?: string;
   imageUrl?: string | null;
   /** Wide artwork for the desktop hero background; thumbnails keep the poster. */
   bannerUrl?: string | null;

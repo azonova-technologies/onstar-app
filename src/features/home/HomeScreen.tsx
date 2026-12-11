@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { WordmarkFooter } from '@/components/ui/WordmarkFooter';
 import { CONTINUE_BAR, HOME_COPY, HOME_LAYOUT, HOME_RAIL_IDS } from '@/constants/home';
 import { collectionHref, resumeHref, ROUTES, seriesHref } from '@/constants/routes';
-import { Colors, Gradients, Layout, Spacing } from '@/constants/theme';
+import { Colors, Gradients, Layout, RailTints, Spacing } from '@/constants/theme';
 import { ContinuePreview } from '@/features/home/ContinuePreview';
 import { useContinuePreviewSources } from '@/features/home/use-continue-preview-sources';
 import { HomeFooter } from '@/features/home/HomeFooter';
@@ -114,6 +114,7 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
     title: banner.series.title,
     tags: [genreLabel(banner.series.genre), languageLabel(banner.series.language), episodesLongLabel(banner.series)],
     synopsis: banner.series.hook,
+    genreId: banner.series.genre,
     imageUrl: banner.series.posterUrl,
     bannerUrl: banner.series.bannerUrl,
     onPlay: () => openSeries(banner.series.id),
@@ -156,6 +157,7 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
               onViewAll={() => router.push(collectionHref(HOME_RAIL_IDS.trending))}
               gutter={gutter}
               arrows={isWide}
+              tint={RailTints.trending}
               renderItem={(series, index) => (
                 <PosterCard showSave rank={index + 1} id={series.id} title={series.title} imageUrl={series.posterUrl} width={posterWidth} onPress={() => openSeries(series.id)} />
               )}
@@ -170,6 +172,7 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
               onViewAll={() => router.push(collectionHref(HOME_RAIL_IDS.newReleases))}
               gutter={gutter}
               arrows={isWide}
+              tint={RailTints.newReleases}
               renderItem={(series) => <PosterCard showSave id={series.id} title={series.title} imageUrl={series.posterUrl} badge={badgeFor(series, true)} width={posterWidth} onPress={() => openSeries(series.id)} />}
             />
           ) : null}

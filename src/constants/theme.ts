@@ -122,6 +122,9 @@ export const Gradients = {
   ],
 } as const satisfies Record<string, Gradient | readonly Gradient[]>;
 
+/** Hover bloom of Home's fixed rails, from colours they already wear: Trending the amber of its HOT badges, New releases the blue of NEW. */
+export const RailTints = { trending: Gradients.genre[3], newReleases: Gradients.accent } as const;
+
 export const Fonts = Platform.select({
   ios: {
     /** System font: used by screens that have not moved to the type scale yet. */

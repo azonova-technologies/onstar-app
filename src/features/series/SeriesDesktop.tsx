@@ -11,7 +11,9 @@ import { ShareIcon } from '@/components/icons/ShareIcon';
 import { FOR_YOU_COLORS } from '@/constants/for-you';
 import { HOME_LAYOUT } from '@/constants/home';
 import { PLAYER_COPY, SERIES_COPY, SERIES_LAYOUT } from '@/constants/series';
-import { Colors, Fonts, Spacing, Type } from '@/constants/theme';
+import { GenreIcon } from '@/components/ui/genre-icons';
+import { GradientBox, pickGradient } from '@/components/ui/gradient';
+import { Colors, Fonts, Gradients, Spacing, Type } from '@/constants/theme';
 import { useSeriesLike } from '@/features/for-you/use-series-likes';
 import { useSeriesSave } from '@/features/for-you/use-series-saves';
 import { Breadcrumb } from '@/features/genre/Breadcrumb';
@@ -272,7 +274,11 @@ export function SeriesDesktop({
                   aria-label={genreLabel(series.genre)}
                   onPress={() => nav.openGenre(series.genre)}
                   style={(state: PressableInteractionState) => ({ opacity: pressableOpacity(state) })}>
-                  <Text style={[styles.tag, { color: theme.text, borderColor: theme.borderStrong }]}>{genreLabel(series.genre)}</Text>
+                  {/* The genre wears its Categories-tile colours and icon, so it reads as the way into that genre. */}
+                  <GradientBox gradient={pickGradient(Gradients.genre, series.genre)} direction="diagonal" style={styles.genreTag}>
+                    <GenreIcon id={series.genre} size={16} color={Colors.dark.onVideo} />
+                    <Text style={[Type.caption, { color: Colors.dark.onVideo }]}>{genreLabel(series.genre)}</Text>
+                  </GradientBox>
                 </Pressable>
                 {series.tags.map((tag) => (
                   <Text key={tag} style={[styles.tag, { color: theme.textSecondary, borderColor: theme.border }]}>
@@ -400,6 +406,15 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: Spacing.two,
+  },
+  genreTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one + Spacing.half,
+    borderRadius: 999,
+    overflow: 'hidden',
+    paddingHorizontal: Spacing.three - Spacing.one,
+    paddingVertical: Spacing.one + Spacing.half + 1,
   },
   tag: {
     ...Type.caption,

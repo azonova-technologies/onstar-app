@@ -4,7 +4,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 
 import { Gradients, type Gradient } from '@/constants/theme';
 
-type Direction = 'down' | 'up' | 'diagonal' | 'right' | 'fromTopRight';
+type Direction = 'down' | 'up' | 'diagonal' | 'right' | 'fromTopRight' | 'fromBottomLeft';
 
 const POINTS: Record<Direction, { start: { x: number; y: number }; end: { x: number; y: number } }> = {
   down: { start: { x: 0.5, y: 0 }, end: { x: 0.5, y: 1 } },
@@ -12,6 +12,7 @@ const POINTS: Record<Direction, { start: { x: number; y: number }; end: { x: num
   diagonal: { start: { x: 0, y: 0 }, end: { x: 1, y: 1 } },
   right: { start: { x: 0, y: 0.5 }, end: { x: 1, y: 0.5 } },
   fromTopRight: { start: { x: 1, y: 0 }, end: { x: 0, y: 1 } },
+  fromBottomLeft: { start: { x: 0, y: 1 }, end: { x: 1, y: 0 } },
 };
 
 type GradientBoxProps = {
