@@ -34,3 +34,8 @@ export function layoutMetricsFor(windowWidth: number, isHydrated: boolean): Layo
     contentWidth: Math.min(windowWidth, HOME_LAYOUT.maxContentWidth),
   };
 }
+
+/** True inside a desktop overlay panel. */
+export function useInPanel(): boolean {
+  return useContext(PanelWidthContext) !== null;
+}

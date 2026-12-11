@@ -43,6 +43,18 @@ jest.mock('@/features/settings/settings-actions', () => ({
   saveProfileSetting: jest.fn(),
   logOut: jest.fn(),
 }));
+// Desktop wraps the page in Profile's panel; here a stand-in with its × (the panel has its own tests).
+jest.mock('@/components/ProfileSubpagePanel', () => {
+  const { Pressable, View } = jest.requireActual('react-native');
+  return {
+    ProfileSubpagePanel: ({ children, onClose }: { children: React.ReactNode; onClose: () => void }) => (
+      <View testID="subpage-panel">
+        <Pressable role="button" aria-label="Close panel" onPress={onClose} />
+        {children}
+      </View>
+    ),
+  };
+});
 jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
 jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'dark') }));
 
@@ -165,15 +177,15 @@ describe('Settings (6.2)', () => {
       expect(flat(label).color).toBe(SETTINGS_COLORS.danger);
     });
 
-    it('desktop: breadcrumb Home › Profile › Settings, 32 px title, 720 px column, rows 12 px inside', async () => {
+    it('desktop: in Profile\'s panel with ‹ Profile, 32 px title, 720 px column, rows 12 px inside', async () => {
       layout.mockReturnValue(DESKTOP);
       await renderSettings();
       expect(flat(heading(SETTINGS_COPY.title, 1)).fontSize).toBe(SETTINGS_LAYOUT.wideTitleFontSize);
       expect(flat(screen.getByTestId('settings-column')).maxWidth).toBe(SETTINGS_LAYOUT.wideMaxWidth);
       expect(flat(toggle('autoplayNext')).paddingHorizontal).toBe(SETTINGS_LAYOUT.widePaddingHorizontal);
-      await fireEvent.press(screen.getByRole('link', { name: SETTINGS_COPY.profile }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Back to Profile' }));
       expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.profile);
-      await fireEvent.press(screen.getByRole('link', { name: SETTINGS_COPY.home }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Close panel' }));
       expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.home);
     });
   });

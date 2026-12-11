@@ -5,6 +5,8 @@ import { Dimensions, Text } from 'react-native';
 import RewardsRoute from '@/app/(tabs)/rewards';
 import SubscriptionRoute from '@/app/subscription';
 import { OverlayPanel } from '@/components/OverlayPanel';
+import { PanelBackLink } from '@/components/PanelBackLink';
+import { ProfileSubpagePanel } from '@/components/ProfileSubpagePanel';
 import { OVERLAY_LAYOUT } from '@/constants/app-nav';
 import { PanelWidthContext, useLayoutMetrics } from '@/hooks/use-layout-metrics';
 
@@ -151,15 +153,40 @@ describe('OverlayPanel', () => {
     expect(mockClose).toHaveBeenCalledTimes(1);
   });
 
+  it('pages under Profile open in a panel the size of Profile\'s, a ‹ Profile back and a ×; phones get the page alone', async () => {
+    mockMetrics.mockReturnValue({ isWide: true, contentWidth: 1440 });
+    const onClose = jest.fn();
+    const back = jest.fn();
+    const page = (
+      <ProfileSubpagePanel title="Settings" onClose={onClose}>
+        <PanelBackLink label="Profile" onPress={back} />
+      </ProfileSubpagePanel>
+    );
+    const { unmount } = await render(page);
+    expect(screen.getByTestId('overlay-panel')).toHaveProp('aria-label', 'Settings');
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to Profile' }));
+    expect(back).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Close Settings' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await unmount();
+
+    mockMetrics.mockReturnValue({ isWide: false, contentWidth: 390 });
+    const phone = await render(page);
+    expect(screen.queryByTestId('overlay-panel')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back to Profile' })).toBeTruthy();
+    await phone.unmount();
+  });
+
   it('the crown (Subscription) opens as a notice panel on desktop, and as its own page with Back on phones', async () => {
     const { unmount } = await render(<SubscriptionRoute />);
     expect(screen.getByTestId('overlay-panel')).toHaveProp('aria-label', 'Subscription');
     expect(screen.getByTestId('app-top-nav')).toBeTruthy();
-    unmount();
+    await unmount();
 
     mockMetrics.mockReturnValue({ isWide: false, contentWidth: 390 });
     await render(<SubscriptionRoute />);
     expect(screen.queryByTestId('overlay-panel')).toBeNull();
     expect(screen.getByRole('button', { name: /back/i })).toBeTruthy();
   });
+
 });

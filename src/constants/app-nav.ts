@@ -100,6 +100,9 @@ export const OVERLAY_LAYOUT = {
   closeGap: 12,
 } as const;
 
+/** "‹ Profile" at the top-left of a panel one level below Profile. */
+export const PANEL_BACK_LAYOUT = { height: 36, fontSize: 15 } as const;
+
 export const OVERLAY_COPY = {
   close: (title: string) => `Close ${title}`,
 } as const;

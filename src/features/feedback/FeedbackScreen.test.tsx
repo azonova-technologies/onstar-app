@@ -70,6 +70,18 @@ jest.mock('@/lib/supabase', () => {
   return { supabase: { from: () => query(), auth: {} } };
 });
 jest.mock('@/features/profile/use-profile', () => ({ returnToProfile: jest.fn() }));
+// Desktop wraps the page in Profile's panel; here a stand-in with its × (the panel has its own tests).
+jest.mock('@/components/ProfileSubpagePanel', () => {
+  const { Pressable, View } = jest.requireActual('react-native');
+  return {
+    ProfileSubpagePanel: ({ children, onClose }: { children: React.ReactNode; onClose: () => void }) => (
+      <View testID="subpage-panel">
+        <Pressable role="button" aria-label="Close panel" onPress={onClose} />
+        {children}
+      </View>
+    ),
+  };
+});
 jest.mock('@/hooks/use-layout-metrics', () => ({ useLayoutMetrics: jest.fn() }));
 jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'dark') }));
 
@@ -170,16 +182,15 @@ describe('Feedback (6.4)', () => {
       expect(flat(sendButton()).opacity).toBe(1);
     });
 
-    it('desktop: top bar, Home › Profile › Feedback, 32 px title, 480 px column, button at the end', async () => {
+    it('desktop: in Profile\'s panel with ‹ Profile, 32 px title, 720 px column, button at the end', async () => {
       layout.mockReturnValue(DESKTOP);
       await renderFeedback();
-      expect(screen.getByRole('button', { name: 'Profile' })).toBeTruthy();
-      expect(screen.getByRole('link', { name: 'Home' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Back to Profile' })).toBeTruthy();
       expect(flat(screen.getByRole('heading', { name: FEEDBACK_COPY.title })).fontSize).toBe(32);
-      expect(flat(screen.getByTestId('feedback-column')).maxWidth).toBe(480);
+      expect(flat(screen.getByTestId('feedback-column')).maxWidth).toBe(720);
       expect(screen.queryByTestId('feedback-bottom-bar')).toBeNull();
       expect(within(screen.getByTestId('feedback-form')).getByRole('button', { name: FEEDBACK_COPY.send })).toBeTruthy();
-      await press(screen.getByRole('link', { name: 'Home' }));
+      await press(screen.getByRole('button', { name: 'Close panel' }));
       expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.home);
     });
 
@@ -475,11 +486,11 @@ describe('Feedback (6.4)', () => {
       spy.mockRestore();
     });
 
-    it('the Home crumb asks too, and Discard then goes Home', async () => {
+    it('closing the panel asks too, and Discard then goes Home', async () => {
       layout.mockReturnValue(DESKTOP);
       await renderFeedback();
       await type('Something to say');
-      await press(screen.getByRole('link', { name: 'Home' }));
+      await press(screen.getByRole('button', { name: 'Close panel' }));
       await press(screen.getByRole('button', { name: 'Discard' }));
       expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.home);
       expect(mockRouter.back).not.toHaveBeenCalled();

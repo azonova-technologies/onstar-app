@@ -3,8 +3,9 @@ import type { Ref } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppTopNav } from '@/components/AppTopNav';
 import { BackButton } from '@/components/BackButton';
+import { PanelBackLink } from '@/components/PanelBackLink';
+import { ProfileSubpagePanel } from '@/components/ProfileSubpagePanel';
 import { ComingSoonToast } from '@/components/ComingSoonToast';
 import { FEEDBACK_COPY, FEEDBACK_LAYOUT } from '@/constants/feedback';
 import { HOME_LAYOUT } from '@/constants/home';
@@ -19,7 +20,6 @@ import {
   TopicChips,
 } from '@/features/feedback/FeedbackFields';
 import { useFeedback } from '@/features/feedback/use-feedback';
-import { Breadcrumb } from '@/features/genre/Breadcrumb';
 import { GuestSignInCard } from '@/features/profile/GuestSignInCard';
 import { useAnnounceOnIos } from '@/hooks/use-announce-on-ios';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
@@ -32,6 +32,17 @@ import { useTheme } from '@/hooks/use-theme';
  * `Home › Profile › Feedback`, a 32 px title, a 480 px form and the button at its end.
  */
 export function FeedbackScreen() {
+  const state = useFeedback();
+  // Desktop: in a panel the size of Profile's; × and Esc go Home through the page's own handler.
+  return (
+    <ProfileSubpagePanel title={FEEDBACK_COPY.title} onClose={state.goHome}>
+      <FeedbackPage state={state} />
+    </ProfileSubpagePanel>
+  );
+}
+
+/** Laid out inside the panel, so it sizes to it on desktop. */
+function FeedbackPage({ state }: { state: ReturnType<typeof useFeedback> }) {
   const theme = useTheme();
   const errorColor = useErrorColor();
   const insets = useSafeAreaInsets();
@@ -60,12 +71,11 @@ export function FeedbackScreen() {
     toggleContact,
     submit,
     back,
-    goHome,
     goProfile,
     closeDialog,
     discard,
     signIn,
-  } = useFeedback();
+  } = state;
   useAnnounceOnIos(sendError);
 
   if (contentWidth === null) {
@@ -157,14 +167,10 @@ export function FeedbackScreen() {
       <Stack.Screen options={{ gestureEnabled: !dirty }} />
       {isWide ? (
         <>
-          <AppTopNav active="profile" topInset={insets.top} />
+          {/* Desktop: inside Profile's panel (the route adds it), under the top bar. */}
           <View style={column}>
             <View testID="feedback-header" style={[styles.wideHeader, inner]}>
-              <Breadcrumb
-                current={FEEDBACK_COPY.title}
-                onHome={goHome}
-                trail={[{ label: FEEDBACK_COPY.profile, onPress: goProfile }]}
-              />
+              <PanelBackLink label={FEEDBACK_COPY.profile} onPress={goProfile} />
               {title}
             </View>
           </View>
