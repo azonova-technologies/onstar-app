@@ -5,7 +5,7 @@ import { Motion } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 /** Lift sizes for hover (2026-12-11 audit H1, H2, H4). */
-export const HOVER = { lift: -6, scale: 1.03, thumbLift: -4 } as const;
+export const HOVER = { lift: -6, scale: 1.03 } as const;
 
 /** M3 (2026-12-11): a pressed card or button sinks slightly, on phones and the web alike. */
 export const PRESS_SCALE = 0.97;

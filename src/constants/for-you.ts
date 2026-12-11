@@ -1,6 +1,8 @@
 import { Colors, Layout, Scrims } from '@/constants/theme';
 export const FOR_YOU_COPY = {
   title: 'For You',
+  /** Desktop page: the round back button beside the player, as on the Series page. */
+  backHome: 'Back to Home',
   loading: 'Loading For You',
   errorTitle: 'Couldn’t load For You',
   errorBody: 'Check your connection and try again.',

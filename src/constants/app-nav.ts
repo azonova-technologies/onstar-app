@@ -82,9 +82,8 @@ export const OVERLAY_LAYOUT = {
     /** Search's own column is 720 px plus its gutters. */
     search: 768,
     categories: 1280,
-    /** The 9:16 player and its action rail, with room beside them for the Episodes column. */
-    forYou: 900,
-    myList: 1200,
+    /** Same width as Categories, so the two grids match. */
+    myList: 1280,
     profile: 840,
     /** Coming-soon notices (Rewards, Subscription). */
     notice: 560,
@@ -95,9 +94,6 @@ export const OVERLAY_LAYOUT = {
   top: 12,
   bottom: 24,
   radius: 16,
-  /** The close button, outside the panel's top-right corner, and its gap from the panel. */
-  closeSize: Layout.minTouchTarget,
-  closeGap: 12,
   /** The pointer at the panel's top edge, aimed at the top-bar item it drops down from. */
   caret: 14,
 } as const;
@@ -105,9 +101,5 @@ export const OVERLAY_LAYOUT = {
 /** "‹ Profile" at the top-left of a panel one level below Profile. */
 export const PANEL_BACK_LAYOUT = { height: 36, fontSize: 15 } as const;
 export const PANEL_BACK_COPY = { back: 'Back' } as const;
-
-export const OVERLAY_COPY = {
-  close: (title: string) => `Close ${title}`,
-} as const;
 
 export type OverlaySize = keyof typeof OVERLAY_LAYOUT.width;

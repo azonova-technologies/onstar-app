@@ -13,8 +13,6 @@ type MyListSegmentsProps = {
   active: MyListTab;
   onChange: (tab: MyListTab) => void;
   maxWidth?: number;
-  /** Desktop: taller tabs, larger labels. */
-  large?: boolean;
 };
 
 const TABS: readonly { id: MyListTab; label: string }[] = [
@@ -26,7 +24,7 @@ const TABS: readonly { id: MyListTab; label: string }[] = [
 const BORDER = MY_LIST_LAYOUT.segmentBorderWidth;
 
 /** Segmented control: Saved | Liked | History. One accent pill slides to the active tab. */
-export function MyListSegments({ active, onChange, maxWidth, large = false }: MyListSegmentsProps) {
+export function MyListSegments({ active, onChange, maxWidth }: MyListSegmentsProps) {
   const theme = useTheme();
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
@@ -67,8 +65,8 @@ export function MyListSegments({ active, onChange, maxWidth, large = false }: My
             role="tab"
             aria-selected={selected}
             onPress={() => onChange(tab.id)}
-            style={(state: PressableInteractionState) => [styles.segment, large && styles.segmentLarge, { opacity: pressableOpacity(state) }]}>
-            <Text style={[styles.label, large && styles.labelLarge, { color: selected ? Colors.dark.onAccent : theme.textSecondary }]}>{tab.label}</Text>
+            style={(state: PressableInteractionState) => [styles.segment, { opacity: pressableOpacity(state) }]}>
+            <Text style={[styles.label, { color: selected ? Colors.dark.onAccent : theme.textSecondary }]}>{tab.label}</Text>
           </Pressable>
         );
       })}
@@ -98,8 +96,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentLarge: { minHeight: MY_LIST_LAYOUT.wideSegmentHeight },
-  labelLarge: { fontSize: MY_LIST_LAYOUT.wideSegmentFontSize },
   label: {
     fontFamily: Fonts.sans,
     fontSize: MY_LIST_LAYOUT.segmentFontSize,

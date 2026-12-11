@@ -390,7 +390,6 @@ describe('SeriesScreen — desktop (page 8)', () => {
     expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '11' });
 
     const next = screen.getByRole('button', { name: PLAYER_COPY.nextEpisodeLabel(13, true) });
-    expect(next).toHaveTextContent('EP 13 ›');
     await fireEvent.press(next);
     unlockDialog(13);
     expect(mockRouter.setParams).toHaveBeenCalledTimes(1);

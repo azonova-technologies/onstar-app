@@ -81,7 +81,7 @@ export function SeriesScreen() {
         <SeriesDesktop
           detail={detail}
           episode={desktopEpisode(detail, params.ep)}
-          contentWidth={Math.min(windowWidth, HOME_LAYOUT.pageMaxWidth)}
+          contentWidth={windowWidth}
           isVisible={isVisible}
           nav={nav}
           onShare={share}

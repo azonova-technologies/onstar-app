@@ -59,8 +59,9 @@ export function MyListScreen() {
 
   const gutter = isWide ? HOME_LAYOUT.wideGutter : HOME_LAYOUT.mobileGutter;
   const innerWidth = contentWidth - gutter * 2;
-  const columns = isWide ? myListWideColumns(innerWidth) : gridColumns(innerWidth, false);
-  const cardGap = isWide ? MY_LIST_LAYOUT.wideCardGap : HOME_LAYOUT.cardGap;
+  // Same grid, card and type sizes as Categories (SeriesGridScreen), so the two pages read alike.
+  const columns = gridColumns(innerWidth, isWide);
+  const cardGap = HOME_LAYOUT.cardGap;
   const cardWidth = Math.floor((innerWidth - cardGap * (columns - 1)) / columns);
   const onSaved = tab === 'saved';
   const showEdit = onSaved && !list.isPending && list.items.length > 0;
@@ -116,7 +117,6 @@ export function MyListScreen() {
           <MyListCard
             item={item}
             width={cardWidth}
-            large={isWide}
             editing={list.editing}
             selected={list.selection.includes(item.series.id)}
             onOpen={list.open}
@@ -137,7 +137,7 @@ export function MyListScreen() {
           <Text
             role="heading"
             aria-level={1}
-            style={[styles.title, { color: theme.text, fontSize: isWide ? MY_LIST_LAYOUT.wideTitleFontSize : MY_LIST_LAYOUT.titleFontSize }]}>
+            style={[styles.title, { color: theme.text, fontSize: MY_LIST_LAYOUT.titleFontSize }]}>
             {MY_LIST_COPY.title}
           </Text>
           {showEdit ? (
@@ -147,7 +147,7 @@ export function MyListScreen() {
               aria-label={list.editing ? MY_LIST_COPY.doneLabel : MY_LIST_COPY.editLabel}
               onPress={list.editing ? list.stopEditing : list.startEditing}
               style={(state: PressableInteractionState) => [styles.headerAction, { opacity: pressableOpacity(state) }]}>
-              <Text style={[styles.headerActionLabel, isWide && styles.headerActionLabelWide, { color: theme.text }]}>
+              <Text style={[styles.headerActionLabel, { color: theme.text }]}>
                 {list.editing ? MY_LIST_COPY.done : MY_LIST_COPY.edit}
               </Text>
             </Pressable>
@@ -159,7 +159,7 @@ export function MyListScreen() {
               aria-label={HISTORY_COPY.clearLabel}
               onPress={history.clear}
               style={(state: PressableInteractionState) => [styles.headerAction, { opacity: pressableOpacity(state) }]}>
-              <Text style={[styles.headerActionLabel, isWide && styles.headerActionLabelWide, { color: theme.text }]}>{HISTORY_COPY.clear}</Text>
+              <Text style={[styles.headerActionLabel, { color: theme.text }]}>{HISTORY_COPY.clear}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -167,7 +167,6 @@ export function MyListScreen() {
           active={tab}
           onChange={changeTab}
           maxWidth={isWide ? MY_LIST_LAYOUT.wideSegmentMaxWidth : undefined}
-          large={isWide}
         />
       </View>
 
@@ -208,12 +207,6 @@ export function MyListScreen() {
       <ComingSoonToast toast={tab === 'history' ? history.toast : list.toast} />
     </SafeAreaView>
   );
-}
-
-/** Desktop columns: big posters (at least `wideMinPosterWidth`), 3–6 a row. */
-export function myListWideColumns(innerWidth: number): number {
-  const fit = Math.floor((innerWidth + MY_LIST_LAYOUT.wideCardGap) / (MY_LIST_LAYOUT.wideMinPosterWidth + MY_LIST_LAYOUT.wideCardGap));
-  return Math.min(MY_LIST_LAYOUT.wideMaxColumns, Math.max(MY_LIST_LAYOUT.wideMinColumns, fit));
 }
 
 function RowGap() {
@@ -258,9 +251,6 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.sans,
     fontSize: MY_LIST_LAYOUT.headerActionFontSize,
     fontWeight: '700',
-  },
-  headerActionLabelWide: {
-    fontSize: MY_LIST_LAYOUT.wideHeaderActionFontSize,
   },
   body: {
     flex: 1,

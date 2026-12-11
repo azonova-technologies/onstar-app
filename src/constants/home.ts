@@ -63,14 +63,6 @@ export const HERO_CAROUSEL = {
   desktopTrailerHeight: 300,
   /** Wide banner: share of the card the poster artwork covers, from the right edge. */
   widePosterFraction: 0.6,
-  /** Desktop hero thumbnail strip: at most this many posters show; arrows page through the rest. */
-  stripVisible: 5,
-  /** Below this hero width the strip shows fewer posters so it never runs into the title. */
-  stripFullWidth: 1280,
-  stripNarrowVisible: 3,
-  thumbWidth: 96,
-  thumbHeight: 136,
-  thumbGap: 12,
   /** Desktop slide change: eased cross-fade, Ken Burns zoom on the artwork, text rising this far. */
   /** Transition B (2026-12-11): the new slide fades in over the old one, which stays fully shown until covered. */
   fadeMs: 700,
@@ -90,8 +82,6 @@ export const HERO_CAROUSEL = {
 export const HOME_LAYOUT = {
   /** Column of ordinary wide pages (Settings, Genre, Notifications…); phones use the full window. */
   maxContentWidth: 960,
-  /** Home, the episode page and the top bar: one wider page, so the episode page is never narrower than Home. */
-  pageMaxWidth: 1600,
   /** Cards fully visible per rail (wireframe 2.1 shows 3, desktop shows 7). */
   mobileCardsPerRail: 3,
   wideCardsPerRail: 7,

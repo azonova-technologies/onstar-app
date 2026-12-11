@@ -3,7 +3,6 @@ import { AccessibilityInfo, ScrollView } from 'react-native';
 
 import { SaveIcon } from '@/components/icons/SaveIcon';
 import { HeroBanner, type HeroSlide } from '@/components/ui/HeroBanner';
-import { stripStartFor } from '@/components/ui/HeroWide';
 import { PosterCard } from '@/components/ui/PosterCard';
 import { CONTINUE_PREVIEW_EPISODES, HERO_AUTOSCROLL_MS, UP_NEXT_COUNTDOWN_S } from '@/constants/config';
 import { Colors } from '@/constants/theme';
@@ -92,7 +91,6 @@ describe('HeroBanner', () => {
 describe('HeroBanner, desktop strip', () => {
   const many = (n: number): HeroSlide[] =>
     Array.from({ length: n }, (_, i) => ({ id: `s${i}`, title: `Series ${i}`, tags: ['Drama'], onPlay: jest.fn(), onOpen: jest.fn() }));
-  const thumbs = () => screen.getAllByRole('tab').map((tab) => tab.props.testID as string);
 
   beforeEach(() => {
     jest.useFakeTimers();
@@ -103,42 +101,22 @@ describe('HeroBanner, desktop strip', () => {
     jest.restoreAllMocks();
   });
 
-  it('keeps the strip window on the active slide', () => {
-    expect(stripStartFor(0, 0, 5, 8)).toBe(0);
-    expect(stripStartFor(5, 0, 5, 8)).toBe(1);
-    expect(stripStartFor(7, 1, 5, 8)).toBe(3);
-    expect(stripStartFor(0, 3, 5, 8)).toBe(0);
-  });
-
-  it('paints the background from the wide banner and keeps posters in the strip', async () => {
+  it('paints the background from the wide banner, or the poster when there is none', async () => {
     const two: HeroSlide[] = many(2).map((slide) => ({ ...slide, imageUrl: `poster-${slide.id}`, bannerUrl: `banner-${slide.id}` }));
     two[1] = { ...two[1], bannerUrl: null };
     await render(<HeroBanner wide slides={two} width={1440} height={600} />);
     const uris = screen.queryAllByTestId(/^image:/, { includeHiddenElements: true }).map((node) => String(node.props.testID).slice('image:'.length));
     expect(uris).toEqual(expect.arrayContaining([`banner-${two[0].id}`, `poster-${two[1].id}`]));
-    expect(uris).toEqual(expect.arrayContaining([`poster-${two[0].id}`]));
     expect(uris).not.toContain(`banner-${two[1].id}`);
   });
 
-  it('shows no arrows with 5 or fewer featured series', async () => {
-    await render(<HeroBanner wide slides={many(5)} width={1440} height={600} />);
-    expect(thumbs()).toHaveLength(5);
-    expect(screen.queryByTestId('hero-strip-prev')).toBeNull();
-    expect(screen.queryByTestId('hero-strip-next')).toBeNull();
-  });
-
-  it('shows at most 5 thumbnails and pages with the arrows, hiding each at its end', async () => {
+  it('has no thumbnail strip: the slides advance on their own', async () => {
     await render(<HeroBanner wide slides={many(8)} width={1440} height={600} />);
-    expect(thumbs()).toEqual(['hero-thumb-0', 'hero-thumb-1', 'hero-thumb-2', 'hero-thumb-3', 'hero-thumb-4']);
-    expect(screen.queryByTestId('hero-strip-prev')).toBeNull();
-    await fireEvent.press(screen.getByTestId('hero-strip-next'));
-    expect(thumbs()).toEqual(['hero-thumb-3', 'hero-thumb-4', 'hero-thumb-5', 'hero-thumb-6', 'hero-thumb-7']);
-    expect(screen.queryByTestId('hero-strip-next')).toBeNull();
-    await fireEvent.press(screen.getByTestId('hero-strip-prev'));
-    expect(thumbs()[0]).toBe('hero-thumb-0');
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(screen.queryByLabelText('Choose featured series')).toBeNull();
   });
 
-  it('auto-advances every HERO_AUTOSCROLL_MS and pulls the active thumbnail into view', async () => {
+  it('auto-advances every HERO_AUTOSCROLL_MS', async () => {
     await render(<HeroBanner wide slides={many(8)} width={1440} height={600} />);
     await act(async () => {
       await jest.advanceTimersByTimeAsync(0);
@@ -148,8 +126,8 @@ describe('HeroBanner, desktop strip', () => {
         await jest.advanceTimersByTimeAsync(HERO_AUTOSCROLL_MS);
       });
     }
-    expect(screen.getByRole('tab', { selected: true })).toHaveProp('testID', 'hero-thumb-6');
-    expect(thumbs()).toContain('hero-thumb-6');
+    // Only the active slide is exposed; the rest are hidden.
+    expect(screen.getByRole('link', { name: `Open ${many(8)[6].title}` })).toBeTruthy();
   });
 });
 

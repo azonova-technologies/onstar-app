@@ -1,9 +1,11 @@
 import { useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
+import { ChevronIcon } from '@/components/icons/ChevronIcon';
+import { PagedTrack } from '@/components/PagedTrack';
 import { APP_NAV_LAYOUT } from '@/constants/app-nav';
 import { SaveIcon } from '@/components/icons/SaveIcon';
 import { HeartIcon } from '@/components/icons/HeartIcon';
@@ -13,6 +15,7 @@ import { HOME_LAYOUT } from '@/constants/home';
 import { PLAYER_COPY, SERIES_COPY, SERIES_LAYOUT } from '@/constants/series';
 import { GenreBadge } from '@/components/ui/Genre';
 import { Colors, Fonts, Spacing, Type } from '@/constants/theme';
+import { pressableOpacity } from '@/lib/pressable-opacity';
 import { useSeriesLike } from '@/features/for-you/use-series-likes';
 import { useSeriesSave } from '@/features/for-you/use-series-saves';
 import { Breadcrumb } from '@/features/genre/Breadcrumb';
@@ -36,6 +39,7 @@ import { useScreenReaderEnabled } from '@/hooks/use-screen-reader';
 import { useTheme } from '@/hooks/use-theme';
 import type { Toast } from '@/hooks/use-toast';
 import { episodePlayUrl } from '@/lib/video-source';
+import type { PressableInteractionState } from '@/types/onboarding';
 import type { SeriesDetail } from '@/types/series';
 
 type SeriesDesktopProps = {
@@ -51,6 +55,12 @@ type SeriesDesktopProps = {
   toast: Pick<Toast, 'message' | 'id' | 'silent' | 'announce'>;
   /** The Unlock dialog opened / closed: the page's own live region goes quiet meanwhile. */
   onDialogChange?: (isOpen: boolean) => void;
+  /**
+   * For You: this page is one card of a feed that pages between series. The top bar is already
+   * drawn by the tabs, the episodes don't page (the feed does), ↑ / ↓ and the wheel move to the
+   * next series, and the video starts on its own while it is the card on screen.
+   */
+  feed?: { active: boolean; onStep: (step: -1 | 1) => void };
 };
 
 export type DesktopColumns = {
@@ -85,6 +95,7 @@ export function SeriesDesktop({
   onComingSoon,
   toast,
   onDialogChange,
+  feed,
 }: SeriesDesktopProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -163,9 +174,68 @@ export function SeriesDesktop({
     return upNext.episodeEnded(episode);
   };
 
+  /** Set by a scroll or ‹ › step: the episode it lands on starts playing; picking from the grid opens paused (3.1-AA). */
+  const [autoPlayStep, setAutoPlayStep] = useState(false);
+
+  /** One episode's player. Only the page on screen reports progress, shows Up next and answers keys. */
+  const renderPlayer = (number: number, active: boolean) => {
+    const target = episodeAt(number);
+    // A locked or missing neighbour is never played: a dark page while it slides past.
+    if (!target || target.isLocked) return <View style={styles.emptyPage} />;
+    return (
+      <SeriesPlayer
+        key={number}
+        testID={active ? 'series-player' : undefined}
+        variant="full"
+        source={episodePlayUrl(series.id, number, target.streamUid)}
+        mediaKey={`${series.id}:${number}`}
+        // Opens paused (3.1-AA) unless a scroll brought it here; at the saved second (3.2 §1.2).
+        autoPlay={active && (feed ? feed.active : autoPlayStep)}
+        startAt={startSecondsFor(detail.progress, number)}
+        suspended={!active || !isVisible || unlock !== null || (feed ? !feed.active : false)}
+        onProgress={(seconds, duration) => active && saver.report(number, seconds, duration)}
+        onPlayingChange={active ? saver.setPlaying : undefined}
+        onSeeked={() => active && saver.flush('seek')}
+        label={PLAYER_COPY.region(series.title, number)}
+        onEnded={active ? onEnded : undefined}
+        onComingSoon={onComingSoon}
+        playRequest={active ? playRequest : undefined}
+        playButtonRef={active ? playButtonRef : undefined}
+        onReplay={upNext.replay}
+        cover={
+          !active || upNext.state.kind === 'none' ? null : (
+            <UpNextOverlay
+              state={upNext.state}
+              series={series}
+              endedEpisode={episode}
+              nextEpisode={next}
+              similar={similarSeries(detail.related, series.id)}
+              paused={upNext.paused}
+              variant="panel"
+              width={playerWidth}
+              playNowRef={upNext.playNowRef}
+              nextRef={upNext.nextRef}
+              headingRef={upNext.headingRef}
+              onPlayNow={upNext.playNow}
+              onCancel={upNext.cancel}
+              onReplay={upNext.replay}
+              onOpenSeries={nav.openSeries}
+              onFocusWithinChange={upNext.onFocusWithinChange}
+            />
+          )
+        }
+        keyboard={{
+          enabled: active && Platform.OS === 'web' && isVisible && unlock === null && (feed ? feed.active : true),
+          onPreviousEpisode: () => (feed ? feed.onStep(-1) : goTo(episode - 1)),
+          onNextEpisode: () => (feed ? feed.onStep(1) : goTo(episode + 1)),
+        }}
+      />
+    );
+  };
+
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      <AppTopNav active={null} topInset={insets.top} />
+      {feed ? null : <AppTopNav active={null} topInset={insets.top} />}
       <ScrollView testID="series-desktop" style={styles.scroll}>
         <View testID="series-desktop-column" style={[styles.column, { width: contentWidth, paddingHorizontal: HOME_LAYOUT.wideGutter }]}>
           <View style={styles.columns}>
@@ -175,78 +245,52 @@ export function SeriesDesktop({
 
             <View style={[styles.centre, { gap: Spacing.two + Spacing.one }]}>
               <View ref={playerBoxRef} style={[styles.playerBox, { width: playerWidth, height: playerHeight }]}>
-                <SeriesPlayer
-                  testID="series-player"
-                  variant="full"
-                  source={episodePlayUrl(series.id, episode, episodeAt(episode)?.streamUid)}
-                  mediaKey={`${series.id}:${episode}`}
-                  // Opens paused (3.1-AA), at the saved second (3.2 §1.2).
-                  autoPlay={false}
-                  startAt={startSecondsFor(detail.progress, episode)}
-                  suspended={!isVisible || unlock !== null}
-                  onProgress={(seconds, duration) => saver.report(episode, seconds, duration)}
-                  onPlayingChange={saver.setPlaying}
-                  onSeeked={() => saver.flush('seek')}
-                  label={PLAYER_COPY.region(series.title, episode)}
-                  onEnded={onEnded}
-                  onComingSoon={onComingSoon}
-                  playRequest={playRequest}
-                  playButtonRef={playButtonRef}
-                  onReplay={upNext.replay}
-                  cover={
-                    upNext.state.kind === 'none' ? null : (
-                      <UpNextOverlay
-                        state={upNext.state}
-                        series={series}
-                        endedEpisode={episode}
-                        nextEpisode={next}
-                        similar={similarSeries(detail.related, series.id)}
-                        paused={upNext.paused}
-                        variant="panel"
-                        width={playerWidth}
-                        playNowRef={upNext.playNowRef}
-                        nextRef={upNext.nextRef}
-                        headingRef={upNext.headingRef}
-                        onPlayNow={upNext.playNow}
-                        onCancel={upNext.cancel}
-                        onReplay={upNext.replay}
-                        onOpenSeries={nav.openSeries}
-                        onFocusWithinChange={upNext.onFocusWithinChange}
-                      />
-                    )
-                  }
-                  keyboard={{
-                    enabled: Platform.OS === 'web' && isVisible && unlock === null,
-                    onPreviousEpisode: () => goTo(episode - 1),
-                    onNextEpisode: () => goTo(episode + 1),
-                  }}
-                />
-              </View>
-              <View style={{ width: playerWidth, gap: Spacing.two + Spacing.one }}>
-                <View style={styles.stepRow}>
+                {feed ? (
+                  renderPlayer(episode, true)
+                ) : (
+                  // Like the phone pager: scroll (wheel / trackpad) and the video slides to the next episode.
+                  <PagedTrack
+                    testID="episode-track"
+                    index={episode - 1}
+                    width={playerWidth}
+                    height={playerHeight}
+                    enabled={isVisible && unlock === null}
+                    onStep={(step) => {
+                      setAutoPlayStep(true);
+                      goTo(episode + step);
+                    }}
+                    renderPage={(page, active) => renderPlayer(page + 1, active)}
+                  />
+                )}
+                {/* Inside the video, above the track, so they stay put while the video slides. */}
+                <View pointerEvents="box-none" style={styles.stepLayer}>
                   {previous ? (
-                    <SeriesButton
+                    <EpisodeStep
                       testID="previous-episode"
-                      label={PLAYER_COPY.previousEpisode(previous.number)}
+                      direction="previous"
                       accessibilityLabel={PLAYER_COPY.previousEpisodeLabel(previous.number)}
-                      variant="outline"
-                      onPress={() => goTo(previous.number)}
+                      onPress={() => {
+                        setAutoPlayStep(true);
+                        goTo(previous.number);
+                      }}
                     />
                   ) : (
                     <View />
                   )}
                   {next ? (
-                    <SeriesButton
+                    <EpisodeStep
                       testID="next-episode"
-                      label={PLAYER_COPY.nextEpisode(next.number)}
+                      direction="next"
                       accessibilityLabel={PLAYER_COPY.nextEpisodeLabel(next.number, next.isLocked)}
-                      variant="outline"
-                      onPress={() => goTo(next.number)}
+                      onPress={() => {
+                        setAutoPlayStep(true);
+                        goTo(next.number);
+                      }}
                     />
                   ) : null}
                 </View>
-                <Text style={[styles.hint, { color: theme.textSecondary }]}>{PLAYER_COPY.keyboardHint}</Text>
               </View>
+              {feed ? null : <Text style={[styles.hint, { color: theme.textSecondary }]}>{PLAYER_COPY.keyboardHint}</Text>}
             </View>
 
             <View testID="episode-panel" style={[styles.details, { width: panelWidth }]}>
@@ -367,9 +411,26 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
   },
-  stepRow: {
+  emptyPage: {
+    flex: 1,
+    backgroundColor: Colors.dark.background,
+  },
+  stepLayer: {
+    ...StyleSheet.absoluteFill,
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.two,
+  },
+  stepButton: {
+    width: SERIES_LAYOUT.minTouchTarget,
+    height: SERIES_LAYOUT.minTouchTarget,
+    borderRadius: SERIES_LAYOUT.minTouchTarget / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.dark.videoControlBg,
+    borderWidth: 1,
+    borderColor: Colors.dark.videoBorder,
   },
   hint: {
     fontFamily: Fonts.sans,
@@ -412,3 +473,17 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
 });
+
+/** ‹ / › over the video's left and right edges: the previous or next episode. */
+function EpisodeStep({ testID, direction, accessibilityLabel, onPress }: { testID: string; direction: 'previous' | 'next'; accessibilityLabel: string; onPress: () => void }) {
+  return (
+    <Pressable
+      role="button"
+      testID={testID}
+      aria-label={accessibilityLabel}
+      onPress={onPress}
+      style={(state: PressableInteractionState) => [styles.stepButton, { opacity: pressableOpacity(state) }]}>
+      <ChevronIcon direction={direction === 'previous' ? 'left' : 'right'} color={Colors.dark.onVideo} />
+    </Pressable>
+  );
+}

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { ChevronLeft, ChevronRight, Play } from 'lucide-react-native';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Play } from 'lucide-react-native';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
@@ -12,7 +12,7 @@ import type { HeroSlide } from '@/components/ui/HeroBanner';
 import { HERO_AUTOSCROLL_MS } from '@/constants/config';
 import { HERO_CAROUSEL } from '@/constants/home';
 import { Colors, Gradients, Layout, Motion, Radius, Spacing, Type } from '@/constants/theme';
-import { HOVER, HOVER_TRANSITION, liftStyle, useMouseHover } from '@/hooks/use-mouse-hover';
+import { HOVER_TRANSITION } from '@/hooks/use-mouse-hover';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 type HeroWideProps = { slides: readonly HeroSlide[]; width: number; height: number; topInset: number; still?: boolean };
@@ -31,15 +31,6 @@ export function textPiece(textIn: number, textOut: number, index: number) {
 }
 /** The genre colour stays a tint over the artwork, never a fill. */
 const HERO_BLOOM_OPACITY = 0.35;
-const ARROW = Layout.minTouchTarget;
-
-/** First poster of the strip window that keeps `active` in view, moving the window as little as possible. */
-export function stripStartFor(active: number, start: number, visible: number, count: number): number {
-  const maxStart = Math.max(0, count - visible);
-  if (active < start) return active;
-  if (active >= start + visible) return Math.min(maxStart, active - visible + 1);
-  return Math.min(start, maxStart);
-}
 
 /** False while the browser tab (or the app) is in the background. */
 function usePageVisible(): boolean {
@@ -54,7 +45,7 @@ function usePageVisible(): boolean {
 /**
  * Desktop hero (≥ 1024 px): slides stacked and cross-faded rather than scrolled, so there is no
  * loop seam to hide. The active artwork drifts in (Ken Burns 1 → 1.04) and its text rises 12 px.
- * Lower right, a strip of at most 5 posters with ‹ › to page through more. Advances every
+ * Advances every
  * HERO_AUTOSCROLL_MS; pauses on hover, while focus is inside, while the tab is hidden, and always
  * with reduced motion on (which also drops the animation).
  */
@@ -67,30 +58,15 @@ export function HeroWide({ slides, width, height, topInset, still = false }: Her
   const index = picked < count ? picked : 0;
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const visible = Math.min(count, width >= HERO_CAROUSEL.stripFullWidth ? HERO_CAROUSEL.stripVisible : HERO_CAROUSEL.stripNarrowVisible);
-  const [start, setStart] = useState(0);
-  // Arrows may page away from the active poster; the next move pulls the strip back (see `show`).
-  const windowStart = Math.min(start, Math.max(0, count - visible));
-  // Every move (auto-advance or a click) also pulls the strip onto the active poster.
-  const show = (next: number) => {
-    setIndex(next);
-    setStart((current) => stripStartFor(next, current, visible, count));
-  };
 
   const paused = still || count < 2 || reduced !== false || hovered || focused || !pageVisible;
   useEffect(() => {
     if (paused) return;
-    const timer = setTimeout(() => {
-      const next = (index + 1) % count;
-      setIndex(next);
-      setStart((current) => stripStartFor(next, current, visible, count));
-    }, HERO_AUTOSCROLL_MS);
+    const timer = setTimeout(() => setIndex((index + 1) % count), HERO_AUTOSCROLL_MS);
     return () => clearTimeout(timer);
-  }, [paused, index, count, visible]);
+  }, [paused, index, count]);
 
-  const page = (dir: -1 | 1) => setStart(Math.max(0, Math.min(count - visible, windowStart + dir * visible)));
-  const stripWidth = visible * HERO_CAROUSEL.thumbWidth + (visible - 1) * HERO_CAROUSEL.thumbGap + (count > visible ? 2 * (ARROW + Spacing.two) : 0);
-  const textMaxWidth = Math.min(width * 0.45, width - stripWidth - Spacing.six * 3);
+  const textMaxWidth = width * 0.45;
   const hoverProps = Platform.OS === 'web' ? ({ onPointerEnter: () => setHovered(true), onPointerLeave: () => setHovered(false) } as object) : {};
 
   return (
@@ -106,61 +82,7 @@ export function HeroWide({ slides, width, height, topInset, still = false }: Her
         <WideSlide key={slide.id} slide={slide} active={i === index} first={i === 0} animate={reduced === false} textMaxWidth={textMaxWidth} hovered={hovered} />
       ))}
 
-      <View style={styles.strip}>
-        {windowStart > 0 ? <StripArrow dir={-1} onPress={() => page(-1)} /> : count > visible ? <View style={styles.arrowSpace} /> : null}
-        <View role="tablist" aria-label="Choose featured series" style={styles.thumbs}>
-          {slides.slice(windowStart, windowStart + visible).map((slide, offset) => {
-            const i = windowStart + offset;
-            return (
-              <HeroThumb
-                key={slide.id}
-                testID={`hero-thumb-${i}`}
-                selected={i === index}
-                label={`${slide.title}, featured ${i + 1} of ${count}`}
-                onPress={() => show(i)}>
-                {/* The poster gradient shows until the artwork arrives, so the thumb is never an empty outline. */}
-                <GradientBox gradient={pickGradient(Gradients.poster, slide.id)} direction="diagonal" style={StyleSheet.absoluteFill} />
-                {slide.imageUrl ? (
-                  <Image source={{ uri: slide.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={Motion.fast} accessibilityIgnoresInvertColors />
-                ) : null}
-              </HeroThumb>
-            );
-          })}
-        </View>
-        {windowStart + visible < count ? <StripArrow dir={1} onPress={() => page(1)} /> : count > visible ? <View style={styles.arrowSpace} /> : null}
-      </View>
     </View>
-  );
-}
-
-/** A hero thumbnail; on mouse hover it lifts and shows the blue ring (audit H4). */
-function HeroThumb({ testID, selected, label, onPress, children }: { testID: string; selected: boolean; label: string; onPress: () => void; children: ReactNode }) {
-  const { hovered, moving, hoverProps } = useMouseHover();
-  return (
-    <Pressable
-      role="tab"
-      testID={testID}
-      aria-selected={selected}
-      aria-label={label}
-      onPress={onPress}
-      {...hoverProps}
-      style={[styles.thumb, selected ? styles.thumbOn : null, hovered && !selected ? styles.thumbHover : null, HOVER_TRANSITION, liftStyle(moving, HOVER.thumbLift, 1)]}>
-      {children}
-    </Pressable>
-  );
-}
-
-function StripArrow({ dir, onPress }: { dir: -1 | 1; onPress: () => void }) {
-  const Icon = dir < 0 ? ChevronLeft : ChevronRight;
-  return (
-    <Pressable
-      role="button"
-      testID={dir < 0 ? 'hero-strip-prev' : 'hero-strip-next'}
-      aria-label={dir < 0 ? 'Previous featured series' : 'More featured series'}
-      onPress={onPress}
-      style={({ hovered }: { hovered?: boolean }) => [styles.arrow, hovered ? styles.arrowHover : null]}>
-      <Icon size={24} color={Colors.dark.onVideo} aria-hidden />
-    </Pressable>
   );
 }
 
@@ -276,34 +198,9 @@ const styles = StyleSheet.create({
   titleBlock: { gap: Spacing.three - Spacing.one },
   title: { color: Colors.dark.text, fontSize: HERO_CAROUSEL.wideTitleFontSize, lineHeight: HERO_CAROUSEL.wideTitleLineHeight },
   play: { alignSelf: 'flex-start', minWidth: 180, minHeight: Layout.minTouchTarget + Spacing.three },
-  strip: { position: 'absolute', right: Spacing.six, bottom: Spacing.six, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, zIndex: 2 },
-  thumbs: { flexDirection: 'row', gap: HERO_CAROUSEL.thumbGap },
-  thumb: {
-    width: HERO_CAROUSEL.thumbWidth,
-    height: HERO_CAROUSEL.thumbHeight,
-    borderRadius: Radius.md,
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: 'transparent',
-    opacity: 0.6,
-  },
-  thumbOn: { borderColor: Colors.dark.onVideo, opacity: 1 },
-  thumbHover: { borderColor: Colors.dark.accent, opacity: 1 },
   // Full-bleed and fading to clear: a part-size box ending in a solid colour showed its edges over the artwork.
   bloom: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, pointerEvents: 'none' },
   titleBar: { width: 56, height: 4, borderRadius: Radius.pill },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   tags: { color: Colors.dark.textSecondary, flexShrink: 1 },
-  arrow: {
-    width: ARROW,
-    height: ARROW,
-    borderRadius: ARROW / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.dark.videoControlBg,
-    borderWidth: 1,
-    borderColor: Colors.dark.border,
-  },
-  arrowHover: { borderColor: Colors.dark.borderStrong },
-  arrowSpace: { width: ARROW },
 });
