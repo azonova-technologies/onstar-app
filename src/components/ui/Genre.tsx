@@ -1,7 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { GradientBox, pickGradient } from '@/components/ui/gradient';
-import { Colors, Gradients, Layout, Radius, Spacing, Type } from '@/constants/theme';
+import { Colors, Gradients, Layout, Motion, Radius, Spacing, Type } from '@/constants/theme';
+import { HOVER, HOVER_TRANSITION, liftStyle, useMouseHover } from '@/hooks/use-mouse-hover';
+
+/** The sweep band, as a share of the tile's width. */
+const SHEEN_WIDTH = 0.6;
 
 type GenreChipProps = { label: string; selected?: boolean; onPress: () => void };
 
@@ -40,13 +44,16 @@ type GenreTileProps = {
 /** Gradient tile for "Browse genres" and the taste picker. The gradient is stable per genre id. */
 export function GenreTile({ id, label, icon, width, onPress, selected }: GenreTileProps) {
   const filter = selected !== undefined;
+  const { hovered, moving, hoverProps } = useMouseHover();
+  const band = width * SHEEN_WIDTH;
   return (
     <Pressable
       role={filter ? 'radio' : 'link'}
       aria-checked={filter ? selected : undefined}
       aria-label={label}
       onPress={onPress}
-      style={({ pressed }) => ({ width, opacity: pressed ? 0.85 : filter && !selected ? 0.7 : 1 })}>
+      {...hoverProps}
+      style={({ pressed }) => [{ width, opacity: pressed ? 0.85 : filter && !selected && !hovered ? 0.7 : 1 }, HOVER_TRANSITION, liftStyle(moving, HOVER.lift, 1)]}>
       <GradientBox
         gradient={pickGradient(Gradients.genre, id)}
         direction="diagonal"
@@ -55,6 +62,17 @@ export function GenreTile({ id, label, icon, width, onPress, selected }: GenreTi
           {label}
         </Text>
         {icon ? <View style={styles.tileIcon}>{icon}</View> : null}
+        {/* Hover (audit H2-C): a light band sweeps across once; it jumps back unseen, outside the tile. */}
+        <GradientBox
+          gradient={Gradients.sheen}
+          direction="diagonal"
+          style={[
+            styles.sheen,
+            { width: band },
+            HOVER_TRANSITION,
+            { transitionDuration: moving ? `${Motion.slow}ms` : '0ms', transform: [{ translateX: moving ? width : -band }] } as ViewStyle,
+          ]}
+        />
       </GradientBox>
     </Pressable>
   );
@@ -69,4 +87,5 @@ const styles = StyleSheet.create({
   tileOn: { borderWidth: 2, borderColor: Colors.dark.onVideo },
   tileLabel: { color: Colors.dark.onVideo, textShadowColor: Colors.dark.textShadow, textShadowRadius: 6 },
   tileIcon: { position: 'absolute', top: Spacing.three, right: Spacing.three, opacity: 0.9 },
+  sheen: { position: 'absolute', top: 0, bottom: 0, left: 0, pointerEvents: 'none' },
 });

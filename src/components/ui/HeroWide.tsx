@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { ChevronLeft, ChevronRight, Play } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -11,6 +11,7 @@ import type { HeroSlide } from '@/components/ui/HeroBanner';
 import { HERO_AUTOSCROLL_MS } from '@/constants/config';
 import { HERO_CAROUSEL } from '@/constants/home';
 import { Colors, Gradients, Layout, Motion, Radius, Spacing, Type } from '@/constants/theme';
+import { HOVER, HOVER_TRANSITION, liftStyle, useMouseHover } from '@/hooks/use-mouse-hover';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 type HeroWideProps = { slides: readonly HeroSlide[]; width: number; height: number; topInset: number; still?: boolean };
@@ -97,26 +98,41 @@ export function HeroWide({ slides, width, height, topInset, still = false }: Her
           {slides.slice(windowStart, windowStart + visible).map((slide, offset) => {
             const i = windowStart + offset;
             return (
-              <Pressable
+              <HeroThumb
                 key={slide.id}
-                role="tab"
                 testID={`hero-thumb-${i}`}
-                aria-selected={i === index}
-                aria-label={`${slide.title}, featured ${i + 1} of ${count}`}
-                onPress={() => show(i)}
-                style={[styles.thumb, i === index ? styles.thumbOn : null]}>
+                selected={i === index}
+                label={`${slide.title}, featured ${i + 1} of ${count}`}
+                onPress={() => show(i)}>
+                {/* The poster gradient shows until the artwork arrives, so the thumb is never an empty outline. */}
+                <GradientBox gradient={pickGradient(Gradients.poster, slide.id)} direction="diagonal" style={StyleSheet.absoluteFill} />
                 {slide.imageUrl ? (
                   <Image source={{ uri: slide.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={Motion.fast} accessibilityIgnoresInvertColors />
-                ) : (
-                  <GradientBox gradient={pickGradient(Gradients.poster, slide.id)} direction="diagonal" style={StyleSheet.absoluteFill} />
-                )}
-              </Pressable>
+                ) : null}
+              </HeroThumb>
             );
           })}
         </View>
         {windowStart + visible < count ? <StripArrow dir={1} onPress={() => page(1)} /> : count > visible ? <View style={styles.arrowSpace} /> : null}
       </View>
     </View>
+  );
+}
+
+/** A hero thumbnail; on mouse hover it lifts and shows the blue ring (audit H4). */
+function HeroThumb({ testID, selected, label, onPress, children }: { testID: string; selected: boolean; label: string; onPress: () => void; children: ReactNode }) {
+  const { hovered, moving, hoverProps } = useMouseHover();
+  return (
+    <Pressable
+      role="tab"
+      testID={testID}
+      aria-selected={selected}
+      aria-label={label}
+      onPress={onPress}
+      {...hoverProps}
+      style={[styles.thumb, selected ? styles.thumbOn : null, hovered && !selected ? styles.thumbHover : null, HOVER_TRANSITION, liftStyle(moving, HOVER.thumbLift, 1)]}>
+      {children}
+    </Pressable>
   );
 }
 
@@ -158,6 +174,8 @@ function WideSlide({ slide, active, first, animate, textMaxWidth }: WideSlidePro
   return (
     <Animated.View ref={layerRef} aria-hidden={!active} pointerEvents={active ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, layerStyle]}>
       <Animated.View style={[StyleSheet.absoluteFill, imageStyle]}>
+        {/* The poster gradient shows while the artwork loads (no black hero), then the image fades in over it. */}
+        <GradientBox gradient={pickGradient(Gradients.poster, slide.id)} direction="diagonal" style={StyleSheet.absoluteFill} />
         {(slide.bannerUrl ?? slide.imageUrl) ? (
           <Image
             source={{ uri: slide.bannerUrl ?? slide.imageUrl ?? undefined }}
@@ -167,9 +185,7 @@ function WideSlide({ slide, active, first, animate, textMaxWidth }: WideSlidePro
             transition={Motion.base}
             accessibilityIgnoresInvertColors
           />
-        ) : (
-          <GradientBox gradient={pickGradient(Gradients.poster, slide.id)} direction="diagonal" style={StyleSheet.absoluteFill} />
-        )}
+        ) : null}
       </Animated.View>
       <GradientBox gradient={Gradients.heroSideScrim} direction="right" style={StyleSheet.absoluteFill} />
       <GradientBox gradient={Gradients.bannerScrim} style={StyleSheet.absoluteFill} />
@@ -216,6 +232,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   thumbOn: { borderColor: Colors.dark.onVideo, opacity: 1 },
+  thumbHover: { borderColor: Colors.dark.accent, opacity: 1 },
   arrow: {
     width: ARROW,
     height: ARROW,

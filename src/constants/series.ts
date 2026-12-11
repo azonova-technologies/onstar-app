@@ -69,8 +69,8 @@ export const SERIES_COPY = {
   goVip: 'Go VIP',
   relatedPhone: 'You may also like',
   relatedDesktop: 'More like this',
-  relatedSubtitle: (genre: string, episodes: number) => `${genre} · ${episodes} eps`,
-  relatedSpokenSubtitle: (genre: string, episodes: number) => `${genre}, ${episodes} episodes`,
+  relatedSubtitle: (genre: string, episodes: number) => `${genre} · ${episodes} ${episodes === 1 ? 'ep' : 'eps'}`,
+  relatedSpokenSubtitle: (genre: string, episodes: number) => `${genre}, ${episodes} ${episodes === 1 ? 'episode' : 'episodes'}`,
   // Shared "not built yet" messages (3.1-D, H).
   subscriptionSoon: 'Subscription feature is coming soon',
   captionsSoon: 'Captions are coming soon',

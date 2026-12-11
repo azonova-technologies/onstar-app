@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { GENRE_COPY } from '@/constants/genre';
 import { HOME_COPY } from '@/constants/home';
@@ -29,6 +29,18 @@ const mockRouter = {
 };
 let mockParams: Record<string, string | undefined> = {};
 
+// Desktop wraps the page in a panel (it has its own tests); here a stand-in with its ×.
+jest.mock('@/components/PagePanel', () => {
+  const { Pressable, View } = jest.requireActual('react-native');
+  return {
+    PagePanel: ({ children, onClose }: { children: React.ReactNode; onClose: () => void }) => (
+      <View testID="page-panel">
+        <Pressable role="button" aria-label="Close panel" onPress={onClose} />
+        {children}
+      </View>
+    ),
+  };
+});
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
@@ -95,12 +107,13 @@ describe('CollectionScreen (See all)', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.home);
   });
 
-  it('on desktop: top bar with Home current and a breadcrumb', async () => {
+  it('on desktop: a panel with ‹ Back and the rail\'s title', async () => {
     layout.mockReturnValue(DESKTOP);
     await renderCollection('new-releases');
     await settle(GENRE_COPY.seriesCount(MOCK_HOME_FEED.newReleases.length));
 
-    expect(within(screen.getByTestId('app-top-nav')).getByRole('tab', { name: 'Home' })).toBeSelected();
-    expect(within(screen.getByTestId('genre-breadcrumb')).getByText(HOME_COPY.newReleases)).toBeTruthy();
+    expect(screen.getByTestId('page-panel')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: HOME_COPY.newReleases })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
   });
 });

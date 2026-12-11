@@ -77,6 +77,8 @@ export const Scrims = {
 export const Gradients = {
   /** Page background: near-black with a faint blue bloom. */
   screen: { colors: ['#0A0A10', '#0B1424'] },
+  /** Desktop page bloom: the accent blue fading out from the top-right corner, over `screen`. */
+  screenBloom: { colors: ['rgba(31, 111, 235, 0.2)', 'rgba(31, 111, 235, 0)'], locations: [0, 0.6] },
   /** Desktop hero: dark from the left edge so the title and synopsis read over any artwork. */
   heroSideScrim: {
     colors: ['rgba(10, 10, 16, 0.92)', 'rgba(10, 10, 16, 0.55)', 'rgba(10, 10, 16, 0)'],
@@ -92,6 +94,8 @@ export const Gradients = {
   /** VIP: icon, plan cards, badges. Gold, so it never reads as the brand accent. */
   vip: { colors: ['#FFE7A3', '#F5B83D', '#B9791A'], locations: [0, 0.5, 1] },
   /** Over the Continue-watching preview: dark under the text on the left, easing off to the right so the video shows. */
+  /** Genre-tile hover sweep: a soft band of the tiles' white label colour. */
+  sheen: { colors: ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 0.22)', 'rgba(255, 255, 255, 0)'] },
   /** Primary button and active states. */
   accent: { colors: ['#1F6FEB', '#1A5FD0'] },
   /** Closing "OnStar" wordmark block on Home. */
@@ -191,6 +195,8 @@ export const Motion = {
   fast: 160,
   base: 240,
   slow: 380,
+  /** Mouse-hover lifts, rings and reveals (desktop web). */
+  hover: 200,
   /** Hero and onboarding auto-advance interval. */
   carouselInterval: 5000,
 } as const;

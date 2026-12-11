@@ -96,7 +96,8 @@ export function EpisodeGrid({
         </View>
       ) : null}
 
-      {ranges.length > 0 && !(panel && showAll) ? (
+      {/* One range (a short series): no picker, the keys below already show every episode. */}
+      {ranges.length > 1 && !(panel && showAll) ? (
         <View testID="episode-ranges" role="radiogroup" aria-label={SERIES_COPY.rangeGroupLabel}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             {ranges.map((item, index) => (

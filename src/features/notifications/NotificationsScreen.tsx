@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/BackButton';
 import { PanelBackLink } from '@/components/PanelBackLink';
-import { ProfileSubpagePanel } from '@/components/ProfileSubpagePanel';
+import { PagePanel } from '@/components/PagePanel';
 import { ComingSoonToast } from '@/components/ComingSoonToast';
 import { HOME_COPY, HOME_LAYOUT } from '@/constants/home';
 import { NOTIFICATIONS_COPY, NOTIFICATIONS_LAYOUT } from '@/constants/notifications';
@@ -27,9 +27,9 @@ export function NotificationsScreen() {
   const state = useNotifications();
   // Desktop: in a panel the size of Profile's; × and Esc go Home through the page's own handler.
   return (
-    <ProfileSubpagePanel title={NOTIFICATIONS_COPY.title} onClose={state.goHome}>
+    <PagePanel title={NOTIFICATIONS_COPY.title} onClose={state.goHome}>
       <NotificationsPage state={state} />
-    </ProfileSubpagePanel>
+    </PagePanel>
   );
 }
 

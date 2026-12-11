@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 
 import { BackButton } from '@/components/BackButton';
 import { PanelBackLink } from '@/components/PanelBackLink';
-import { ProfileSubpagePanel } from '@/components/ProfileSubpagePanel';
+import { PagePanel } from '@/components/PagePanel';
 import { ROUTES } from '@/constants/routes';
 import { GENRES, LANGUAGES, TASTE_PICKER_COPY, TASTE_PICKER_LAYOUT } from '@/constants/taste-picker';
 import { Fonts, Spacing } from '@/constants/theme';
@@ -32,9 +32,9 @@ export function TastePickerScreen({ mode = 'onboarding', section = 'all' }: Tast
   if (mode !== 'edit') return <TastePicker />;
   // Desktop: Profile's Language row (and Settings' Content languages) open in a panel like Profile's.
   return (
-    <ProfileSubpagePanel title={TASTE_PICKER_COPY.panelTitle} onClose={() => router.navigate(ROUTES.home)}>
+    <PagePanel title={TASTE_PICKER_COPY.panelTitle} onClose={() => router.navigate(ROUTES.home)}>
       <EditTastePicker section={section} />
-    </ProfileSubpagePanel>
+    </PagePanel>
   );
 }
 

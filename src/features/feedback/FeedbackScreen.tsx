@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/BackButton';
 import { PanelBackLink } from '@/components/PanelBackLink';
-import { ProfileSubpagePanel } from '@/components/ProfileSubpagePanel';
+import { PagePanel } from '@/components/PagePanel';
 import { ComingSoonToast } from '@/components/ComingSoonToast';
 import { FEEDBACK_COPY, FEEDBACK_LAYOUT } from '@/constants/feedback';
 import { HOME_LAYOUT } from '@/constants/home';
@@ -35,9 +35,9 @@ export function FeedbackScreen() {
   const state = useFeedback();
   // Desktop: in a panel the size of Profile's; × and Esc go Home through the page's own handler.
   return (
-    <ProfileSubpagePanel title={FEEDBACK_COPY.title} onClose={state.goHome}>
+    <PagePanel title={FEEDBACK_COPY.title} onClose={state.goHome}>
       <FeedbackPage state={state} />
-    </ProfileSubpagePanel>
+    </PagePanel>
   );
 }
 

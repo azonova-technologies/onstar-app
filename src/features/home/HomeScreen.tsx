@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ContentRail } from '@/components/ui/ContentRail';
+import { GradientBox, pickGradient } from '@/components/ui/gradient';
 import { ContinueBar } from '@/components/ui/ContinueBar';
 import { ErrorState, OfflineState } from '@/components/ui/StateViews';
 import { GenreChip } from '@/components/ui/Genre';
@@ -14,11 +15,11 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { WordmarkFooter } from '@/components/ui/WordmarkFooter';
 import { CONTINUE_BAR, HOME_COPY, HOME_LAYOUT, HOME_RAIL_IDS } from '@/constants/home';
 import { collectionHref, resumeHref, ROUTES, seriesHref } from '@/constants/routes';
-import { Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Gradients, Layout, Spacing } from '@/constants/theme';
 import { ContinuePreview } from '@/features/home/ContinuePreview';
 import { useContinuePreviewSources } from '@/features/home/use-continue-preview-sources';
 import { HomeFooter } from '@/features/home/HomeFooter';
-import { deriveGenres, genreLabel, languageLabel } from '@/features/home/home-feed';
+import { deriveGenres, episodesLongLabel, genreLabel, languageLabel } from '@/features/home/home-feed';
 import { HomeHeader } from '@/features/home/HomeHeader';
 import { useGenreRails } from '@/features/home/use-genre-rails';
 import { useHomeFeed } from '@/features/home/use-home-feed';
@@ -111,7 +112,7 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
   const slides: HeroSlide[] = data.banners.map((banner) => ({
     id: banner.id,
     title: banner.series.title,
-    tags: [genreLabel(banner.series.genre), languageLabel(banner.series.language), HOME_COPY.episodeCountLong(banner.series.episodeCount)],
+    tags: [genreLabel(banner.series.genre), languageLabel(banner.series.language), episodesLongLabel(banner.series)],
     synopsis: banner.series.hook,
     imageUrl: banner.series.posterUrl,
     bannerUrl: banner.series.bannerUrl,
@@ -128,6 +129,13 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
 
   return (
     <View style={styles.root}>
+      {/* Desktop page backdrop (audit H5-A): the screen gradient with the accent bloom from the top-right; still, never animated. */}
+      {isWide ? (
+        <>
+          <GradientBox gradient={Gradients.screen} style={styles.backdrop} />
+          <GradientBox gradient={Gradients.screenBloom} direction="fromTopRight" style={styles.backdrop} />
+        </>
+      ) : null}
       {isWide ? null : <HomeHeader topInset={insets.top} solid={scrolledPastHero} onSearch={() => router.push(ROUTES.search)} />}
       <ScrollView onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={[styles.scroll, { paddingBottom: resume && isWide ? barSpace : 0 }]}>
         <View style={[styles.column, { width }, isWide ? styles.columnWide : null]}>
@@ -188,6 +196,7 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
                 onViewAll={() => openRail(rail)}
                 gutter={gutter}
                 arrows={isWide}
+                tint={pickGradient(Gradients.genre, rail.id)}
                 renderItem={(card) => <PosterCard showSave id={card.series.id} title={card.series.title} imageUrl={card.series.posterUrl} badge={badgeFor(card.series)} width={posterWidth} onPress={() => openSeries(card.series.id)} />}
               />
             ))}
@@ -216,6 +225,7 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.dark.background },
+  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, pointerEvents: 'none' },
   scroll: { alignItems: 'center' },
   column: { gap: Spacing.four },
   columnWide: { gap: HOME_LAYOUT.wideSectionGap },

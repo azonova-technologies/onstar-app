@@ -1,13 +1,13 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { ChevronIcon } from '@/components/icons/ChevronIcon';
-import { PANEL_BACK_LAYOUT } from '@/constants/app-nav';
+import { PANEL_BACK_COPY, PANEL_BACK_LAYOUT } from '@/constants/app-nav';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import type { PressableInteractionState } from '@/types/onboarding';
 
 type PanelBackLinkProps = {
-  /** Where it goes: "Profile", "Settings". */
+  /** Where it goes: "Profile", "Settings"; or just "Back" when the page can be reached from several places. */
   label: string;
   onPress: () => void;
 };
@@ -17,7 +17,7 @@ export function PanelBackLink({ label, onPress }: PanelBackLinkProps) {
   return (
     <Pressable
       role="button"
-      aria-label={`Back to ${label}`}
+      aria-label={label === PANEL_BACK_COPY.back ? label : `Back to ${label}`}
       testID="panel-back"
       onPress={onPress}
       style={(state: PressableInteractionState) => [

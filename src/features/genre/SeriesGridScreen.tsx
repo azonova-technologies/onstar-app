@@ -3,6 +3,8 @@ import { AccessibilityInfo, ActivityIndicator, FlatList, Platform, StyleSheet, T
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
+import { PanelBackLink } from '@/components/PanelBackLink';
+import { PANEL_BACK_COPY } from '@/constants/app-nav';
 import { SeriesCard } from '@/components/SeriesCard';
 import { GENRE_COPY, GENRE_LAYOUT } from '@/constants/genre';
 import { HOME_LAYOUT } from '@/constants/home';
@@ -33,6 +35,8 @@ type SeriesGridScreenProps = {
   lead?: (innerWidth: number) => ReactNode;
   /** Drawn inside an overlay panel (Categories): no top bar or breadcrumb of its own; the title is a section heading. */
   inPanel?: boolean;
+  /** In a panel: a "‹ Back" link above the title (Genre, View all). Categories is a top-bar tab and has none. */
+  panelBack?: boolean;
   onOpenSeries: (seriesId: string) => void;
   onBack: () => void;
   onSearch: () => void;
@@ -59,6 +63,7 @@ export function SeriesGridScreen({
   controls,
   lead,
   inPanel = false,
+  panelBack = false,
   onOpenSeries,
   onBack,
   onSearch,
@@ -146,6 +151,7 @@ export function SeriesGridScreen({
 
   const listHeader = (
     <View style={styles.listHeader}>
+      {inPanel && panelBack ? <PanelBackLink label={PANEL_BACK_COPY.back} onPress={onBack} /> : null}
       {lead?.(innerWidth)}
       {isWide ? (
         <>

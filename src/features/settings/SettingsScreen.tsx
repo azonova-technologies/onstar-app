@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/BackButton';
 import { PanelBackLink } from '@/components/PanelBackLink';
-import { ProfileSubpagePanel } from '@/components/ProfileSubpagePanel';
+import { PagePanel } from '@/components/PagePanel';
 import { ComingSoonToast } from '@/components/ComingSoonToast';
 import { HOME_LAYOUT } from '@/constants/home';
 import { SETTINGS_COPY, SETTINGS_LAYOUT, TOGGLE_LABELS } from '@/constants/settings';
@@ -26,9 +26,9 @@ export function SettingsScreen() {
   const state = useSettings();
   // Desktop: in a panel the size of Profile's; × and Esc go Home through the page's own handler.
   return (
-    <ProfileSubpagePanel title={SETTINGS_COPY.title} onClose={state.goHome}>
+    <PagePanel title={SETTINGS_COPY.title} onClose={state.goHome}>
       <SettingsPage state={state} />
-    </ProfileSubpagePanel>
+    </PagePanel>
   );
 }
 

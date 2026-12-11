@@ -96,8 +96,8 @@ export function selectGenreSeries(catalogue: readonly Series[], genreId: GenreId
 export function genreCard(series: Series): SeriesCardModel {
   return {
     series,
-    subtitle: HOME_COPY.episodeCount(series.episodeCount),
-    accessibleSubtitle: GENRE_COPY.episodesLong(series.episodeCount),
+    subtitle: HOME_COPY.episodeCount(series.releasedEpisodeCount),
+    accessibleSubtitle: GENRE_COPY.episodesLong(series.releasedEpisodeCount),
   };
 }
 

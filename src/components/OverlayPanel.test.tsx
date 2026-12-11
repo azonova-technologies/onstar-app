@@ -6,7 +6,7 @@ import RewardsRoute from '@/app/(tabs)/rewards';
 import SubscriptionRoute from '@/app/subscription';
 import { OverlayPanel } from '@/components/OverlayPanel';
 import { PanelBackLink } from '@/components/PanelBackLink';
-import { ProfileSubpagePanel } from '@/components/ProfileSubpagePanel';
+import { PagePanel } from '@/components/PagePanel';
 import { OVERLAY_LAYOUT } from '@/constants/app-nav';
 import { PanelWidthContext, useLayoutMetrics } from '@/hooks/use-layout-metrics';
 
@@ -158,9 +158,9 @@ describe('OverlayPanel', () => {
     const onClose = jest.fn();
     const back = jest.fn();
     const page = (
-      <ProfileSubpagePanel title="Settings" onClose={onClose}>
+      <PagePanel title="Settings" onClose={onClose}>
         <PanelBackLink label="Profile" onPress={back} />
-      </ProfileSubpagePanel>
+      </PagePanel>
     );
     const { unmount } = await render(page);
     expect(screen.getByTestId('overlay-panel')).toHaveProp('aria-label', 'Settings');

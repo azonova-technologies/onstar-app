@@ -173,13 +173,12 @@ describe('SeriesScreen — phone (3.1)', () => {
     await renderSeries({ id: NEW_VIEWER });
     await loaded();
     expect(h1('Monsoon Hearts')).toBeTruthy();
-    expect(screen.getByText('50 episodes · Romance · Tamil · Ongoing')).toBeTruthy();
+    expect(screen.getByText('20 of 50 episodes · Romance · Tamil · Ongoing')).toBeTruthy();
     expect(screen.getByRole('button', { name: SERIES_COPY.playEpisode(1) })).toBeTruthy();
     expect(screen.getByText('EP 1–4 free')).toBeTruthy();
 
-    // Released episodes only (20 of 50), in one chip.
-    expect(chip('1–20')).toBeChecked();
-    expect(screen.getByLabelText(SERIES_COPY.rangeGroupLabel)).toHaveProp('role', 'radiogroup');
+    // Released episodes only (20 of 50): one range, so no range picker; the keys show them all.
+    expect(screen.queryByTestId('episode-ranges')).toBeNull();
     expect(keyNames().slice(0, 6)).toEqual([
       'Episode 1',
       'Episode 2',
@@ -279,7 +278,7 @@ describe('SeriesScreen — phone (3.1)', () => {
     await renderSeries({ id: RETURNING });
     await loaded();
     // Same genre first: the only other Romance series.
-    await fireEvent.press(screen.getByRole('link', { name: 'Monsoon Hearts, Romance, 50 episodes' }));
+    await fireEvent.press(screen.getByRole('link', { name: 'Monsoon Hearts, Romance, 20 episodes' }));
     expect(mockRouter.push).toHaveBeenCalledWith(seriesHref(NEW_VIEWER));
   });
 

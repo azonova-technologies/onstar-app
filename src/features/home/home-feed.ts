@@ -50,15 +50,25 @@ export function languageLabel(id: LanguageId): string {
 
 const joinMeta = (...parts: readonly string[]) => parts.join(HOME_COPY.metaSeparator);
 
+/**
+ * Counts say what can be watched now (2026-12-11): a card shows the released episodes; a longer line
+ * adds the plan while more are coming ("1 of 5 episodes"). Progress ("EP 3 / 60") keeps the plan.
+ */
+export function episodesLongLabel(series: Pick<Series, 'episodeCount' | 'releasedEpisodeCount'>): string {
+  return series.releasedEpisodeCount < series.episodeCount
+    ? HOME_COPY.episodesOutOf(series.releasedEpisodeCount, series.episodeCount)
+    : HOME_COPY.episodeCountLong(series.episodeCount);
+}
+
 /** "Romance · 60 eps" — Trending and genre rails. */
 export function genreMeta(series: Series): string {
-  return joinMeta(genreLabel(series.genre), HOME_COPY.episodeCount(series.episodeCount));
+  return joinMeta(genreLabel(series.genre), HOME_COPY.episodeCount(series.releasedEpisodeCount));
 }
 
 /** "60 episodes · Romance · Hindi · Completed" — hero banner. */
 export function heroMeta(series: Series): string {
   return joinMeta(
-    HOME_COPY.episodeCountLong(series.episodeCount),
+    episodesLongLabel(series),
     genreLabel(series.genre),
     languageLabel(series.language),
     SERIES_STATUS_LABEL[series.status],
@@ -129,7 +139,7 @@ export function selectGenreRails({ catalogue, pickedGenres, languages, filter }:
     const shown = languages.length > 0 && inLanguage.length > 0 ? inLanguage : inGenre;
     const cards: SeriesCardModel[] = shown.map((series) => ({
       series,
-      subtitle: joinMeta(HOME_COPY.episodeCount(series.episodeCount), languageLabel(series.language)),
+      subtitle: joinMeta(HOME_COPY.episodeCount(series.releasedEpisodeCount), languageLabel(series.language)),
     }));
     return { id, title: genreLabel(id), seeAllHref: genreHref(id), cards };
   });

@@ -14,7 +14,7 @@ import { useScreenVisible } from '@/features/for-you/use-screen-visible';
 import { GridNotFound } from '@/features/genre/GridNotFound';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { SeriesDesktop } from '@/features/series/SeriesDesktop';
-import { currentEpisodeOf, isKnownSeriesId, parseEpisodeParam } from '@/features/series/series-detail';
+import { currentEpisodeOf, isKnownSeriesId, parseEpisodeParam, SeriesNotFoundError } from '@/features/series/series-detail';
 import { SeriesPhone } from '@/features/series/SeriesPhone';
 import { useSeriesDetail } from '@/features/series/use-series-detail';
 import { useSeriesNavigation } from '@/features/series/use-series-navigation';
@@ -49,7 +49,7 @@ export function SeriesScreen() {
   // Width is unknown until the web page hydrates: the static HTML holds only the shell (3.1-Q).
   if (contentWidth === null) return <SeriesLoadingShell />;
 
-  if (!isKnownSeriesId(seriesId)) {
+  if (!isKnownSeriesId(seriesId) || query.error instanceof SeriesNotFoundError) {
     return (
       <GridNotFound
         title={SERIES_COPY.notFound}

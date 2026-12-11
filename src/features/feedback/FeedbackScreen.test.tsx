@@ -71,10 +71,10 @@ jest.mock('@/lib/supabase', () => {
 });
 jest.mock('@/features/profile/use-profile', () => ({ returnToProfile: jest.fn() }));
 // Desktop wraps the page in Profile's panel; here a stand-in with its × (the panel has its own tests).
-jest.mock('@/components/ProfileSubpagePanel', () => {
+jest.mock('@/components/PagePanel', () => {
   const { Pressable, View } = jest.requireActual('react-native');
   return {
-    ProfileSubpagePanel: ({ children, onClose }: { children: React.ReactNode; onClose: () => void }) => (
+    PagePanel: ({ children, onClose }: { children: React.ReactNode; onClose: () => void }) => (
       <View testID="subpage-panel">
         <Pressable role="button" aria-label="Close panel" onPress={onClose} />
         {children}

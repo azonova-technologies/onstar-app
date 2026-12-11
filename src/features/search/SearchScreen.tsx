@@ -294,7 +294,7 @@ function SearchPage({ inputRef }: { inputRef: RefObject<TextInput | null> }) {
           onChangeText={text.setValue}
           onSubmit={submit}
           onClear={clearQuery}
-          onCancel={leave}
+          onCancel={isWide ? undefined : leave}
           onBack={clearQuery}
         />
       </View>

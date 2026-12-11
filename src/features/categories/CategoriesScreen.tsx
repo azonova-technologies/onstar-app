@@ -60,7 +60,13 @@ export function CategoriesScreen() {
       results={results}
       empty={empty}
       lead={(innerWidth) => (
-        <BrowseGenresGrid width={innerWidth} columns={genreColumnsFor(innerWidth)} selected={genre ?? ALL_GENRES} onOpenGenre={choose} />
+        <BrowseGenresGrid
+          width={innerWidth}
+          // Phones: Search's 2-column grid, so labels fit; desktop: one row when it fits.
+          columns={isWide ? genreColumnsFor(innerWidth) : SEARCH_LAYOUT.genreColumnsMobile}
+          selected={genre ?? ALL_GENRES}
+          onOpenGenre={choose}
+        />
       )}
       inPanel={isWide}
       onOpenSeries={nav.openSeries}
