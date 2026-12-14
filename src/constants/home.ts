@@ -81,19 +81,25 @@ export const HERO_CAROUSEL = {
 
 export const HOME_LAYOUT = {
   /** Column of ordinary wide pages (Settings, Genre, Notifications…); phones use the full window. */
-  maxContentWidth: 960,
-  /** Cards fully visible per rail (wireframe 2.1 shows 3, desktop shows 7). */
-  mobileCardsPerRail: 3,
-  wideCardsPerRail: 7,
-  posterAspectRatio: 9 / 16,
+  /** Centered rails (curtains stay visible at the sides on wide theater Home). */
+  maxContentWidth: 1140,
+  /** Full cards per Home rail / Categories / My List / See-all grid on desktop (no peek cut). */
+  wideColumns: 5,
+  /** Tablet-width rails / grids. */
+  tabletColumns: 4,
+  /** Phone grids (rails still peek via `Layout.phoneRailCards`). */
+  mobileColumns: 3,
+  /** Matches `Layout.posterAspectRatio` (film / book-cover). */
+  posterAspectRatio: 3 / 4,
   mobileGutter: 16,
-  wideGutter: 24,
+  wideGutter: 32,
+  /** Gap between posters — Home rails, Categories, My List, Liked, See all. */
   cardGap: 10,
   sectionGap: 28,
   railTitleFontSize: 18,
-  /** Desktop rail headings (Trending, New releases, every genre rail): ReelShort-sized, 700. */
-  wideRailTitleFontSize: 24,
-  wideRailTitleLineHeight: 30,
+  /** Desktop rail headings (Trending, New releases, every genre rail). */
+  wideRailTitleFontSize: 28,
+  wideRailTitleLineHeight: 34,
   /** Desktop: space between Home sections, so each rail heading has room above it. */
   wideSectionGap: 40,
   brandFontSize: 22,
@@ -103,7 +109,7 @@ export const HOME_LAYOUT = {
   smallFontSize: 12,
   cardTitleFontSize: 13,
   progressHeight: 3,
-  posterRadius: 8,
+  posterRadius: 22,
   heroRadius: 14,
   pillMinHeight: Layout.minTouchTarget,
   pillRadius: 999,
@@ -113,10 +119,41 @@ export const HOME_LAYOUT = {
   minTouchTarget: Layout.minTouchTarget,
 } as const;
 
+/**
+ * How many posters sit in a Home rail for this rail width.
+ * Desktop: exactly `wideColumns` full cards (no fractional peek cut).
+ */
+export function postersPerRow(railWidth: number): number {
+  if (railWidth >= Layout.breakpoints.desktop) return HOME_LAYOUT.wideColumns;
+  if (railWidth >= Layout.breakpoints.tablet) return HOME_LAYOUT.tabletColumns;
+  return Layout.phoneRailCards;
+}
+
+/** Poster width for a row that already excludes gutters (grids) or after subtracting them (rails). */
+export function posterCardWidth(innerWidth: number, columns: number, gap: number = HOME_LAYOUT.cardGap): number {
+  return Math.floor((innerWidth - gap * (Math.max(1, Math.floor(columns)) - 1)) / columns);
+}
+
+/**
+ * Integer columns for Categories / My List / Liked / History grids / See all.
+ * Same cap as Home desktop rails so poster size matches.
+ */
+export function gridColumns(innerWidth: number, isWide: boolean): number {
+  if (!isWide) return HOME_LAYOUT.mobileColumns;
+  const gap = HOME_LAYOUT.cardGap;
+  // Floor so a narrow panel drops toward 3; never above Home's wide rail count.
+  const minPoster = 140;
+  const fit = Math.floor((innerWidth + gap) / (minPoster + gap));
+  return Math.min(HOME_LAYOUT.wideColumns, Math.max(HOME_LAYOUT.mobileColumns, fit));
+}
+
 export const HOME_FOOTER_COPY = {
   legalName: 'OnStar',
   copyright: (year: number) => `© ${year} OnStar`,
+  tagline: 'Short dramas. Big feelings.',
   linksLabel: 'Footer',
+  companyHeading: 'Company',
+  getAppHeading: 'Get the app',
   iosApp: 'Get the iOS app',
   androidApp: 'Get the Android app',
 } as const;

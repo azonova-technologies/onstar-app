@@ -5,7 +5,7 @@ import { StyleSheet } from 'react-native';
 import { AppTopNav } from '@/components/AppTopNav';
 import { APP_NAV_COPY } from '@/constants/app-nav';
 import { ROUTES } from '@/constants/routes';
-import { Colors } from '@/constants/theme';
+import { Colors, Glass } from '@/constants/theme';
 
 const mockRouter = { navigate: jest.fn(), push: jest.fn() };
 
@@ -26,15 +26,11 @@ describe('AppTopNav', () => {
     expect(screen.getByRole('tab', { name: 'Categories' })).not.toBeSelected();
   });
 
-  it('colours only the current link blue, with no box behind any link', async () => {
-    for (const link of ['home', 'for-you', 'browse', 'my-list', 'rewards'] as const) {
-      await render(<AppTopNav active={link} topInset={0} />);
-      for (const other of ['home', 'for-you', 'browse', 'my-list', 'rewards'] as const) {
-        const style = StyleSheet.flatten(screen.getByTestId(`top-nav-link-${other}`).props.style);
-        expect(style.color).toBe(other === link ? Colors.dark.accentText : Colors.dark.text);
-      }
-      for (const tab of screen.getAllByRole('tab')) expect(StyleSheet.flatten(tab.props.style)?.backgroundColor).toBeUndefined();
-    }
+  it('colours the current link Glacier and soft glass pill fill', async () => {
+    await render(<AppTopNav active="my-list" topInset={0} />);
+    expect(StyleSheet.flatten(screen.getByTestId('top-nav-link-my-list').props.style).color).toBe(Colors.dark.accentText);
+    expect(StyleSheet.flatten(screen.getByTestId('top-nav-link-home').props.style).color).toBe(Colors.dark.text);
+    expect(StyleSheet.flatten(screen.getByRole('tab', { name: 'My List' }).props.style)?.backgroundColor).toBe(Glass.highlight);
   });
 
   it('links the logo and name to Home', async () => {

@@ -1,8 +1,8 @@
+import { Image } from 'expo-image';
 import { Play } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import { Image } from 'expo-image';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { Button } from '@/components/ui/Button';
 import { GenreBadge } from '@/components/ui/Genre';
@@ -19,7 +19,7 @@ export type HeroSlide = {
   tags: readonly string[];
   /** Desktop only: two lines under the tags. */
   synopsis?: string;
-  /** Drawn as a genre badge before the other tags; on desktop the hover bloom takes its Categories colours. */
+  /** Drawn as a genre badge before the other tags. */
   genre?: { id: string; label: string };
   imageUrl?: string | null;
   /** Wide artwork for the desktop hero background; the poster is the fallback. */

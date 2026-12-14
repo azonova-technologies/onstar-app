@@ -1,0 +1,23 @@
+---
+description: Use lucide-react-native as the only product icon library (iOS, Android, web).
+globs: src/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Icons — Lucide only
+
+**Single allowed product icon library:** `lucide-react-native` (SVG via `react-native-svg`).
+
+## Rules
+
+1. Do **not** add `@expo/vector-icons`, Phosphor, Tabler, Font Awesome, or new hand-drawn `View` border icons for product UI.
+2. Prefer thin wrappers under `src/components/icons/` that call Lucide so call sites stay stable.
+3. For web bundle size, prefer per-icon imports when adding many new icons:
+   `import Home from 'lucide-react-native/icons/home'`
+4. Active / selected states: Lucide `fill={color}` (or filled stroke), not a second icon family.
+5. Genre tiles may keep the existing Lucide map in `genre-icons.tsx`.
+6. Brand mark / logo PNGs are not “icons” — use `Wordmark` / `assets/brand/*` for those.
+
+## Why
+
+Industry default for Expo + React Native + web: one SVG set, tree-shakeable, same names as Lucide web. This repo already depends on `lucide-react-native`.

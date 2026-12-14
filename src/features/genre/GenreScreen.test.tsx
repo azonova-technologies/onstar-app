@@ -286,12 +286,12 @@ describe('GenreScreen', () => {
       expect(mockRouter.push).toHaveBeenCalledWith(ROUTES.categories);
     });
 
-    it('fits 3 columns on phones and 3–7 on desktop (decision J)', () => {
+    it('fits 3 columns on phones and up to 5 on desktop (same as Home rails)', () => {
       expect(gridColumns(343, false)).toBe(3);
-      expect(gridColumns(912, true)).toBe(7); // 960 px column, 24 px gutters
-      expect(gridColumns(720, true)).toBe(5); // 768 px window
+      expect(gridColumns(912, true)).toBe(5);
+      expect(gridColumns(720, true)).toBe(4); // tablet-width inner row
       expect(gridColumns(300, true)).toBe(3);
-      expect(gridColumns(5000, true)).toBe(7);
+      expect(gridColumns(5000, true)).toBe(5);
     });
   });
 });

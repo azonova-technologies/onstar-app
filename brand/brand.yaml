@@ -1,0 +1,61 @@
+schema_version: 1
+slug: onstar
+name: OnStar
+one_liner: Vertical short-drama streaming — dark stage, blue star, binge in minutes
+tagline: "One more episode under one star."
+archetype: Magician / Lover (cinematic intimacy + transformation in minutes)
+status: active
+stage: early-growth
+industry: entertainment / OTT / vertical short-drama
+languages: [en]
+links:
+  domain: "https://onstartv.com"
+  repo: "https://github.com/azonova-technologies/onstar-app"
+  logo: "assets/onstar-logo.png"
+  mark: "assets/onstar-mark-96.png"
+  tokens: "src/constants/theme.ts"
+  design: "DESIGN.md"
+created: 2026-12-14
+updated: 2026-12-14
+version: 1
+palette:
+  primary:
+    charcoal: "#16181A"
+    harbor: "#3368A0"
+    glacier: "#66A3BF"
+    seafoam: "#C8DFDB"
+    paper: "#F2EFE7"
+  extended:
+    navy_deep: "#0A1A2F"
+    navy: "#12294A"
+    navy_strong: "#1E4370"
+    teal: "#4A9E9F"
+    teal_light: "#93C7C3"
+    cream_alt: "#E3DCCD"
+    slate: "#5B6B7A"
+    vip_gold: "#D9A76A"
+  skipped_redundant: ["#4F8CC9", "#DFEBF1"]
+  semantic_tags:
+    coral: { dark: "#6B342E", mid: "#C76257", light: "#EACFCC" }
+    terracotta: { dark: "#6B462E", mid: "#C78457", light: "#EAD8CC" }
+    honey: { dark: "#6B592E", mid: "#C7A557", light: "#EAE1CC" }
+    sage: { dark: "#2C5E49", mid: "#4EA682", light: "#CDE5DB" }
+    lavender: { dark: "#43346F", mid: "#846EC4", light: "#D8D1EA" }
+    rose: { dark: "#6B2E47", mid: "#C75785", light: "#EACCD9" }
+typography:
+  ui: Quicksand
+  display: Noto Serif Display
+  serif_body: Noto Serif
+  marketing: Castoro
+artifacts:
+  context: true
+  naming: false
+  strategy: false
+  architecture: false
+  identity: true
+  voice: true
+  messaging: false
+  positioning: false
+  story: false
+  guidelines: true
+  audit: false

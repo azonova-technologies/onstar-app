@@ -45,7 +45,8 @@ export const APP_NAV_COPY = {
 } as const;
 
 export const ICON_SIZE = 24;
-export const ICON_STROKE = 2;
+/** Apple HIG–leaning stroke — thin enough to feel sleek, thick enough at 24px. */
+export const ICON_STROKE = 1.75;
 
 export const APP_NAV_LAYOUT = {
   tabBarHeight: 56,

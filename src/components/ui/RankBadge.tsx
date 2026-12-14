@@ -30,7 +30,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: RANK_BADGE_INSET,
     bottom: RANK_BADGE_INSET - 4,
-    fontFamily: FontFamily.displayExtraBold,
+    fontFamily: FontFamily.textBold,
     fontSize: RANK_FONT_SIZE,
     lineHeight: RANK_FONT_SIZE + 4,
     color: Colors.dark.onVideo,

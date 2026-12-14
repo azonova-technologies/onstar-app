@@ -42,7 +42,7 @@ describe('useLayoutMetrics', () => {
     const window = Dimensions.get('window');
     const spy = jest.spyOn(Dimensions, 'get').mockReturnValue({ ...window, width: 1440 });
     const wide = await renderHook(() => useLayoutMetrics(), { wrapper: inPanel });
-    // The panel's width, even past the 960 px column of ordinary pages.
+    // The panel's width, even past the capped column of ordinary pages.
     expect(wide.result.current).toEqual({ isWide: true, contentWidth: 1200 });
     spy.mockReturnValue({ ...window, width: 390 });
     const phone = await renderHook(() => useLayoutMetrics(), { wrapper: inPanel });

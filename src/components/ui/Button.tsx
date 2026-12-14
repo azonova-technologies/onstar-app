@@ -1,8 +1,17 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+    ActivityIndicator,
+    Pressable,
+    StyleSheet,
+    Text,
+    View,
+    type StyleProp,
+    type ViewStyle,
+} from 'react-native';
 
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { GradientBox } from '@/components/ui/gradient';
-import { Colors, Gradients, Layout, Radius, Spacing, Type } from '@/constants/theme';
+import { Colors, Glass, Gradients, Layout, Radius, Spacing, Type } from '@/constants/theme';
 import { PRESS_SCALE } from '@/hooks/use-mouse-hover';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
@@ -20,8 +29,7 @@ type ButtonProps = {
 };
 
 /**
- * Pill button. Primary is the blue gradient with white text (5 : 1 or more); secondary is an
- * outline. The label is always visible, the target is at least 44pt (iOS) / 48dp (Android).
+ * Pill button. Primary is Harbor gradient; secondary is frosted glass. No stroked borders.
  */
 export function Button({ label, onPress, variant = 'primary', icon, busy, disabled, block, style, testID }: ButtonProps) {
   const reduced = useReducedMotion();
@@ -46,9 +54,7 @@ export function Button({ label, onPress, variant = 'primary', icon, busy, disabl
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.base,
         block ? styles.block : null,
-        variant === 'secondary' ? styles.secondary : null,
         { opacity: inactive ? 0.5 : pressed ? 0.85 : hovered ? 0.92 : 1 },
-        // M3: a press sinks the button slightly (not under reduced motion).
         pressed && !inactive && reduced === false ? { transform: [{ scale: PRESS_SCALE }] } : null,
         style,
       ]}>
@@ -57,7 +63,9 @@ export function Button({ label, onPress, variant = 'primary', icon, busy, disabl
           {content}
         </GradientBox>
       ) : (
-        <View style={styles.fill}>{content}</View>
+        <GlassSurface intensity={Glass.blurSoft} style={[styles.fill, styles.secondary]}>
+          {content}
+        </GlassSurface>
       )}
     </Pressable>
   );
@@ -66,7 +74,7 @@ export function Button({ label, onPress, variant = 'primary', icon, busy, disabl
 const styles = StyleSheet.create({
   base: { minHeight: Layout.minTouchTarget + 4, borderRadius: Radius.pill, overflow: 'hidden' },
   block: { alignSelf: 'stretch' },
-  secondary: { borderWidth: 1.5, borderColor: Colors.dark.borderStrong, backgroundColor: Colors.dark.pressedOverlay },
+  secondary: { borderRadius: Radius.pill },
   fill: { flex: 1, minHeight: Layout.minTouchTarget + 4, justifyContent: 'center', paddingHorizontal: Spacing.four },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
 });

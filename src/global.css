@@ -1,15 +1,79 @@
 :root {
-  --font-display:
-    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
+  --font-display: 'Noto Serif Display', 'Noto Serif', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Quicksand', ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
     Segoe UI Symbol, Noto Color Emoji;
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
+  --font-rounded: 'Quicksand', 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic',
+    sans-serif;
+  --font-serif: 'Noto Serif', Castoro, Georgia, 'Times New Roman', serif;
+  --color-charcoal: #16181a;
+  --color-harbor: #3368a0;
+  --color-glacier: #66a3bf;
+  --color-seafoam: #c8dfdb;
+  --color-paper: #f2efe7;
+  --color-surface: #1a1c1e;
+  --color-surface-raised: #2a2e32;
+  --glass-fill: rgba(22, 24, 26, 0.72);
+  --radius-glass: 28px;
+  --radius-pill: 999px;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-apple: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
 }
 
-/* Visible keyboard focus on every platform-web control (WCAG 2.4.7). */
+html {
+  color-scheme: dark;
+  background-color: var(--color-charcoal);
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+  overscroll-behavior: none;
+}
+
+body {
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Compositor-only hover — mouse / trackpad only (mobile-native skill). */
+@media (hover: hover) and (pointer: fine) {
+  a,
+  button,
+  [role='button'],
+  [role='link'],
+  [role='tab'],
+  [role='radio'] {
+    transition:
+      opacity var(--duration-base) var(--ease-apple),
+      transform var(--duration-base) var(--ease-apple),
+      background-color var(--duration-fast) var(--ease-out-expo);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Visible keyboard focus (WCAG 2.4.7) — Glacier. */
 :focus-visible {
-  outline: 2px solid #6cb0ff;
+  outline: 2px solid #66a3bf;
   outline-offset: 2px;
+}
+
+/* Native-feeling scrollbars on web panels. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(102, 163, 191, 0.35) transparent;
 }

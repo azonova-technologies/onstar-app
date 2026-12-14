@@ -11,11 +11,14 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 
-import { FullscreenIcon } from '@/components/icons/FullscreenIcon';
+import { Gauge, Maximize2 } from 'lucide-react-native';
+
 import { PlayPauseGlyph } from '@/components/icons/PlayPauseGlyph';
+import { GlassIconButton } from '@/components/ui/GlassIconButton';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PHONE_PLAYER_COPY, PLAYER_LAYOUT } from '@/constants/player';
 import { PLAYER_COLORS, PLAYER_COPY, PLAYER_SEEK_SECONDS, SERIES_LAYOUT, SERIES_TIMING } from '@/constants/series';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Fonts, Glass, Radius, Spacing } from '@/constants/theme';
 import { useTapGesture } from '@/features/for-you/use-tap-gesture';
 import { clampSeek, formatTime, fractionAt, nextSpeed } from '@/features/player/player-controls';
 import { usePlayerKeyboard } from '@/features/player/use-player-keyboard';
@@ -419,9 +422,9 @@ function PlayerSurface({
 
       {isStage && !failed && !wantsPlay && !cover ? (
         <View pointerEvents="box-none" style={styles.centre}>
-          <Pressable testID="player-centre-play" role="button" aria-label={playLabel} onPress={togglePlay} style={styles.centreCircle}>
-            <PlayPauseGlyph color={PLAYER_COLORS.onAccent} size={32} kind="play" />
-          </Pressable>
+          <GlassIconButton testID="player-centre-play" label={playLabel} onPress={togglePlay} size={72}>
+            <PlayPauseGlyph color={PLAYER_COLORS.text} size={32} kind="play" />
+          </GlassIconButton>
         </View>
       ) : null}
 
@@ -466,19 +469,20 @@ function PlayerSurface({
                 <ControlButton
                   testID="player-speed"
                   label={PLAYER_COPY.speedLabel(speed)}
-                  outlined
+                  glass
                   onPress={() => setSpeed(nextSpeed(speed))}>
+                  <Gauge size={16} color={PLAYER_COLORS.text} strokeWidth={1.75} aria-hidden />
                   <Text style={styles.controlText}>{PLAYER_COPY.speed(speed)}</Text>
                 </ControlButton>
                 {isStage ? null : (
                   <ControlButton
                     testID="player-fullscreen"
                     label={PLAYER_COPY.fullscreen}
-                    outlined
+                    glass
                     onPress={() => {
                       viewRef.current?.enterFullscreen().catch(() => undefined);
                     }}>
-                    <FullscreenIcon color={PLAYER_COLORS.text} size={20} />
+                    <Maximize2 size={18} color={PLAYER_COLORS.text} strokeWidth={1.75} aria-hidden />
                   </ControlButton>
                 )}
               </View>
@@ -494,13 +498,16 @@ function PlayerSurface({
 type ControlButtonProps = {
   label: string;
   onPress: () => void;
+  /** @deprecated Prefer `glass` — stroked outlines removed for Apple glass chrome. */
   outlined?: boolean;
+  glass?: boolean;
   testID?: string;
   buttonRef?: RefObject<View | null>;
   children: React.ReactNode;
 };
 
-function ControlButton({ label, onPress, outlined, testID, buttonRef, children }: ControlButtonProps) {
+function ControlButton({ label, onPress, outlined, glass, testID, buttonRef, children }: ControlButtonProps) {
+  const frosted = glass || outlined;
   return (
     <Pressable
       ref={buttonRef}
@@ -508,9 +515,15 @@ function ControlButton({ label, onPress, outlined, testID, buttonRef, children }
       aria-label={label}
       testID={testID}
       onPress={onPress}
-      hitSlop={outlined ? undefined : 4}
-      style={(state) => [styles.control, outlined ? styles.outlined : null, { opacity: pressableOpacity(state) }]}>
-      {children}
+      hitSlop={frosted ? undefined : 4}
+      style={(state) => [{ opacity: pressableOpacity(state) }]}>
+      {frosted ? (
+        <GlassSurface intensity={Glass.blurSoft} style={[styles.control, styles.glassControl]}>
+          {children}
+        </GlassSurface>
+      ) : (
+        <View style={styles.control}>{children}</View>
+      )}
     </Pressable>
   );
 }
@@ -649,18 +662,19 @@ const styles = StyleSheet.create({
   control: {
     minWidth: SERIES_LAYOUT.controlButtonMinWidth,
     minHeight: SERIES_LAYOUT.minTouchTarget,
-    paddingHorizontal: Spacing.one,
+    paddingHorizontal: Spacing.two,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: Spacing.two,
+    gap: Spacing.one,
+    borderRadius: Radius.pill,
   },
-  outlined: {
-    borderWidth: 1.5,
-    borderColor: PLAYER_COLORS.border,
+  glassControl: {
+    borderRadius: Radius.pill,
   },
   controlText: {
     color: PLAYER_COLORS.text,
-    fontFamily: Fonts.mono,
+    fontFamily: Fonts.sans,
     fontSize: SERIES_LAYOUT.smallFontSize,
     fontWeight: '700',
   },

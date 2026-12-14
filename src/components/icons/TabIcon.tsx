@@ -1,25 +1,22 @@
-import { BookmarkIcon } from '@/components/icons/BookmarkIcon';
-import { GiftIcon } from '@/components/icons/GiftIcon';
-import { HomeIcon } from '@/components/icons/HomeIcon';
-import { PersonIcon } from '@/components/icons/PersonIcon';
-import { PlayIcon } from '@/components/icons/PlayIcon';
+import { Bookmark, Clapperboard, Gift, Home, User, type LucideIcon } from 'lucide-react-native';
+
+import { LucideGlyph } from '@/components/icons/lucide-icon';
 import type { AppTabIcon, IconProps } from '@/types/app-nav';
 
 type TabIconProps = IconProps & {
   name: AppTabIcon;
+  /** Active tab uses a filled Lucide glyph. */
+  active?: boolean;
 };
 
-export function TabIcon({ name, ...iconProps }: TabIconProps) {
-  switch (name) {
-    case 'home':
-      return <HomeIcon {...iconProps} />;
-    case 'play':
-      return <PlayIcon {...iconProps} />;
-    case 'bookmark':
-      return <BookmarkIcon {...iconProps} />;
-    case 'gift':
-      return <GiftIcon {...iconProps} />;
-    case 'person':
-      return <PersonIcon {...iconProps} />;
-  }
+const TAB_ICONS: Record<AppTabIcon, LucideIcon> = {
+  home: Home,
+  play: Clapperboard,
+  bookmark: Bookmark,
+  gift: Gift,
+  person: User,
+};
+
+export function TabIcon({ name, active = false, ...iconProps }: TabIconProps) {
+  return <LucideGlyph Icon={TAB_ICONS[name]} {...iconProps} filled={active} />;
 }

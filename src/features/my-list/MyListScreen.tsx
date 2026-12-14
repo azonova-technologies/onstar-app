@@ -5,17 +5,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ComingSoonToast } from '@/components/ComingSoonToast';
 import { GENRE_LAYOUT } from '@/constants/genre';
-import { HOME_COPY, HOME_LAYOUT } from '@/constants/home';
 import { HISTORY_COPY } from '@/constants/history';
+import { gridColumns, HOME_COPY, HOME_LAYOUT, posterCardWidth } from '@/constants/home';
 import { MY_LIST_COPY, MY_LIST_LAYOUT } from '@/constants/my-list';
 import { Fonts, Spacing } from '@/constants/theme';
-import { gridColumns } from '@/features/genre/SeriesGridScreen';
 import { tabFromParam } from '@/features/history/history';
 import { HistoryList } from '@/features/history/HistoryList';
 import { useHistory } from '@/features/history/use-history';
+import { LikedGrid } from '@/features/my-list/LikedGrid';
 import { MyListCard } from '@/features/my-list/MyListCard';
 import { MyListEditBar } from '@/features/my-list/MyListEditBar';
-import { LikedGrid } from '@/features/my-list/LikedGrid';
 import { MyListEmpty } from '@/features/my-list/MyListEmpty';
 import { MyListSegments } from '@/features/my-list/MyListSegments';
 import { MyListSkeleton } from '@/features/my-list/MyListSkeleton';
@@ -59,10 +58,10 @@ export function MyListScreen() {
 
   const gutter = isWide ? HOME_LAYOUT.wideGutter : HOME_LAYOUT.mobileGutter;
   const innerWidth = contentWidth - gutter * 2;
-  // Same grid, card and type sizes as Categories (SeriesGridScreen), so the two pages read alike.
+  // Same grid and card size as Home rails / Categories / See all.
   const columns = gridColumns(innerWidth, isWide);
   const cardGap = HOME_LAYOUT.cardGap;
-  const cardWidth = Math.floor((innerWidth - cardGap * (columns - 1)) / columns);
+  const cardWidth = posterCardWidth(innerWidth, columns);
   const onSaved = tab === 'saved';
   const showEdit = onSaved && !list.isPending && list.items.length > 0;
   const editBarShown = onSaved && list.editing;

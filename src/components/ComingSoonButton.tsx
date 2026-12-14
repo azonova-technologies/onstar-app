@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { APP_NAV_COPY, APP_NAV_LAYOUT } from '@/constants/app-nav';
-import { Fonts, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Colors, FontFamily, Glass, Radius, Spacing } from '@/constants/theme';
 
 type ComingSoonButtonProps = {
   label: string;
@@ -17,26 +17,30 @@ type ComingSoonButtonProps = {
  * Stays focusable so keyboard and screen-reader users hear "coming soon" instead of nothing.
  */
 export function ComingSoonButton({ label, variant, icon }: ComingSoonButtonProps) {
-  const theme = useTheme();
   const isPrimary = variant === 'primary';
-  const labelColor = isPrimary ? theme.background : theme.text;
-
-  return (
-    <Pressable
-      role="button"
-      aria-disabled
-      aria-label={APP_NAV_COPY.comingSoonLabel(label)}
-      style={[
-        styles.button,
-        { backgroundColor: isPrimary ? theme.text : 'transparent', borderColor: theme.text },
-      ]}>
+  const labelColor = isPrimary ? Colors.dark.onAccent : Colors.dark.text;
+  const body = (
+    <>
       {icon ? icon(labelColor) : null}
       <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
+    </>
+  );
+
+  return (
+    <Pressable role="button" aria-disabled aria-label={APP_NAV_COPY.comingSoonLabel(label)} style={styles.hit}>
+      {isPrimary ? (
+        <View style={[styles.button, styles.primary]}>{body}</View>
+      ) : (
+        <GlassSurface intensity={Glass.blurSoft} style={[styles.button, styles.secondary]}>
+          {body}
+        </GlassSurface>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  hit: { alignSelf: 'stretch' },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -44,12 +48,12 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     minHeight: APP_NAV_LAYOUT.minTouchTarget,
     paddingHorizontal: Spacing.three,
-    borderRadius: APP_NAV_LAYOUT.buttonRadius,
-    borderWidth: APP_NAV_LAYOUT.borderWidth,
+    borderRadius: Radius.pill,
   },
+  primary: { backgroundColor: Colors.dark.accent },
+  secondary: { borderRadius: Radius.pill },
   label: {
-    fontFamily: Fonts.sans,
+    fontFamily: FontFamily.textSemiBold,
     fontSize: APP_NAV_LAYOUT.linkFontSize,
-    fontWeight: '700',
   },
 });

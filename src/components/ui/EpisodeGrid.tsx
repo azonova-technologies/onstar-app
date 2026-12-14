@@ -47,7 +47,11 @@ export function EpisodeGrid({ total, freeUpTo, current, onSelect, rangeSize = 30
                 aria-label={`Episode ${n}${locked ? ', locked' : ''}${active ? ', playing' : ''}`}
                 aria-current={active || undefined}
                 onPress={() => onSelect(n)}
-                style={({ pressed }) => [styles.cell, active ? styles.cellActive : null, { opacity: pressed ? 0.8 : 1 }]}>
+                style={({ pressed }) => [
+                  styles.cell,
+                  active ? styles.cellActive : locked ? styles.cellLocked : null,
+                  { opacity: pressed ? 0.8 : 1 },
+                ]}>
                 <Text style={[Type.bodyStrong, { color: active ? Colors.dark.onAccent : locked ? Colors.dark.textTertiary : Colors.dark.text }]}>{n}</Text>
                 {locked ? <Lock size={11} color={Colors.dark.textTertiary} style={styles.lock} aria-hidden /> : null}
               </Pressable>
@@ -63,7 +67,14 @@ const styles = StyleSheet.create({
   wrap: { gap: Spacing.three },
   ranges: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -3 },
-  cell: { minHeight: Layout.minTouchTarget, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.dark.backgroundSelected },
+  cell: {
+    minHeight: Layout.minTouchTarget,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.dark.surfaceRaised,
+  },
   cellActive: { backgroundColor: Colors.dark.accent },
+  cellLocked: { backgroundColor: Colors.dark.background },
   lock: { position: 'absolute', top: 5, right: 5 },
 });

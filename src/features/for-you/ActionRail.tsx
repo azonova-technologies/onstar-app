@@ -2,8 +2,10 @@ import { Bookmark, Heart, List, Share2, type LucideIcon } from 'lucide-react-nat
 import { useEffect, useRef, type RefObject } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { FOR_YOU_COLORS, FOR_YOU_COPY, FOR_YOU_LAYOUT } from '@/constants/for-you';
-import { Colors, Fonts } from '@/constants/theme';
+import { Colors, Fonts, Glass, Radius } from '@/constants/theme';
 import { formatCount } from '@/features/for-you/for-you-feed';
 import { useSeriesLike } from '@/features/for-you/use-series-likes';
 import { useSeriesSave } from '@/features/for-you/use-series-saves';
@@ -80,7 +82,15 @@ function RailButton({
       testID={testID}
       style={(state) => [styles.button, { opacity: pressableOpacity(state) }]}>
       <Animated.View style={popStyle}>
-        <Icon size={FOR_YOU_LAYOUT.railIconSize} color={iconColor} fill={pressed && activeColor ? activeColor : 'none'} aria-hidden />
+        <GlassSurface intensity={Glass.blurSoft} style={styles.disc}>
+          <Icon
+            size={FOR_YOU_LAYOUT.railIconSize}
+            color={iconColor}
+            strokeWidth={1.75}
+            fill={pressed && activeColor ? activeColor : 'none'}
+            aria-hidden
+          />
+        </GlassSurface>
       </Animated.View>
       <Text
         aria-hidden
@@ -158,7 +168,14 @@ const styles = StyleSheet.create({
     minHeight: FOR_YOU_LAYOUT.minTouchTarget,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: 4,
+  },
+  disc: {
+    width: 48,
+    height: 48,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   caption: {
     fontFamily: Fonts.sans,

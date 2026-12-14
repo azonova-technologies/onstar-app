@@ -56,12 +56,13 @@ afterEach(async () => {
 });
 
 describe('CategoriesScreen', () => {
-  it('desktop: a panel over Home with Browse genres on top, then every series, and no trending searches', async () => {
+  it('desktop: full Categories page with Browse genres on top, then every series, and no trending searches', async () => {
     layout.mockReturnValue({ isWide: true, contentWidth: 1280 });
     await render(wrap(<CategoriesScreen />));
 
-    expect(screen.getByTestId('app-top-nav')).toBeTruthy();
-    expect(screen.getByTestId('overlay-panel')).toHaveProp('aria-label', CATEGORIES_COPY.title);
+    // One top bar only (PagePanel) — not a second bar from the grid.
+    expect(screen.getAllByTestId('app-top-nav')).toHaveLength(1);
+    expect(screen.queryByTestId('overlay-panel')).toBeNull();
     // An "All" tile plus every genre, as one choice; All is chosen.
     expect(within(screen.getByTestId('browse-genres')).getAllByRole('radio')).toHaveLength(GENRES.length + 1);
     expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();

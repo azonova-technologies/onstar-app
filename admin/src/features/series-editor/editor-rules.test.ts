@@ -1,28 +1,28 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  accessFor,
-  appShowsCount,
-  canDeleteSeries,
-  checkPosterFile,
-  checkVideoFile,
-  checkVideoMeta,
-  deleteConfirmMatches,
-  EMPTY_SERIES_FORM,
-  effectiveVideoStatus,
-  episodesToPublishWithSeries,
-  inAppState,
-  isDirty,
-  makeSeriesId,
-  moveEpisode,
-  moveEpisodeTo,
-  nextPosition,
-  parseList,
-  publishChecklist,
-  rowMenu,
-  validateSeriesForm,
-  type EditorEpisode,
-  type VideoStatus,
+    accessFor,
+    appShowsCount,
+    canDeleteSeries,
+    checkPosterFile,
+    checkVideoFile,
+    checkVideoMeta,
+    deleteConfirmMatches,
+    effectiveVideoStatus,
+    EMPTY_SERIES_FORM,
+    episodesToPublishWithSeries,
+    inAppState,
+    isDirty,
+    makeSeriesId,
+    moveEpisode,
+    moveEpisodeTo,
+    nextPosition,
+    parseList,
+    publishChecklist,
+    rowMenu,
+    validateSeriesForm,
+    type EditorEpisode,
+    type VideoStatus,
 } from './editor-rules';
 
 const NOW = new Date('2026-11-05T12:00:00Z');
@@ -101,7 +101,7 @@ describe('inAppState (held back)', () => {
 });
 
 describe('appShowsCount', () => {
-  it('counts the unbroken published+ready run from EP 1', () => {
+  it('counts the unbroken published+ready+stream run from EP 1', () => {
     const l = [
       ep(1, 'ready', { is_published: true }),
       ep(2, 'ready', { is_published: true }),
@@ -113,6 +113,9 @@ describe('appShowsCount', () => {
   it('is 0 with no episodes or when EP 1 is not live', () => {
     expect(appShowsCount([], NOW)).toBe(0);
     expect(appShowsCount([ep(1, 'ready')], NOW)).toBe(0);
+  });
+  it('is 0 when EP 1 is ready and published but has no Stream video', () => {
+    expect(appShowsCount([ep(1, 'ready', { is_published: true, stream_uid: null })], NOW)).toBe(0);
   });
 });
 

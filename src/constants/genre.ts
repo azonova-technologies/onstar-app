@@ -42,9 +42,9 @@ export const GENRE_COPY = {
 export const GENRE_LAYOUT = {
   /** Phones: exactly 3 columns (wireframe 2.5). */
   mobileColumns: 3,
-  /** Desktop: as many posters of at least this width as fit, 3–7 (decision J). */
-  minWidePosterWidth: 120,
-  maxColumns: 7,
+  /** Desktop grids share Home's five-across density (`HOME_LAYOUT.wideColumns`). */
+  minWidePosterWidth: 140,
+  maxColumns: 5,
   rowGap: 16,
   headerHeight: 56,
   titleFontSize: 18,

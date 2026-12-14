@@ -5,8 +5,8 @@ import { Dimensions, StyleSheet, Text } from 'react-native';
 import RewardsRoute from '@/app/(tabs)/rewards';
 import SubscriptionRoute from '@/app/subscription';
 import { OverlayPanel } from '@/components/OverlayPanel';
-import { PanelBackLink } from '@/components/PanelBackLink';
 import { PagePanel } from '@/components/PagePanel';
+import { PanelBackLink } from '@/components/PanelBackLink';
 import { OVERLAY_LAYOUT } from '@/constants/app-nav';
 import { PanelWidthContext, useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { useNavChrome } from '@/store/nav-chrome';
@@ -22,9 +22,9 @@ jest.mock('@/components/AppTopNav', () => {
   return { AppTopNav: () => <View testID="app-top-nav" /> };
 });
 jest.mock('@/hooks/use-close-overlay', () => ({ useCloseOverlay: () => mockClose }));
-jest.mock('@/features/home/HomeScreen', () => {
-  const { Text: MockText } = jest.requireActual('react-native');
-  return { HomeScreen: () => <MockText testID="home-backdrop">Home</MockText> };
+jest.mock('@/components/OverlayBackdrop', () => {
+  const { View } = jest.requireActual('react-native');
+  return { OverlayBackdrop: () => <View testID="overlay-backdrop-stage" /> };
 });
 jest.mock('@/hooks/use-layout-metrics', () => {
   const actual = jest.requireActual('@/hooks/use-layout-metrics');
@@ -47,13 +47,14 @@ function PanelWidthProbe() {
 describe('OverlayPanel', () => {
   beforeEach(() => mockMetrics.mockReturnValue({ isWide: true, contentWidth: 1440 }));
 
-  it('desktop: draws the page in a panel over Home, with no header of its own', async () => {
+  it('desktop: draws the page in a frosted panel over a static stage (no Home remount)', async () => {
     await render(
       <OverlayPanel size="search" title="Search" onClose={jest.fn()} keyTarget={null}>
         <Text>feed</Text>
       </OverlayPanel>,
     );
-    expect(screen.getByTestId('home-backdrop', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('overlay-backdrop-stage', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('home-backdrop', { includeHiddenElements: true })).toBeNull();
     expect(screen.getByTestId('overlay-panel')).toHaveProp('aria-label', 'Search');
     expect(screen.queryByLabelText(/OnStar/)).toBeNull();
   });
@@ -163,7 +164,7 @@ describe('OverlayPanel', () => {
     jest.restoreAllMocks();
   });
 
-  it('phone: the page itself, no panel and no Home behind', async () => {
+  it('phone: the page itself, no panel and no backdrop stage', async () => {
     mockMetrics.mockReturnValue({ isWide: false, contentWidth: 390 });
     await render(
       <OverlayPanel size="search" title="Search" onClose={jest.fn()} keyTarget={null}>
@@ -172,17 +173,16 @@ describe('OverlayPanel', () => {
     );
     expect(screen.getByText('feed')).toBeTruthy();
     expect(screen.queryByTestId('overlay-panel')).toBeNull();
-    expect(screen.queryByTestId('home-backdrop', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId('overlay-backdrop-stage', { includeHiddenElements: true })).toBeNull();
   });
 
-  it('Rewards opens in the same panel; a click outside returns', async () => {
+  it('Rewards is a full page (no overlay popup)', async () => {
     await render(<RewardsRoute />);
-    expect(screen.getByTestId('overlay-panel')).toHaveProp('aria-label', 'Rewards');
-    await fireEvent.press(screen.getByTestId('overlay-scrim', { includeHiddenElements: true }));
-    expect(mockClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('overlay-panel')).toBeNull();
+    expect(screen.getByText('Rewards')).toBeTruthy();
   });
 
-  it('pages under Profile open in a panel the size of Profile\'s, a ‹ Profile back (no ×); phones get the page alone', async () => {
+  it('pages under Profile are full pages with a ‹ Profile back; phones get the page alone', async () => {
     mockMetrics.mockReturnValue({ isWide: true, contentWidth: 1440 });
     const onClose = jest.fn();
     const back = jest.fn();
@@ -192,11 +192,10 @@ describe('OverlayPanel', () => {
       </PagePanel>
     );
     const { unmount } = await render(page);
-    expect(screen.getByTestId('overlay-panel')).toHaveProp('aria-label', 'Settings');
+    expect(screen.queryByTestId('overlay-panel')).toBeNull();
+    expect(screen.getByTestId('app-top-nav')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Back to Profile' }));
     expect(back).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByTestId('overlay-scrim', { includeHiddenElements: true }));
-    expect(onClose).toHaveBeenCalledTimes(1);
     await unmount();
 
     mockMetrics.mockReturnValue({ isWide: false, contentWidth: 390 });
@@ -206,9 +205,9 @@ describe('OverlayPanel', () => {
     await phone.unmount();
   });
 
-  it('the crown (Subscription) opens as a notice panel on desktop, and as its own page with Back on phones', async () => {
+  it('the crown (Subscription) is a full page on desktop, and its own page with Back on phones', async () => {
     const { unmount } = await render(<SubscriptionRoute />);
-    expect(screen.getByTestId('overlay-panel')).toHaveProp('aria-label', 'Subscription');
+    expect(screen.queryByTestId('overlay-panel')).toBeNull();
     expect(screen.getByTestId('app-top-nav')).toBeTruthy();
     await unmount();
 

@@ -2,8 +2,9 @@ import { ChevronRight, Play } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { CONTINUE_BAR } from '@/constants/home';
-import { Colors, Radius, Spacing, Type } from '@/constants/theme';
+import { Colors, Glass, Radius, Spacing, Type } from '@/constants/theme';
 
 type ContinueBarProps = {
   seriesTitle: string;
@@ -27,34 +28,58 @@ export function ContinueBar({ seriesTitle, episode, progress, onPress, thumb }: 
       role="button"
       aria-label={`Continue watching ${seriesTitle}, episode ${episode}, ${pct} percent watched`}
       onPress={onPress}
-      style={({ pressed }) => [styles.bar, { opacity: pressed ? 0.9 : 1 }]}>
-      <View style={styles.thumb}>
-        {thumb}
-        <View style={styles.play}>
-          <Play size={14} color={Colors.dark.onAccent} fill={Colors.dark.onAccent} aria-hidden />
+      style={({ pressed }) => [{ opacity: pressed ? 0.9 : 1, alignSelf: 'stretch' as const }]}>
+      <GlassSurface intensity={Glass.blurSoft} style={styles.bar}>
+        <View style={styles.thumb}>
+          {thumb}
+          <View style={styles.play}>
+            <Play size={14} color={Colors.dark.onAccent} fill={Colors.dark.onAccent} aria-hidden />
+          </View>
         </View>
-      </View>
-      <View style={styles.text}>
-        <Text numberOfLines={1} style={[Type.bodyStrong, { color: Colors.dark.text }]}>
-          {seriesTitle}
-        </Text>
-        <Text numberOfLines={1} style={[Type.caption, { color: Colors.dark.textSecondary }]}>
-          Episode {episode} · Continue
-        </Text>
-      </View>
-      <ChevronRight size={18} color={Colors.dark.textSecondary} aria-hidden />
-      <View aria-hidden style={styles.track}>
-        <View style={[styles.fill, { width: `${pct}%` }]} />
-      </View>
+        <View style={styles.text}>
+          <Text numberOfLines={1} style={[Type.bodyStrong, { color: Colors.dark.text }]}>
+            {seriesTitle}
+          </Text>
+          <Text numberOfLines={1} style={[Type.caption, { color: Colors.dark.textSecondary }]}>
+            Episode {episode} · Continue
+          </Text>
+        </View>
+        <ChevronRight size={18} color={Colors.dark.textSecondary} aria-hidden />
+        <View aria-hidden style={styles.track}>
+          <View style={[styles.fill, { width: `${pct}%` }]} />
+        </View>
+      </GlassSurface>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { alignSelf: 'stretch', height: CONTINUE_BAR.height, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three, borderRadius: Radius.lg, backgroundColor: Colors.dark.surfaceRaised, borderWidth: 1, borderColor: Colors.dark.border, overflow: 'hidden' },
+  bar: {
+    height: CONTINUE_BAR.height,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.xl,
+  },
   // Portrait, like a poster: 9:16 inside the bar's padding.
-  thumb: { width: 36, height: 56, borderRadius: Radius.sm, overflow: 'hidden', backgroundColor: Colors.dark.backgroundElement, alignItems: 'center', justifyContent: 'center' },
-  play: { width: 24, height: 24, borderRadius: 12, backgroundColor: Colors.dark.accent, alignItems: 'center', justifyContent: 'center' },
+  thumb: {
+    width: 36,
+    height: 56,
+    borderRadius: Radius.sm,
+    overflow: 'hidden',
+    backgroundColor: Colors.dark.backgroundElement,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  play: {
+    width: 28,
+    height: 28,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.dark.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   text: { flex: 1 },
   track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: Colors.dark.videoTrack },
   fill: { height: 3, backgroundColor: Colors.dark.accentText },

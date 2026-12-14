@@ -125,7 +125,7 @@ export const SERIES_LAYOUT = {
   phoneColumns: 6,
   keyGap: 8,
   desktopKeyGap: 6,
-  keyRadius: 8,
+  keyRadius: 14,
   keyFontSize: 15,
   titleFontSize: 24,
   wideTitleFontSize: 32,

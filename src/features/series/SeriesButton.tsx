@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Sheen } from '@/components/ui/Sheen';
-
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { SERIES_LAYOUT } from '@/constants/series';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Fonts, Glass, Spacing } from '@/constants/theme';
 import { HOVER_TRANSITION, PRESS_SCALE } from '@/hooks/use-mouse-hover';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
@@ -25,11 +24,11 @@ type SeriesButtonProps = {
   grow?: boolean;
   height?: number;
   testID?: string;
-  /** Hover light sweep, for the one call to action on a card (P4). */
+  /** @deprecated Sheen removed — kept so call sites compile. */
   sheen?: boolean;
 };
 
-/** Primary (inverted) or outlined button used across the Series page. At least 44 × 44. */
+/** Primary Harbor fill or frosted glass outline — no stroked border. */
 export function SeriesButton({
   label,
   accessibilityLabel,
@@ -40,15 +39,18 @@ export function SeriesButton({
   grow,
   height = SERIES_LAYOUT.minTouchTarget,
   testID,
-  sheen = false,
 }: SeriesButtonProps) {
   const theme = useTheme();
-  // P2 (2026-12-11): hover brightens the border and lifts 1 px (mouse only, not under reduced motion); a press sinks to 0.97.
   const reduced = useReducedMotion();
-  // Hover never fires on phones, so this only gates motion; the press scale (M3) applies everywhere.
   const canMove = reduced === false;
   const isPrimary = variant === 'primary';
   const color = isPrimary ? theme.onAccent : theme.text;
+  const body = (
+    <>
+      {icon ? icon(color) : null}
+      {label ? <Text style={[styles.label, { color }]}>{label}</Text> : null}
+    </>
+  );
 
   return (
     <Pressable
@@ -59,44 +61,57 @@ export function SeriesButton({
       testID={testID}
       onPress={onPress}
       style={(state: PressableInteractionState) => [
-        styles.button,
+        styles.hit,
         grow ? styles.grow : null,
         HOVER_TRANSITION,
         {
           minHeight: height,
-          backgroundColor: isPrimary ? theme.accent : 'transparent',
-          borderColor: isPrimary ? theme.accent : state.hovered ? theme.text : theme.borderStrong,
-          paddingHorizontal: label ? Spacing.three : 0,
           minWidth: label ? undefined : height,
           opacity: pressableOpacity(state),
           transform: canMove && state.pressed ? [{ scale: PRESS_SCALE }] : [{ translateY: canMove && state.hovered ? -1 : 0 }],
         },
       ]}>
-      {(state: PressableInteractionState) => (
-        <>
-          {icon ? icon(color) : null}
-          {label ? <Text style={[styles.label, { color }]}>{label}</Text> : null}
-          {sheen ? <Sheen active={canMove && Boolean(state.hovered)} /> : null}
-        </>
+      {isPrimary ? (
+        <View
+          style={[
+            styles.button,
+            {
+              minHeight: height,
+              backgroundColor: theme.accent,
+              paddingHorizontal: label ? Spacing.three : 0,
+            },
+          ]}>
+          {body}
+        </View>
+      ) : (
+        <GlassSurface
+          intensity={Glass.blurSoft}
+          style={[
+            styles.button,
+            {
+              minHeight: height,
+              paddingHorizontal: label ? Spacing.three : 0,
+              borderRadius: SERIES_LAYOUT.buttonRadius,
+            },
+          ]}>
+          {body}
+        </GlassSurface>
       )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  hit: { alignSelf: 'flex-start' },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.two,
     borderRadius: SERIES_LAYOUT.buttonRadius,
-    borderWidth: 1.5,
-    // Keeps the hover sweep inside the rounded button.
     overflow: 'hidden',
   },
-  grow: {
-    flex: 1,
-  },
+  grow: { flex: 1, alignSelf: 'stretch' },
   label: {
     fontFamily: Fonts.sans,
     fontSize: SERIES_LAYOUT.bodyFontSize,

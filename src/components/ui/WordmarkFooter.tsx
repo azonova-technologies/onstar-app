@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { GradientBox } from '@/components/ui/gradient';
 import { Colors, Gradients, Spacing, Type } from '@/constants/theme';
 
-const MARK = require('../../../assets/brand/onstar-mark-96.png');
+const LOGO = require('../../../assets/brand/onstar-logo.png');
 
 /** Closing block of Home: a large "OnStar" wordmark on a gradient. Decorative; the page already names the brand. */
 /**
@@ -16,7 +16,7 @@ export function WordmarkFooter({ width, bottomPad = 0 }: { width: number; bottom
   return (
     <GradientBox gradient={Gradients.wordmark} style={[styles.box, { width, height: 240 + bottomPad, paddingBottom: bottomPad }]}>
       <View style={styles.lockup}>
-        <Image source={MARK} style={{ width: wordSize, height: wordSize }} contentFit="contain" aria-hidden accessibilityIgnoresInvertColors />
+        <Image source={LOGO} style={{ width: wordSize, height: wordSize }} contentFit="contain" aria-hidden accessibilityIgnoresInvertColors />
         <Text aria-hidden style={[Type.display, styles.word, { fontSize: wordSize, lineHeight: Math.min(108, Math.round(width * 0.17)) }]}>
           On<Text style={{ color: Colors.dark.accentText }}>Star</Text>
         </Text>

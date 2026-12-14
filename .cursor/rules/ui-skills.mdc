@@ -1,0 +1,34 @@
+---
+description: Route UI/design/motion work through project UI skills (taste, Emil, impeccable)
+globs: src/**/*.{ts,tsx,css},admin/**/*.{ts,tsx,css,html},DESIGN.md,public/**/*,assets/**/*
+alwaysApply: false
+---
+
+# UI skills (project)
+
+Before designing, restyling, animating, reviewing, or polishing UI in this repo, **read and follow** the matching skill under `.agents/skills/` (mirrored in `.cursor/skills/`):
+
+## Primary
+- **impeccable** — design / redesign / critique / polish / hierarchy / typography / color / a11y / DESIGN.md
+- **design-taste-frontend** — anti-slop frontend taste; landing/product UI quality bar
+- **emil-design-eng** — Emil Kowalski design-engineering judgment
+- **mobile-native** — React Native / Expo / native mobile patterns (prefer for this app)
+- **animate-expo** — motion for Expo / React Native
+
+## Motion & interaction
+- **animate**, **choreograph**, **gestures**, **improve-animations**, **review-animations**, **remove-animations**
+- **animation-performance**, **animation-vocabulary**, **find-animation-opportunities**, **fix-layout-shift**
+- **interrupt-ui**, **break-ui**, **prototype**
+
+## Supporting
+- **apple-design**, **learn-taste**, **pick-ui-library**, **ask-emil**, **ask-sonner**, **write-swift**
+
+## Order of operations
+1. Honor `.cursor/rules/onstar-brand.mdc` and `brand/` / `DESIGN.md` tokens first — do not invent brand colors.
+2. Load **impeccable** (and **mobile-native** / **animate-expo** when relevant) before large UI changes.
+3. Use **design-taste-frontend** when the result looks generic, templated, or “AI-made.”
+4. Prefer Expo/RN-native patterns over web-only CSS tricks unless the target is `admin/` (Vite web).
+5. Product icons: **`lucide-react-native` only** (`.cursor/rules/icons-lucide.mdc`).
+6. Liquid glass chrome via `GlassSurface` / `Glass` tokens — chrome only, never on poster/video content.
+7. **No decorative borders** (`.cursor/rules/no-borders.mdc`) — no strokes, gradient borders, or blue poster rings.
+8. Product type: **Quicksand everywhere** in the app shell (via `Type` / `FontFamily.text*`).

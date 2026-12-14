@@ -1,21 +1,21 @@
 import { useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
 import { ChevronIcon } from '@/components/icons/ChevronIcon';
-import { PagedTrack } from '@/components/PagedTrack';
-import { APP_NAV_LAYOUT } from '@/constants/app-nav';
-import { SaveIcon } from '@/components/icons/SaveIcon';
 import { HeartIcon } from '@/components/icons/HeartIcon';
+import { SaveIcon } from '@/components/icons/SaveIcon';
 import { ShareIcon } from '@/components/icons/ShareIcon';
+import { PagedTrack } from '@/components/PagedTrack';
+import { GenreBadge } from '@/components/ui/Genre';
+import { GlassIconButton } from '@/components/ui/GlassIconButton';
+import { APP_NAV_LAYOUT } from '@/constants/app-nav';
 import { FOR_YOU_COLORS } from '@/constants/for-you';
 import { HOME_LAYOUT } from '@/constants/home';
 import { PLAYER_COPY, SERIES_COPY, SERIES_LAYOUT } from '@/constants/series';
-import { GenreBadge } from '@/components/ui/Genre';
-import { Colors, Fonts, Spacing, Type } from '@/constants/theme';
-import { pressableOpacity } from '@/lib/pressable-opacity';
+import { Colors, Fonts, Glass, Spacing, Type } from '@/constants/theme';
 import { useSeriesLike } from '@/features/for-you/use-series-likes';
 import { useSeriesSave } from '@/features/for-you/use-series-saves';
 import { Breadcrumb } from '@/features/genre/Breadcrumb';
@@ -30,8 +30,8 @@ import { useUpNext } from '@/features/player/use-up-next';
 import { useWatchProgressSaver } from '@/features/progress/use-watch-progress-saver';
 import { EpisodeGrid } from '@/features/series/EpisodeGrid';
 import { LockedEpisodeCard } from '@/features/series/LockedEpisodeCard';
-import { SeriesButton } from '@/features/series/SeriesButton';
 import { freeEpisodesOf, nextLockedEpisode, nowPlayingMeta, startSecondsFor } from '@/features/series/series-detail';
+import { SeriesButton } from '@/features/series/SeriesButton';
 import { SeriesSynopsis } from '@/features/series/SeriesSynopsis';
 import type { SeriesNavigation } from '@/features/series/use-series-navigation';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
@@ -39,7 +39,6 @@ import { useScreenReaderEnabled } from '@/hooks/use-screen-reader';
 import { useTheme } from '@/hooks/use-theme';
 import type { Toast } from '@/hooks/use-toast';
 import { episodePlayUrl } from '@/lib/video-source';
-import type { PressableInteractionState } from '@/types/onboarding';
 import type { SeriesDetail } from '@/types/series';
 
 type SeriesDesktopProps = {
@@ -313,7 +312,7 @@ export function SeriesDesktop({
                 {/* The genre wears its Categories-tile colours and icon, so it reads as the way into that genre. */}
                 <GenreBadge id={series.genre} label={genreLabel(series.genre)} onPress={() => nav.openGenre(series.genre)} />
                 {series.tags.map((tag) => (
-                  <Text key={tag} style={[styles.tag, { color: theme.textSecondary, borderColor: theme.border }]}>
+                  <Text key={tag} style={[styles.tag, { color: theme.textSecondary }]}>
                     {tag}
                   </Text>
                 ))}
@@ -422,16 +421,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: Spacing.two,
   },
-  stepButton: {
-    width: SERIES_LAYOUT.minTouchTarget,
-    height: SERIES_LAYOUT.minTouchTarget,
-    borderRadius: SERIES_LAYOUT.minTouchTarget / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.dark.videoControlBg,
-    borderWidth: 1,
-    borderColor: Colors.dark.videoBorder,
-  },
   hint: {
     fontFamily: Fonts.sans,
     fontSize: SERIES_LAYOUT.smallFontSize - 1,
@@ -458,10 +447,10 @@ const styles = StyleSheet.create({
   },
   tag: {
     ...Type.caption,
-    borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: Spacing.three - Spacing.one,
     paddingVertical: Spacing.one + Spacing.half,
+    backgroundColor: Glass.disc,
   },
   meta: {
     fontFamily: Fonts.sans,
@@ -477,13 +466,8 @@ const styles = StyleSheet.create({
 /** ‹ / › over the video's left and right edges: the previous or next episode. */
 function EpisodeStep({ testID, direction, accessibilityLabel, onPress }: { testID: string; direction: 'previous' | 'next'; accessibilityLabel: string; onPress: () => void }) {
   return (
-    <Pressable
-      role="button"
-      testID={testID}
-      aria-label={accessibilityLabel}
-      onPress={onPress}
-      style={(state: PressableInteractionState) => [styles.stepButton, { opacity: pressableOpacity(state) }]}>
+    <GlassIconButton testID={testID} label={accessibilityLabel} onPress={onPress} size={SERIES_LAYOUT.minTouchTarget}>
       <ChevronIcon direction={direction === 'previous' ? 'left' : 'right'} color={Colors.dark.onVideo} />
-    </Pressable>
+    </GlassIconButton>
   );
 }

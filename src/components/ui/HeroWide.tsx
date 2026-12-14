@@ -11,8 +11,7 @@ import { GradientBox, pickGradient } from '@/components/ui/gradient';
 import type { HeroSlide } from '@/components/ui/HeroBanner';
 import { HERO_AUTOSCROLL_MS } from '@/constants/config';
 import { HERO_CAROUSEL } from '@/constants/home';
-import { Colors, Gradients, Layout, Motion, Radius, Spacing, Type } from '@/constants/theme';
-import { HOVER_TRANSITION } from '@/hooks/use-mouse-hover';
+import { Colors, Gradients, Layout, Motion, Spacing, Type } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 type HeroWideProps = { slides: readonly HeroSlide[]; width: number; height: number; topInset: number; still?: boolean };
@@ -29,9 +28,6 @@ export function textPiece(textIn: number, textOut: number, index: number) {
   const eased = 1 - (1 - local) ** 3;
   return { opacity: eased * textOut, transform: [{ translateY: (1 - eased) * HERO_CAROUSEL.textRise }] };
 }
-/** The genre colour stays a tint over the artwork, never a fill. */
-const HERO_BLOOM_OPACITY = 0.35;
-
 /** False while the browser tab (or the app) is in the background. */
 function usePageVisible(): boolean {
   const [visible, setVisible] = useState(AppState.currentState !== 'background');
@@ -79,20 +75,18 @@ export function HeroWide({ slides, width, height, topInset, still = false }: Her
       onBlur={() => setFocused(false)}
       {...hoverProps}>
       {slides.map((slide, i) => (
-        <WideSlide key={slide.id} slide={slide} active={i === index} first={i === 0} animate={reduced === false} textMaxWidth={textMaxWidth} hovered={hovered} />
+        <WideSlide key={slide.id} slide={slide} active={i === index} first={i === 0} animate={reduced === false} textMaxWidth={textMaxWidth} />
       ))}
 
     </View>
   );
 }
 
-type WideSlideProps = { slide: HeroSlide; active: boolean; first: boolean; animate: boolean; textMaxWidth: number; hovered: boolean };
+type WideSlideProps = { slide: HeroSlide; active: boolean; first: boolean; animate: boolean; textMaxWidth: number };
 
-function WideSlide({ slide, active, first, animate, textMaxWidth, hovered }: WideSlideProps) {
-  const tint = pickGradient(Gradients.genre, slide.genre?.id ?? slide.id);
+function WideSlide({ slide, active, first, animate, textMaxWidth }: WideSlideProps) {
   // The genre has its own badge, so the plain tags skip it.
   const tags = slide.genre ? slide.tags.filter((tag) => tag !== slide.genre?.label) : slide.tags;
-  const glow = hovered && active;
   const layerRef = useRef<View>(null);
   // Web: a faded-out slide's Play button must leave the Tab order, not only the accessibility tree.
   useEffect(() => applyInert(layerRef.current as unknown as { inert?: boolean } | null, active), [active]);
@@ -147,12 +141,6 @@ function WideSlide({ slide, active, first, animate, textMaxWidth, hovered }: Wid
       </Animated.View>
       <GradientBox gradient={Gradients.heroSideScrim} direction="right" style={StyleSheet.absoluteFill} />
       <GradientBox gradient={Gradients.bannerScrim} style={StyleSheet.absoluteFill} />
-      {/* Hover (like Home's genre rails): the series' genre colour blooms up from behind the text. */}
-      <GradientBox
-        gradient={{ colors: [tint.colors[0], tint.colors[1], Colors.dark.transparent], locations: [0, 0.3, 0.75] }}
-        direction="fromBottomLeft"
-        style={[styles.bloom, HOVER_TRANSITION, { opacity: glow ? HERO_BLOOM_OPACITY : 0 }]}
-      />
       <Pressable role="link" aria-label={`Open ${slide.title}`} onPress={slide.onOpen} style={StyleSheet.absoluteFill} tabIndex={active ? 0 : -1} />
       <View pointerEvents="box-none" style={[styles.text, { maxWidth: textMaxWidth }]}>
         <View pointerEvents="none" style={styles.titleBlock}>
@@ -160,11 +148,6 @@ function WideSlide({ slide, active, first, animate, textMaxWidth, hovered }: Wid
             <Text role="heading" aria-level={2} numberOfLines={2} style={[Type.display, styles.title]}>
               {slide.title}
             </Text>
-            <GradientBox
-              gradient={tint}
-              direction="right"
-              style={[styles.titleBar, HOVER_TRANSITION, { opacity: glow ? 1 : 0, transform: [{ translateX: glow && animate ? 0 : -Spacing.two }] }]}
-            />
           </Animated.View>
           <Animated.View style={[styles.titleBlock, metaStyle]}>
           <View style={styles.metaRow}>
@@ -198,9 +181,6 @@ const styles = StyleSheet.create({
   titleBlock: { gap: Spacing.three - Spacing.one },
   title: { color: Colors.dark.text, fontSize: HERO_CAROUSEL.wideTitleFontSize, lineHeight: HERO_CAROUSEL.wideTitleLineHeight },
   play: { alignSelf: 'flex-start', minWidth: 180, minHeight: Layout.minTouchTarget + Spacing.three },
-  // Full-bleed and fading to clear: a part-size box ending in a solid colour showed its edges over the artwork.
-  bloom: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, pointerEvents: 'none' },
-  titleBar: { width: 56, height: 4, borderRadius: Radius.pill },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   tags: { color: Colors.dark.textSecondary, flexShrink: 1 },
 });

@@ -1,15 +1,29 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  changedPlacements,
-  placementWrites,
-  sortPlacements,
-  validatePlacements,
-  type PlacementRow,
+    changedPlacements,
+    placementWrites,
+    sortPlacements,
+    validatePlacements,
+    type PlacementRow,
 } from './placement-rules';
 
-function row(id: string, hero_position: number | null, trending_rank: number | null = null): PlacementRow {
-  return { id, title: id.toUpperCase(), status: 'live', poster_url: null, hero_position, trending_rank };
+function row(
+  id: string,
+  hero_position: number | null,
+  trending_rank: number | null = null,
+  over: Partial<PlacementRow> = {},
+): PlacementRow {
+  return {
+    id,
+    title: id.toUpperCase(),
+    status: 'live',
+    poster_url: null,
+    playable_episodes: 1,
+    hero_position,
+    trending_rank,
+    ...over,
+  };
 }
 
 const rows = [row('a', 2), row('b', 1, 3), row('c', null, 1), row('d', null)];
@@ -35,9 +49,17 @@ describe('home placement rules', () => {
   });
 
   it('rejects out-of-range slots and ranks', () => {
-    expect(validatePlacements(rows, { d: { hero_position: 6 } }).d?.hero_position).toBe('Choose 1–5');
+    expect(validatePlacements(rows, { d: { hero_position: 6 } })).toEqual({});
+    expect(validatePlacements(rows, { d: { hero_position: 7 } }).d?.hero_position).toBe('Choose 1–6');
     expect(validatePlacements(rows, { d: { trending_rank: 0 } }).d?.trending_rank).toBeDefined();
     expect(validatePlacements(rows, { d: { trending_rank: 1.5 } }).d?.trending_rank).toBeDefined();
+  });
+
+  it('rejects featuring a draft or a series with nothing playable', () => {
+    const draft = row('e', 4, null, { status: 'draft' });
+    const empty = row('f', 5, null, { playable_episodes: 0 });
+    expect(validatePlacements([...rows, draft], {}).e?.hero_position).toContain('live');
+    expect(validatePlacements([...rows, empty], {}).f?.hero_position).toContain('playable');
   });
 
   it('lists only real changes', () => {

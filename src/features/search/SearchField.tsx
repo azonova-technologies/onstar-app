@@ -5,7 +5,7 @@ import { BackButton } from '@/components/BackButton';
 import { CloseIcon } from '@/components/icons/CloseIcon';
 import { SearchIcon } from '@/components/icons/SearchIcon';
 import { SEARCH_COPY, SEARCH_LAYOUT } from '@/constants/search';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import type { PressableInteractionState } from '@/types/onboarding';
@@ -35,8 +35,8 @@ export function SearchField({ value, onChangeText, onSubmit, onClear, onCancel, 
   return (
     <View style={styles.row}>
       {hasText ? <BackButton label={SEARCH_COPY.back} onPress={onBack} /> : null}
-      <View style={[styles.field, { borderColor: theme.text }]}>
-        <SearchIcon color={theme.textSecondary} size={SEARCH_LAYOUT.iconSize} />
+      <View style={styles.field}>
+        <SearchIcon color={Colors.dark.accentText} size={SEARCH_LAYOUT.iconSize} />
         <TextInput
           ref={inputRef}
           testID="search-input"
@@ -46,12 +46,13 @@ export function SearchField({ value, onChangeText, onSubmit, onClear, onCancel, 
           onChangeText={onChangeText}
           onSubmitEditing={onSubmit}
           placeholder={SEARCH_COPY.placeholder}
-          placeholderTextColor={theme.textSecondary}
+          placeholderTextColor={theme.textTertiary}
           autoFocus
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
           enterKeyHint="search"
+          selectionColor={Colors.dark.accentText}
           {...SUBMIT_PROPS}
           style={[styles.input, { color: theme.text }]}
         />
@@ -99,13 +100,13 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingLeft: Spacing.three - Spacing.one,
     borderRadius: SEARCH_LAYOUT.fieldRadius,
-    borderWidth: SEARCH_LAYOUT.fieldBorderWidth,
+    backgroundColor: Colors.dark.searchField,
   },
   input: {
     flex: 1,
     minWidth: 0,
     height: '100%',
-    fontFamily: Fonts.sans,
+    fontFamily: FontFamily.textRegular,
     fontSize: SEARCH_LAYOUT.fieldFontSize,
     paddingVertical: 0,
   },
@@ -121,8 +122,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cancelLabel: {
-    fontFamily: Fonts.sans,
+    fontFamily: FontFamily.textSemiBold,
     fontSize: SEARCH_LAYOUT.bodyFontSize,
-    fontWeight: '600',
   },
 });

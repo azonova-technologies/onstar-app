@@ -14,7 +14,7 @@
     "android": {
       "package": "com.onstartv.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0A0A10",
+        "backgroundColor": "#16181A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -24,7 +24,7 @@
     "web": {
       "output": "static",
       "favicon": "./assets/images/favicon.png",
-      "backgroundColor": "#0A0A10"
+      "backgroundColor": "#16181A"
     },
     "plugins": [
       "expo-router",
@@ -33,9 +33,9 @@
         {
           "image": "./assets/images/splash-blank.png",
           "imageWidth": 1,
-          "backgroundColor": "#0A0A10",
+          "backgroundColor": "#16181A",
           "dark": {
-            "backgroundColor": "#0A0A10"
+            "backgroundColor": "#16181A"
           }
         }
       ],
@@ -71,6 +71,6 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "backgroundColor": "#0A0A10"
+    "backgroundColor": "#16181A"
   }
 }

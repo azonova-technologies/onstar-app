@@ -2,11 +2,11 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { AccessibilityInfo, BackHandler, StyleSheet } from 'react-native';
 
-import { Colors } from '@/constants/theme';
-import { useLikesStore } from '@/features/for-you/use-series-likes';
 import { MY_LIST_COPY, MY_LIST_LAYOUT } from '@/constants/my-list';
 import { playerHref, resumeHref, ROUTES, seriesHref } from '@/constants/routes';
+import { Colors } from '@/constants/theme';
 import { MOCK_SAVED_SERIES } from '@/data/mock-my-list';
+import { useLikesStore } from '@/features/for-you/use-series-likes';
 import { useSavesStore } from '@/features/for-you/use-series-saves';
 import { fetchHomeFeed } from '@/features/home/home-feed';
 import { MyListScreen } from '@/features/my-list/MyListScreen';
@@ -139,8 +139,8 @@ describe('MyListScreen (5.1)', () => {
     it('desktop: the same grid, card and title sizes as Categories, the same Edit', async () => {
       layout.mockReturnValue(DESKTOP);
       await renderMyList();
-      // Categories' grid: 7 columns of (960 − 48 − 6 × 10) / 7 → 121 px posters.
-      expect(flat(card('ceo-secret-bride')).width).toBe(121);
+      // Same as Home rails: 5 columns of (960 − 64 − 4 × 10) / 5 → 171 px posters.
+      expect(flat(card('ceo-secret-bride')).width).toBe(171);
       expect(flat(screen.getByRole('heading', { name: MY_LIST_COPY.title })).fontSize).toBe(MY_LIST_LAYOUT.titleFontSize);
       // Edit works the same on desktop.
       await fireEvent.press(screen.getByTestId('my-list-edit'));

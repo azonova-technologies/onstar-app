@@ -1,27 +1,28 @@
-import { useRouter } from 'expo-router';
 import { useNetworkState } from 'expo-network';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ContentRail } from '@/components/ui/ContentRail';
-import { GradientBox, pickGradient } from '@/components/ui/gradient';
 import { ContinueBar } from '@/components/ui/ContinueBar';
-import { ErrorState, OfflineState } from '@/components/ui/StateViews';
 import { GenreChip } from '@/components/ui/Genre';
-import { HeroBanner, type HeroSlide } from '@/components/ui/HeroBanner';
+import type { HeroSlide } from '@/components/ui/HeroBanner';
 import { PosterCard, type PosterBadge } from '@/components/ui/PosterCard';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { WordmarkFooter } from '@/components/ui/WordmarkFooter';
-import { CONTINUE_BAR, HOME_COPY, HOME_LAYOUT, HOME_RAIL_IDS } from '@/constants/home';
+import { ErrorState, OfflineState } from '@/components/ui/StateViews';
+import { APP_NAV_LAYOUT } from '@/constants/app-nav';
+import { CONTINUE_BAR, HOME_COPY, HOME_LAYOUT, HOME_RAIL_IDS, posterCardWidth, postersPerRow } from '@/constants/home';
 import { collectionHref, resumeHref, ROUTES, seriesHref } from '@/constants/routes';
-import { Colors, Gradients, Layout, RailTints, Spacing } from '@/constants/theme';
-import { ContinuePreview } from '@/features/home/ContinuePreview';
-import { useContinuePreviewSources } from '@/features/home/use-continue-preview-sources';
+import { Colors, Layout, Spacing } from '@/constants/theme';
 import { useScreenVisible } from '@/features/for-you/use-screen-visible';
-import { HomeFooter } from '@/features/home/HomeFooter';
+import { ContinuePreview } from '@/features/home/ContinuePreview';
 import { deriveGenres, episodesLongLabel, genreLabel, languageLabel } from '@/features/home/home-feed';
+import { HomeFooter } from '@/features/home/HomeFooter';
 import { HomeHeader } from '@/features/home/HomeHeader';
+import { TheaterStageHero } from '@/features/home/TheaterStageHero';
+import { useContinuePreviewSources } from '@/features/home/use-continue-preview-sources';
 import { useGenreRails } from '@/features/home/use-genre-rails';
 import { useHomeFeed } from '@/features/home/use-home-feed';
 import { continueWatchingFraction } from '@/features/progress/watch-progress-rules';
@@ -29,19 +30,10 @@ import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { HOVER_TRANSITION } from '@/hooks/use-mouse-hover';
 import { useNavChrome } from '@/store/nav-chrome';
 import type { GenreFilter, HomeRail, Series } from '@/types/home';
+import { Image } from 'expo-image';
 
 const NO_SERIES: readonly Series[] = [];
 const GUTTER_PHONE = Spacing.three;
-const GUTTER_WIDE = Spacing.five;
-const GAP = Spacing.two + 4;
-
-/** Cards visible in a rail: about three on phones so the next peeks in, more on wider screens. */
-function postersPerRow(width: number): number {
-  if (width >= 1440) return 7;
-  if (width >= Layout.breakpoints.desktop) return 6;
-  if (width >= Layout.breakpoints.tablet) return 4;
-  return Layout.phoneRailCards;
-}
 
 /**
  * Home: full-bleed hero under a transparent header, Trending, New releases, genre rails, wordmark.
@@ -68,7 +60,10 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
   const previewSources = useContinuePreviewSources(resumeItem?.series.id);
 
   const width = windowWidth;
-  const heroHeight = isWide ? Math.round(Math.min(width * 0.46, windowHeight * 0.8)) : Math.round(Math.min(width * 1.45, windowHeight * 0.74));
+  // Theater: shorter stage so filmstrip sits under the nav; rails pull up over the same photo.
+  const heroHeight = isWide
+    ? Math.round(Math.min(width * 0.48, windowHeight * 0.7))
+    : Math.round(Math.min(width * 1.45, windowHeight * 0.74));
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const past = event.nativeEvent.contentOffset.y > heroHeight - 96;
     setScrolledPastHero(past);
@@ -112,9 +107,10 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
   }
 
   const data = feed.data;
-  const gutter = isWide ? GUTTER_WIDE : GUTTER_PHONE;
-  const perRow = postersPerRow(windowWidth);
-  const posterWidth = Math.round((width - gutter * 2 - GAP * (Math.floor(perRow) - 1)) / perRow);
+  const gutter = isWide ? HOME_LAYOUT.wideGutter : GUTTER_PHONE;
+  const railWidth = isWide ? contentWidth : width;
+  const perRow = postersPerRow(railWidth);
+  const posterWidth = posterCardWidth(railWidth - gutter * 2, perRow);
   const trending = data.trending;
   const hotIds = new Set(trending.slice(0, 3).map((series) => series.id));
   const badgeFor = (series: Series, newRelease = false): PosterBadge | undefined => (hotIds.has(series.id) ? 'Hot' : newRelease || series.isNew ? 'New' : undefined);
@@ -134,18 +130,31 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
   const resume = data.continueWatching.find((item) => !data.historyHidden?.[item.series.id]);
   const genres = deriveGenres(data.catalogue);
   const isEmpty = slides.length === 0 && trending.length === 0 && data.newReleases.length === 0 && data.catalogue.length === 0;
-  const topPad = isWide ? 0 : insets.top;
+  const topPad = isWide ? APP_NAV_LAYOUT.topNavHeight + Spacing.six + Spacing.four : insets.top;
   // Room the docked bar needs. Phones put it inside the footer (gradient to the tab bar); desktop pads the page.
   const barSpace = CONTINUE_BAR.height + CONTINUE_BAR.offset;
 
+  const showTheater = isWide && windowWidth >= Layout.breakpoints.desktop;
+  const theaterBleedHeight = heroHeight + Math.round(windowHeight * 0.42);
+
   return (
     <View style={styles.root}>
-      {/* Phones (M5): the screen gradient with the accent bloom from the top-right. The web page stays plain black. */}
-      {isWide ? null : <GradientBox gradient={Gradients.screen} style={styles.backdrop} />}
-      {isWide ? null : <GradientBox gradient={Gradients.screenBloom} direction="fromTopRight" style={styles.backdrop} />}
       {isWide ? null : <HomeHeader topInset={insets.top} solid={scrolledPastHero} onSearch={() => router.push(ROUTES.search)} />}
       <ScrollView onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={[styles.scroll, { paddingBottom: resume && isWide ? barSpace : 0 }]}>
-        <View style={[styles.column, { width }, isWide ? styles.columnWide : null]}>
+        {/* One theater photo under hero + Trending; soft fade into charcoal below. */}
+        {showTheater ? (
+          <View pointerEvents="none" aria-hidden style={[styles.theaterBleed, { width, height: theaterBleedHeight }]}>
+            <Image
+              source={{ uri: '/theater-stage.png' }}
+              style={[StyleSheet.absoluteFill, styles.theaterZoom]}
+              contentFit="cover"
+            />
+            <View style={[StyleSheet.absoluteFill, styles.theaterDim]} />
+            <View style={[StyleSheet.absoluteFill, styles.theaterFade]} />
+          </View>
+        ) : null}
+
+        <View style={[styles.heroColumn, { width }, showTheater ? styles.columnOverTheater : null]}>
           {isWide ? (
             <Text role="heading" aria-level={1} style={styles.visuallyHidden}>
               {HOME_COPY.brand}
@@ -153,8 +162,27 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
           ) : null}
           {isEmpty ? <ErrorState title={HOME_COPY.emptyFeed} /> : null}
 
-          {slides.length > 0 ? <HeroBanner slides={slides} width={width} height={heroHeight} wide={isWide && windowWidth >= Layout.breakpoints.desktop} topInset={topPad} still={backdrop || !visible} /> : <View style={{ height: topPad + 56 }} />}
+          {slides.length > 0 ? (
+            <TheaterStageHero
+              slides={slides}
+              width={width}
+              height={heroHeight}
+              wide={showTheater}
+              topInset={topPad}
+              still={backdrop || !visible}
+            />
+          ) : (
+            <View style={{ height: topPad + 56 }} />
+          )}
+        </View>
 
+        <View
+          style={[
+            styles.column,
+            { width: railWidth },
+            isWide ? styles.columnWide : null,
+            showTheater ? styles.railsOverTheater : null,
+          ]}>
           {trending.length > 0 ? (
             <ContentRail
               title={HOME_COPY.trending}
@@ -163,9 +191,17 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
               onViewAll={() => router.push(collectionHref(HOME_RAIL_IDS.trending))}
               gutter={gutter}
               arrows={isWide}
-              tint={isWide ? RailTints.trending : undefined}
               renderItem={(series, index) => (
-                <PosterCard showSave rank={index + 1} id={series.id} title={series.title} imageUrl={series.posterUrl} width={posterWidth} onPress={() => openSeries(series.id)} />
+                <PosterCard
+                  showSave
+                  showHoverPlay
+                  rank={index + 1}
+                  id={series.id}
+                  title={series.title}
+                  imageUrl={series.posterUrl}
+                  width={posterWidth}
+                  onPress={() => openSeries(series.id)}
+                />
               )}
             />
           ) : null}
@@ -178,8 +214,18 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
               onViewAll={() => router.push(collectionHref(HOME_RAIL_IDS.newReleases))}
               gutter={gutter}
               arrows={isWide}
-              tint={isWide ? RailTints.newReleases : undefined}
-              renderItem={(series) => <PosterCard showSave id={series.id} title={series.title} imageUrl={series.posterUrl} badge={badgeFor(series, true)} width={posterWidth} onPress={() => openSeries(series.id)} />}
+              renderItem={(series) => (
+                <PosterCard
+                  showSave
+                  showHoverPlay
+                  id={series.id}
+                  title={series.title}
+                  imageUrl={series.posterUrl}
+                  badge={badgeFor(series, true)}
+                  width={posterWidth}
+                  onPress={() => openSeries(series.id)}
+                />
+              )}
             />
           ) : null}
 
@@ -205,14 +251,25 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
                 onViewAll={() => openRail(rail)}
                 gutter={gutter}
                 arrows={isWide}
-                tint={pickGradient(Gradients.genre, rail.id)}
-                renderItem={(card) => <PosterCard showSave id={card.series.id} title={card.series.title} imageUrl={card.series.posterUrl} badge={badgeFor(card.series)} width={posterWidth} onPress={() => openSeries(card.series.id)} />}
+                renderItem={(card) => (
+                  <PosterCard
+                    showSave
+                    showHoverPlay
+                    id={card.series.id}
+                    title={card.series.title}
+                    imageUrl={card.series.posterUrl}
+                    badge={badgeFor(card.series)}
+                    width={posterWidth}
+                    onPress={() => openSeries(card.series.id)}
+                  />
+                )}
               />
             ))}
 
-          <View onLayout={(event) => setRailsEnd(event.nativeEvent.layout.y)}>
-            <WordmarkFooter width={width} bottomPad={resume && !isWide ? barSpace : 0} />
-          </View>
+          <View
+            onLayout={(event) => setRailsEnd(event.nativeEvent.layout.y)}
+            style={{ height: resume && !isWide ? barSpace : Spacing.four }}
+          />
         </View>
         {isWide ? <HomeFooter year={new Date().getFullYear()} /> : null}
       </ScrollView>
@@ -240,13 +297,40 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.dark.background },
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, pointerEvents: 'none' },
-  scroll: { alignItems: 'center' },
+  scroll: { alignItems: 'center', position: 'relative' },
+  theaterBleed: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    zIndex: 0,
+    overflow: 'hidden',
+  },
+  theaterZoom: {
+    transform: [{ scale: 1.42 }],
+  },
+  theaterDim: {
+    backgroundColor: 'rgba(22, 24, 26, 0.42)',
+  },
+  theaterFade: {
+    backgroundColor: 'transparent',
+    ...(Platform.OS === 'web'
+      ? ({
+          backgroundImage:
+            'linear-gradient(180deg, rgba(22,24,26,0.15) 0%, rgba(22,24,26,0.28) 38%, rgba(22,24,26,0.72) 72%, #16181A 100%)',
+        } as object)
+      : null),
+  },
+  heroColumn: {},
   column: { gap: Spacing.four },
   columnWide: { gap: HOME_LAYOUT.wideSectionGap },
+  columnOverTheater: { zIndex: 1 },
+  railsOverTheater: {
+    zIndex: 1,
+    marginTop: Spacing.four,
+  },
   chips: { gap: Spacing.two },
   skeletons: { padding: Spacing.three, gap: Spacing.three },
-  skeletonRow: { flexDirection: 'row', gap: Spacing.two + 4 },
+  skeletonRow: { flexDirection: 'row', gap: HOME_LAYOUT.cardGap },
   dock: { position: 'absolute', left: 0, right: 0, bottom: CONTINUE_BAR.offset, alignItems: 'center', paddingHorizontal: Spacing.two },
   dockInner: { width: '100%', maxWidth: 720 },
   visuallyHidden: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },

@@ -34,7 +34,7 @@ export function PendingFeatureScreen({ title, body, showBack = false, backFallba
         </View>
       ) : null}
       <View style={styles.container}>
-        <View aria-hidden style={[styles.iconCircle, { backgroundColor: theme.accentSoft, borderColor: theme.border }]}>
+        <View aria-hidden style={[styles.iconCircle, { backgroundColor: theme.accentSoft }]}>
           <Sparkles size={36} color={theme.accentText} />
         </View>
         <Text role="heading" aria-level={1} style={[styles.title, { color: theme.text }]}>
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     gap: Spacing.three,
   },
-  iconCircle: { width: 88, height: 88, borderRadius: 44, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  iconCircle: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center' },
   badge: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.one + 2, borderRadius: Radius.pill },
   badgeText: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '700' },
   title: {

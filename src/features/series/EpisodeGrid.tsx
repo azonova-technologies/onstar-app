@@ -139,8 +139,16 @@ export function EpisodeGrid({
                 HOVER_TRANSITION,
                 {
                   width: keyWidth,
-                  backgroundColor: isCurrent ? (panel ? theme.accentSoft : theme.accent) : isLocked ? theme.backgroundElement : 'transparent',
-                  borderColor: isCurrent || state.hovered ? theme.accent : isLocked ? theme.border : theme.borderStrong,
+                  // Hierarchy: playing = Harbor, free = raised charcoal, locked = deeper charcoal (no border hover).
+                  backgroundColor: isCurrent
+                    ? panel
+                      ? theme.accentSoft
+                      : theme.accent
+                    : isLocked
+                      ? theme.background
+                      : state.hovered
+                        ? theme.surfaceRaised
+                        : theme.backgroundSelected,
                   opacity: pressableOpacity(state),
                   transform: canLift && state.pressed ? [{ scale: PRESS_SCALE }] : [{ translateY: state.hovered && !isCurrent && canLift ? -2 : 0 }],
                 },
@@ -204,7 +212,6 @@ const styles = StyleSheet.create({
     minHeight: SERIES_LAYOUT.minTouchTarget,
     minWidth: SERIES_LAYOUT.minTouchTarget,
     borderRadius: SERIES_LAYOUT.keyRadius,
-    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,27 +1,30 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { GradientBox, pickGradient } from '@/components/ui/gradient';
 import { GenreIcon } from '@/components/ui/genre-icons';
-import { Sheen } from '@/components/ui/Sheen';
-import { Colors, Gradients, Layout, Radius, Spacing, Type } from '@/constants/theme';
+import { Colors, Glass, Gradients, Layout, Radius, Spacing, Type } from '@/constants/theme';
 import { cardTransform, HOVER, HOVER_TRANSITION, useMouseHover } from '@/hooks/use-mouse-hover';
 
 type GenreChipProps = { label: string; selected?: boolean; onPress: () => void };
 
-/** Filter chip. Selected = accent fill; the state is also exposed to screen readers. */
+/** Filter chip. Selected = Harbor fill; idle = frosted glass. */
 export function GenreChip({ label, selected = false, onPress }: GenreChipProps) {
+  const labelNode = (
+    <Text style={[Type.caption, { color: selected ? Colors.dark.onAccent : Colors.dark.text }]}>{label}</Text>
+  );
   return (
     <Pressable
       role="radio"
       aria-checked={selected}
       aria-label={label}
       onPress={onPress}
-      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-        styles.chip,
-        selected ? styles.chipOn : styles.chipOff,
-        { opacity: pressed ? 0.8 : hovered ? 0.92 : 1 },
-      ]}>
-      <Text style={[Type.caption, { color: selected ? Colors.dark.onAccent : Colors.dark.text }]}>{label}</Text>
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [{ opacity: pressed ? 0.8 : hovered ? 0.92 : 1 }]}>
+      {selected ? <View style={[styles.chip, styles.chipOn]}>{labelNode}</View> : (
+        <GlassSurface intensity={Glass.blurSoft} style={[styles.chip, styles.chipOff]}>
+          {labelNode}
+        </GlassSurface>
+      )}
     </Pressable>
   );
 }
@@ -60,7 +63,6 @@ export function GenreTile({ id, label, icon, width, onPress, selected }: GenreTi
           {label}
         </Text>
         {icon ? <View style={styles.tileIcon}>{icon}</View> : null}
-        <Sheen active={moving} />
       </GradientBox>
     </Pressable>
   );
@@ -71,12 +73,11 @@ export function GenreTile({ id, label, icon, width, onPress, selected }: GenreTi
  * link to the genre that lifts and sweeps on mouse hover (P3); without, a static label.
  */
 export function GenreBadge({ id, label, onPress }: { id: string; label: string; onPress?: () => void }) {
-  const { moving, canMove, hoverProps } = useMouseHover();
+  const { canMove, hoverProps } = useMouseHover();
   const badge = (
     <GradientBox gradient={pickGradient(Gradients.genre, id)} direction="diagonal" style={styles.badge}>
       <GenreIcon id={id} size={16} color={Colors.dark.onVideo} />
       <Text style={[Type.caption, { color: Colors.dark.onVideo }]}>{label}</Text>
-      {onPress ? <Sheen active={moving} /> : null}
     </GradientBox>
   );
   if (!onPress) return badge;
@@ -86,19 +87,19 @@ export function GenreBadge({ id, label, onPress }: { id: string; label: string; 
       aria-label={label}
       onPress={onPress}
       {...hoverProps}
-      style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }, HOVER_TRANSITION, cardTransform(pressed, canMove, moving, -2, 1)]}>
+      style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }, HOVER_TRANSITION, cardTransform(pressed, canMove, false, -2, 1)]}>
       {badge}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  chip: { minHeight: Layout.minTouchTarget, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, justifyContent: 'center', borderWidth: 1.5 },
-  chipOn: { backgroundColor: Colors.dark.accent, borderColor: Colors.dark.accent },
-  chipOff: { backgroundColor: Colors.dark.backgroundElement, borderColor: Colors.dark.border },
+  chip: { minHeight: Layout.minTouchTarget, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, justifyContent: 'center' },
+  chipOn: { backgroundColor: Colors.dark.accent },
+  chipOff: { borderRadius: Radius.pill },
   tile: { borderRadius: Radius.lg, padding: Spacing.three, justifyContent: 'flex-end', overflow: 'hidden' },
-  // The chosen filter: a white ring inside the tile, so the tile keeps its size.
-  tileOn: { borderWidth: 2, borderColor: Colors.dark.onVideo },
+  // Selected filter: slight lift via opacity on siblings; keep tile size stable.
+  tileOn: { opacity: 1 },
   tileLabel: { color: Colors.dark.onVideo, textShadowColor: Colors.dark.textShadow, textShadowRadius: 6 },
   tileIcon: { position: 'absolute', top: Spacing.three, right: Spacing.three, opacity: 0.9 },
   badge: {

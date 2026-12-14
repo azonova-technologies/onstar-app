@@ -1,0 +1,19 @@
+---
+description: OnStar brand identity — read before any UI, copy, color, or typography change
+globs: src/**/*.{ts,tsx,css},DESIGN.md,brand/**/*,assets/brand/**/*
+alwaysApply: true
+---
+
+# OnStar brand (locked 2026-12-14)
+
+Before changing visuals, copy, colors, fonts, or logo usage:
+
+1. Read `brand/guidelines.md` (and `brand/identity.md` / `brand/context.md` / `brand/voice.md` as needed).
+2. Use tokens only from `src/constants/theme.ts` — never invent hex literals in feature screens.
+3. **Primary (mandatory):** Charcoal `#16181A`, Harbor `#3368A0`, Glacier `#66A3BF`, Seafoam `#C8DFDB`, Paper `#F2EFE7`.
+4. **VIP / Hot only:** honey gold `#D9A76A` — never as primary CTA.
+5. **Type:** Noto Serif Display for display/titles; Quicksand for UI; Castoro / Noto Serif for marketing & legal.
+6. **Logo:** `Wordmark` + `assets/brand/onstar-mark-*.png`; full 3D source in `brand/assets/onstar-logo.png`.
+7. Dark-only. No light theme. No purple page chrome. Lavender semantic tags are chips only.
+
+Human-readable mirror: `DESIGN.md`. Package manifest: `brand/brand.yaml`.

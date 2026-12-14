@@ -5,7 +5,8 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect } from 'react';
 
-import { Colors, Motion, Radius, Spacing, Type } from '@/constants/theme';
+import { GlassSurface } from '@/components/ui/GlassSurface';
+import { Colors, Glass, Motion, Radius, Spacing, Type } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 type SheetProps = {
@@ -48,16 +49,23 @@ export function Sheet({ visible, onClose, title, heightFraction = 0.6, children 
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <GestureHandlerRootView style={styles.root}>
         <Pressable aria-label="Close" role="button" onPress={onClose} style={styles.backdrop} />
-        <Animated.View role="dialog" aria-modal aria-label={title} style={[styles.panel, { height: sheetHeight, paddingBottom: insets.bottom + Spacing.three }, panelStyle]}>
-          <GestureDetector gesture={drag}>
-            <View style={styles.handleArea}>
-              <View aria-hidden style={styles.handle} />
-              <Text role="heading" aria-level={2} style={[Type.title3, { color: Colors.dark.text }]}>
-                {title}
-              </Text>
+        <Animated.View style={[{ height: sheetHeight }, panelStyle]}>
+          <GlassSurface
+            strong
+            intensity={Glass.blur}
+            style={[styles.panel, { height: sheetHeight, paddingBottom: insets.bottom + Spacing.three }]}>
+            <View role="dialog" aria-modal aria-label={title} style={styles.panelInner}>
+              <GestureDetector gesture={drag}>
+                <View style={styles.handleArea}>
+                  <View aria-hidden style={styles.handle} />
+                  <Text role="heading" aria-level={2} style={[Type.title3, { color: Colors.dark.text }]}>
+                    {title}
+                  </Text>
+                </View>
+              </GestureDetector>
+              <View style={styles.body}>{children}</View>
             </View>
-          </GestureDetector>
-          <View style={styles.body}>{children}</View>
+          </GlassSurface>
         </Animated.View>
       </GestureHandlerRootView>
     </Modal>
@@ -67,8 +75,18 @@ export function Sheet({ visible, onClose, title, heightFraction = 0.6, children 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: Colors.dark.overlay },
-  panel: { backgroundColor: Colors.dark.backgroundElement, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, borderWidth: 1, borderBottomWidth: 0, borderColor: Colors.dark.border, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  panel: {
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    borderBottomWidth: 0,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+  },
+  panelInner: { flex: 1 },
   handleArea: { alignItems: 'center', gap: Spacing.two, paddingTop: Spacing.two, paddingBottom: Spacing.three, minHeight: 48 },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: Colors.dark.borderStrong },
+  handle: { width: 44, height: 5, borderRadius: Radius.pill, backgroundColor: Colors.dark.accentText },
   body: { flex: 1, paddingHorizontal: Spacing.three },
 });

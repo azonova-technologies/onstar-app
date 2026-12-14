@@ -4,11 +4,12 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { TopNavAvatar } from '@/components/TopNavAvatar';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { VipButton } from '@/components/ui/VipButton';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { APP_NAV_COPY, APP_NAV_LAYOUT, TOP_NAV_LINKS } from '@/constants/app-nav';
 import { ROUTES } from '@/constants/routes';
-import { Colors, FontFamily, Fonts, Layout, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, Glass, Layout, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import { useNavChrome, type NavAnchor } from '@/store/nav-chrome';
@@ -25,16 +26,82 @@ type AppTopNavProps = {
   onSearch?: () => void;
 };
 
-/** Desktop / tablet web bar (≥ 768 px): replaces the bottom tabs, and tops the Search page. */
+/** Desktop / tablet: floating pill glass nav (≥ 768 px). */
 export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTopNavProps) {
   const theme = useTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const solidAfterScroll = useNavChrome((state) => state.solid);
   const transparent = overlay && !solidAfterScroll;
-  // Tablet widths: search collapses to an icon so the links, VIP and avatar all fit.
   const compact = width < Layout.breakpoints.desktop;
   const anchors = useAnchorReport(width);
+
+  const chrome = (
+    <View style={[styles.row, compact ? styles.rowCompact : null]}>
+      <Pressable
+        role="link"
+        aria-label={APP_NAV_COPY.homeLink}
+        testID="top-nav-home-link"
+        onPress={() => router.navigate(ROUTES.home)}
+        style={(state: PressableInteractionState) => ({ opacity: pressableOpacity(state) })}>
+        <Wordmark logo heading={false} size={APP_NAV_LAYOUT.brandFontSize} />
+      </Pressable>
+
+      <View role="tablist" aria-label={APP_NAV_COPY.tabsLabel} onLayout={anchors.report} style={[styles.links, compact ? styles.linksCompact : null]}>
+        {TOP_NAV_LINKS.map((link) => {
+          const isActive = link.id === active;
+          return (
+            <Pressable
+              key={link.label}
+              ref={anchors.refFor(link.id)}
+              role="tab"
+              aria-selected={isActive}
+              onPress={() => router.navigate(link.href)}
+              style={[styles.link, isActive ? styles.linkActive : null]}>
+              {(state: PressableInteractionState) => (
+                <Text testID={`top-nav-link-${link.id}`} style={[styles.linkLabel, compact ? styles.linkLabelCompact : null, navLinkTextStyle(isActive, state)]}>
+                  {link.label}
+                </Text>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.actions}>
+        <Pressable
+          ref={anchors.refFor('search')}
+          role="button"
+          aria-label={APP_NAV_COPY.search}
+          onPress={onSearch ?? (() => router.push(ROUTES.search))}
+          style={(state: PressableInteractionState) => [compact ? styles.searchIcon : styles.search, { opacity: pressableOpacity(state) }]}>
+          <Search size={18} color={theme.textSecondary} aria-hidden />
+          {compact ? null : (
+            <Text aria-hidden numberOfLines={1} style={[styles.searchPlaceholder, { color: theme.textSecondary }]}>
+              {APP_NAV_COPY.searchPlaceholder}
+            </Text>
+          )}
+        </Pressable>
+        <View ref={anchors.refFor('vip')}>
+          <VipButton />
+        </View>
+        <Pressable
+          ref={anchors.refFor('profile')}
+          role="button"
+          aria-label={APP_NAV_COPY.profile}
+          onPress={() => router.navigate(ROUTES.profile)}
+          style={(state: PressableInteractionState) => [
+            styles.avatar,
+            {
+              backgroundColor: active === 'profile' ? Colors.dark.accentSoft : Glass.fill,
+              opacity: pressableOpacity(state),
+            },
+          ]}>
+          <TopNavAvatar />
+        </Pressable>
+      </View>
+    </View>
+  );
 
   return (
     <View
@@ -42,95 +109,16 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
       onLayout={anchors.report}
       role="navigation"
       aria-label={APP_NAV_COPY.mainNavLabel}
-      style={[
-        styles.bar,
-        overlay ? styles.overlay : null,
-        {
-          backgroundColor: transparent ? Colors.dark.scrim : theme.background,
-          borderBottomColor: transparent ? 'transparent' : theme.border,
-          paddingTop: topInset,
-        },
-      ]}>
-      <View style={[styles.row, compact ? styles.rowCompact : null]}>
-        <Pressable
-          role="link"
-          aria-label={APP_NAV_COPY.homeLink}
-          testID="top-nav-home-link"
-          onPress={() => router.navigate(ROUTES.home)}
-          style={(state: PressableInteractionState) => ({ opacity: pressableOpacity(state) })}>
-          <Wordmark logo heading={false} size={APP_NAV_LAYOUT.brandFontSize} />
-        </Pressable>
-
-        <View role="tablist" aria-label={APP_NAV_COPY.tabsLabel} onLayout={anchors.report} style={[styles.links, compact ? styles.linksCompact : null]}>
-          {TOP_NAV_LINKS.map((link) => {
-            const isActive = link.id === active;
-            return (
-              <Pressable
-                key={link.label}
-                ref={anchors.refFor(link.id)}
-                role="tab"
-                aria-selected={isActive}
-                onPress={() => router.navigate(link.href)}
-                style={styles.link}>
-                {(state: PressableInteractionState) => (
-                  <Text testID={`top-nav-link-${link.id}`} style={[styles.linkLabel, compact ? styles.linkLabelCompact : null, navLinkTextStyle(isActive, state)]}>
-                    {link.label}
-                  </Text>
-                )}
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <View style={styles.actions}>
-          {/* WHY: a link to the Search page rather than a field typing in place (2.3 decision I). */}
-          <Pressable
-            ref={anchors.refFor('search')}
-            role="button"
-            aria-label={APP_NAV_COPY.search}
-            onPress={onSearch ?? (() => router.push(ROUTES.search))}
-            style={(state: PressableInteractionState) => [
-              compact ? styles.searchIcon : styles.search,
-              { borderColor: theme.borderStrong, opacity: pressableOpacity(state) },
-            ]}>
-            <Search size={18} color={theme.textSecondary} aria-hidden />
-            {compact ? null : (
-              <Text aria-hidden numberOfLines={1} style={[styles.searchPlaceholder, { color: theme.textSecondary }]}>
-                {APP_NAV_COPY.searchPlaceholder}
-              </Text>
-            )}
-          </Pressable>
-          <View ref={anchors.refFor('vip')}>
-            <VipButton />
-          </View>
-          <Pressable
-            ref={anchors.refFor('profile')}
-            role="button"
-            aria-label={APP_NAV_COPY.profile}
-            onPress={() => router.navigate(ROUTES.profile)}
-            style={(state: PressableInteractionState) => [
-              styles.avatar,
-              {
-                borderColor: active === 'profile' ? Colors.dark.accentText : theme.borderStrong,
-                borderWidth: active === 'profile' ? APP_NAV_LAYOUT.avatarActiveBorderWidth : APP_NAV_LAYOUT.borderWidth,
-                backgroundColor: theme.backgroundElement,
-                opacity: pressableOpacity(state),
-              },
-            ]}>
-            <TopNavAvatar />
-          </Pressable>
-        </View>
-      </View>
+      style={[styles.dock, overlay ? styles.overlay : null, { paddingTop: Math.max(topInset, Spacing.two) }]}>
+      <GlassSurface intensity={transparent ? Glass.blurSoft : Glass.blur} strong={!transparent} style={styles.pill}>
+        {chrome}
+      </GlassSurface>
     </View>
   );
 }
 
 type Measurable = { measureInWindow?: (callback: (x: number, y: number, width: number) => void) => void };
 
-/**
- * Tells the drop-down panels where each item sits, so each opens under its own name. Several bars
- * can be mounted (hidden tabs keep theirs): a hidden one measures 0 wide and is ignored.
- */
 function useAnchorReport(windowWidth: number) {
   const setAnchor = useNavChrome((state) => state.setAnchor);
   const nodes = useRef<Partial<Record<NavAnchor, Measurable | null>>>({});
@@ -148,10 +136,7 @@ function useAnchorReport(windowWidth: number) {
   return { report, refFor };
 }
 
-/**
- * No box for any state: the current link is the accent blue (the "Star" of the wordmark), the rest
- * white; hover lifts an inactive link to full opacity with a thin underline.
- */
+/** Active = Glacier text; hover lifts opacity (no underline box). */
 export function navLinkTextStyle(isActive: boolean, { hovered, pressed }: PressableInteractionState) {
   if (isActive) return { color: Colors.dark.accentText, fontFamily: FontFamily.textBold };
   const lifted = hovered || pressed;
@@ -159,40 +144,57 @@ export function navLinkTextStyle(isActive: boolean, { hovered, pressed }: Pressa
     color: Colors.dark.text,
     fontFamily: FontFamily.textSemiBold,
     opacity: lifted ? 1 : APP_NAV_LAYOUT.linkIdleOpacity,
-    textDecorationLine: hovered ? ('underline' as const) : ('none' as const),
   };
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    // Full width even inside a page that centres its children (Settings, Genre…).
+  dock: {
     alignSelf: 'stretch',
-    alignItems: 'center',
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.five,
+    paddingBottom: Spacing.two,
+    backgroundColor: Colors.dark.transparent,
+  },
+  pill: {
+    borderRadius: Radius.pill,
+    maxWidth: 1280,
+    width: '100%',
+    alignSelf: 'center',
   },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
-  searchIcon: { width: Layout.minTouchTarget, height: Layout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
+  searchIcon: {
+    width: Layout.minTouchTarget,
+    height: Layout.minTouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.pill,
+    backgroundColor: Glass.disc,
+  },
   row: {
-    // Same full width and gutter as Home, so the logo lines up with the rail headings.
     width: '100%',
-    minHeight: APP_NAV_LAYOUT.topNavHeight,
+    minHeight: APP_NAV_LAYOUT.topNavHeight - 8,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.five,
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.one,
   },
   links: {
     flexDirection: 'row',
-    gap: APP_NAV_LAYOUT.linkGap,
-    marginLeft: Spacing.four,
+    alignItems: 'center',
+    gap: Spacing.one,
+    marginLeft: Spacing.two,
   },
-  // Tablet widths: tighter links so search, VIP and the avatar still fit.
-  linksCompact: { gap: APP_NAV_LAYOUT.compactLinkGap, marginLeft: 0 },
-  rowCompact: { paddingHorizontal: Spacing.four, gap: Spacing.three - Spacing.one },
+  linksCompact: { gap: Spacing.half, marginLeft: 0 },
+  rowCompact: { paddingHorizontal: Spacing.three, gap: Spacing.one },
   linkLabelCompact: { fontSize: APP_NAV_LAYOUT.compactLinkFontSize },
   link: {
-    minHeight: APP_NAV_LAYOUT.controlHeight,
+    minHeight: APP_NAV_LAYOUT.controlHeight - 4,
     justifyContent: 'center',
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.pill,
+  },
+  linkActive: {
+    backgroundColor: Glass.highlight,
   },
   linkLabel: {
     fontSize: APP_NAV_LAYOUT.linkFontSize,
@@ -208,24 +210,23 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
     width: APP_NAV_LAYOUT.searchMinWidth,
-    height: APP_NAV_LAYOUT.controlHeight,
+    height: APP_NAV_LAYOUT.controlHeight - 4,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    paddingHorizontal: Spacing.three - Spacing.one,
-    borderRadius: Spacing.two,
-    borderWidth: APP_NAV_LAYOUT.borderWidth,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.dark.searchField,
   },
   searchPlaceholder: {
     flexShrink: 1,
-    fontFamily: Fonts.sans,
+    fontFamily: FontFamily.textMedium,
     fontSize: APP_NAV_LAYOUT.linkFontSize,
   },
   avatar: {
-    width: APP_NAV_LAYOUT.avatarSize,
-    height: APP_NAV_LAYOUT.avatarSize,
-    borderRadius: APP_NAV_LAYOUT.avatarSize / 2,
-    borderWidth: APP_NAV_LAYOUT.borderWidth,
+    width: APP_NAV_LAYOUT.avatarSize - 4,
+    height: APP_NAV_LAYOUT.avatarSize - 4,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

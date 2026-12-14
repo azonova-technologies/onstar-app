@@ -1,0 +1,20 @@
+---
+description: No decorative borders or gradient borders in OnStar product UI.
+globs: src/**/*.{ts,tsx},DESIGN.md
+alwaysApply: false
+---
+
+# No borders (product UI)
+
+**Ban:** `borderWidth`, stroked outlines, gradient borders, and colored hover rings on posters, panels, rails, nav, sheets, genre tiles, episode keys, search fields, and footers.
+
+## Do instead
+
+1. Separate surfaces with **spacing**, **fill contrast** (`Colors` / `Glass.fill`), or **blur** (`GlassSurface`).
+2. Selected / active: fill tint (`accentSoft`, `Glass.disc`) — never a stroke.
+3. Focus (web a11y): `:focus-visible` outline from `global.css` only — not component `border*`.
+4. Posters: soft `Radius.poster` + hover **scale/lift** only — no blue ring (`PosterHover` must not draw a border).
+
+## Exceptions
+
+- None for chrome or content cards. If a third-party control requires a border, wrap it and hide the stroke visually with fill matching the surface.

@@ -3,9 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
-import { OverlayPanel } from '@/components/OverlayPanel';
-import type { OverlaySize } from '@/constants/app-nav';
-import { Colors } from '@/constants/theme';
+import { APP_NAV_LAYOUT } from '@/constants/app-nav';
+import { Colors, Spacing } from '@/constants/theme';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import type { TopNavId } from '@/types/app-nav';
 
@@ -13,38 +12,33 @@ type PagePanelProps = {
   title: string;
   onClose: () => void;
   children: ReactNode;
-  /** Default: Profile's size, for the pages opened from Profile. */
-  size?: OverlaySize;
+  /** Kept for call-site compatibility; full pages no longer size to an overlay. */
+  size?: string;
   /** The top-bar link shown as current. Default: Profile. */
   activeNav?: TopNavId | null;
 };
 
 /**
- * Desktop: a page that isn't a top-bar tab drops down in a panel under the top bar, like the tabs
- * (Profile's sub-pages at Profile's size; Genre and "View all" at Categories'). Phones: the page as it is.
+ * Desktop: full page under the top bar (no popup / no Home remount).
+ * Phones: the page as it is.
  */
-export function PagePanel({ title, onClose, children, size = 'profile', activeNav = 'profile' }: PagePanelProps) {
+export function PagePanel({ title: _title, onClose: _onClose, children, activeNav = 'profile' }: PagePanelProps) {
   const { isWide } = useLayoutMetrics();
-  if (!isWide) return children;
-  return (
-    <WidePanel title={title} onClose={onClose} size={size} activeNav={activeNav}>
-      {children}
-    </WidePanel>
-  );
+  if (!isWide) return <>{children}</>;
+  return <WidePage activeNav={activeNav}>{children}</WidePage>;
 }
 
-function WidePanel({ title, onClose, children, size, activeNav }: PagePanelProps) {
+function WidePage({ children, activeNav }: { children: ReactNode; activeNav: TopNavId | null }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={styles.frame}>
-      <AppTopNav active={activeNav ?? null} topInset={insets.top} />
-      <OverlayPanel title={title} onClose={onClose} size={size ?? 'profile'} anchor={activeNav ?? undefined}>
-        {children}
-      </OverlayPanel>
+      <AppTopNav active={activeNav} topInset={insets.top} />
+      <View style={[styles.body, { paddingTop: Math.max(insets.top, Spacing.two) + APP_NAV_LAYOUT.topNavHeight }]}>{children}</View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   frame: { flex: 1, backgroundColor: Colors.dark.background },
+  body: { flex: 1 },
 });

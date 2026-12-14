@@ -1,13 +1,13 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Platform, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { ChevronIcon } from '@/components/icons/ChevronIcon';
+import { GlassIconButton } from '@/components/ui/GlassIconButton';
 import { FOR_YOU_COPY, FOR_YOU_LAYOUT } from '@/constants/for-you';
 import { Fonts, Spacing } from '@/constants/theme';
 import { isInPlayerWindow } from '@/features/for-you/feed-navigation';
 import { useWheelPaging } from '@/features/for-you/use-wheel-paging';
 import { useTheme } from '@/hooks/use-theme';
-import { pressableOpacity } from '@/lib/pressable-opacity';
 
 type ForYouDesktopStageProps = {
   /** Window-based guess so the player draws on the first frame; `onLayout` refines it. */
@@ -113,18 +113,10 @@ type StepButtonProps = {
 };
 
 function StepButton({ label, disabled, onPress, testID, children }: StepButtonProps) {
-  const theme = useTheme();
   return (
-    <Pressable
-      role="button"
-      aria-label={label}
-      aria-disabled={disabled}
-      disabled={disabled}
-      onPress={onPress}
-      testID={testID}
-      style={(state) => [styles.step, { borderColor: theme.text, opacity: pressableOpacity(state, disabled) }]}>
+    <GlassIconButton label={label} onPress={onPress} testID={testID} size={FOR_YOU_LAYOUT.minTouchTarget + 4} disabled={disabled}>
       {children}
-    </Pressable>
+    </GlassIconButton>
   );
 }
 
@@ -164,13 +156,5 @@ const styles = StyleSheet.create({
   stepButtons: {
     gap: Spacing.two,
     alignItems: 'center',
-  },
-  step: {
-    width: FOR_YOU_LAYOUT.minTouchTarget + 4,
-    height: FOR_YOU_LAYOUT.minTouchTarget + 4,
-    borderRadius: (FOR_YOU_LAYOUT.minTouchTarget + 4) / 2,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

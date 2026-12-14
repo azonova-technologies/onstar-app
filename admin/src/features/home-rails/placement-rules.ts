@@ -14,6 +14,8 @@ export type PlacementRow = Placement & {
   title: string;
   status: SeriesStatus;
   poster_url: string | null;
+  /** Published+ready episodes with a Stream video — same gate as the consumer app. */
+  playable_episodes: number;
 };
 
 export type PlacementEdits = Readonly<Record<string, Partial<Placement>>>;
@@ -23,7 +25,7 @@ export function effectivePlacement(row: PlacementRow, edits: PlacementEdits): Pl
   return { hero_position: row.hero_position, trending_rank: row.trending_rank, ...edits[row.id] };
 }
 
-/** Featured slots first (1 → 5), then trending rank, then title. Sorted by the saved values so rows don't jump while editing. */
+/** Featured slots first (1 → HERO_SLOTS), then trending rank, then title. Sorted by the saved values so rows don't jump while editing. */
 export function sortPlacements(rows: readonly PlacementRow[]): PlacementRow[] {
   const rank = (value: number | null) => value ?? Number.POSITIVE_INFINITY;
   return [...rows].sort(
@@ -34,7 +36,7 @@ export function sortPlacements(rows: readonly PlacementRow[]): PlacementRow[] {
   );
 }
 
-/** Featured position must be 1–HERO_SLOTS and unique; trending rank must be a whole number ≥ 1. */
+/** Featured position must be 1–HERO_SLOTS, unique, and on a series the Home app can show. */
 export function validatePlacements(rows: readonly PlacementRow[], edits: PlacementEdits): PlacementErrors {
   const errors: PlacementErrors = {};
   const holders = new Map<number, PlacementRow[]>();
@@ -43,6 +45,13 @@ export function validatePlacements(rows: readonly PlacementRow[], edits: Placeme
     if (hero_position !== null) {
       if (!Number.isInteger(hero_position) || hero_position < 1 || hero_position > HERO_SLOTS) {
         errors[row.id] = { ...errors[row.id], hero_position: `Choose 1–${HERO_SLOTS}` };
+      } else if (row.status !== 'live') {
+        errors[row.id] = { ...errors[row.id], hero_position: 'Only live series appear on Home' };
+      } else if (row.playable_episodes < 1) {
+        errors[row.id] = {
+          ...errors[row.id],
+          hero_position: 'Needs a playable episode (published + video) before it can feature',
+        };
       } else {
         holders.set(hero_position, [...(holders.get(hero_position) ?? []), row]);
       }

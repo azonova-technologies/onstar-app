@@ -4,10 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
 import { PanelBackLink } from '@/components/PanelBackLink';
-import { PANEL_BACK_COPY } from '@/constants/app-nav';
 import { SeriesCard } from '@/components/SeriesCard';
+import { PANEL_BACK_COPY } from '@/constants/app-nav';
 import { GENRE_COPY, GENRE_LAYOUT } from '@/constants/genre';
-import { HOME_LAYOUT } from '@/constants/home';
+import { gridColumns, HOME_LAYOUT, posterCardWidth } from '@/constants/home';
 import { Fonts, Spacing } from '@/constants/theme';
 import { Breadcrumb } from '@/features/genre/Breadcrumb';
 import { GridHeader } from '@/features/genre/GridHeader';
@@ -43,12 +43,8 @@ type SeriesGridScreenProps = {
   onHome: () => void;
 };
 
-/** Columns that fit: 3 on phones; on desktop as many ≥ 120 px posters as fit, 3–7 (decision J). */
-export function gridColumns(innerWidth: number, isWide: boolean): number {
-  if (!isWide) return GENRE_LAYOUT.mobileColumns;
-  const fit = Math.floor((innerWidth + HOME_LAYOUT.cardGap) / (GENRE_LAYOUT.minWidePosterWidth + HOME_LAYOUT.cardGap));
-  return Math.min(GENRE_LAYOUT.maxColumns, Math.max(GENRE_LAYOUT.mobileColumns, fit));
-}
+/** Re-export — Categories / My List / tests import from this screen module. */
+export { gridColumns } from '@/constants/home';
 
 /**
  * Wireframe 2.5 layout, shared by `/genre/[id]` and Home's "See all" (`/collection/[id]`).
@@ -90,7 +86,7 @@ export function SeriesGridScreen({
   const gutter = isWide ? HOME_LAYOUT.wideGutter : HOME_LAYOUT.mobileGutter;
   const innerWidth = contentWidth - gutter * 2;
   const columns = gridColumns(innerWidth, isWide);
-  const cardWidth = Math.floor((innerWidth - HOME_LAYOUT.cardGap * (columns - 1)) / columns);
+  const cardWidth = posterCardWidth(innerWidth, columns);
   const column = { width: contentWidth, paddingHorizontal: gutter };
 
   const renderEmpty = () => {

@@ -1,20 +1,22 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  Animated,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type AccessibilityActionEvent,
+    Animated,
+    Platform,
+    Pressable,
+    StyleSheet,
+    Text,
+    View,
+    type AccessibilityActionEvent,
 } from 'react-native';
 
 import { HeartIcon } from '@/components/icons/HeartIcon';
 import { PlayPauseGlyph } from '@/components/icons/PlayPauseGlyph';
 import { SpeakerIcon } from '@/components/icons/SpeakerIcon';
+import { GlassIconButton } from '@/components/ui/GlassIconButton';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { FOR_YOU_COLORS, FOR_YOU_COPY, FOR_YOU_LAYOUT, FOR_YOU_TIMING } from '@/constants/for-you';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Fonts, Glass, Spacing } from '@/constants/theme';
 import { ActionRail } from '@/features/for-you/ActionRail';
 import { CardOverlay } from '@/features/for-you/CardOverlay';
 import { FeedProgressBar } from '@/features/for-you/FeedProgressBar';
@@ -197,9 +199,9 @@ export function ForYouCard(props: ForYouCardProps) {
 
       {showPausedIcon || flash ? (
         <View aria-hidden testID={showPausedIcon ? 'paused-indicator' : 'play-flash'} style={styles.center}>
-          <View style={styles.indicator}>
+          <GlassSurface intensity={Glass.blurSoft} style={styles.indicator}>
             <PlayPauseGlyph kind="play" color={FOR_YOU_COLORS.text} size={FOR_YOU_LAYOUT.indicatorSize * 0.5} />
-          </View>
+          </GlassSurface>
         </View>
       ) : null}
 
@@ -235,9 +237,11 @@ export function ForYouCard(props: ForYouCardProps) {
             role="button"
             onPress={props.onToggleMute}
             testID="unmute-hint"
-            style={(state) => [styles.unmutePill, { opacity: pressableOpacity(state) }]}>
-            <SpeakerIcon muted color={FOR_YOU_COLORS.text} size={18} />
-            <Text style={styles.unmuteLabel}>{FOR_YOU_COPY.tapToUnmute}</Text>
+            style={(state) => [{ opacity: pressableOpacity(state) }]}>
+            <GlassSurface intensity={Glass.blurSoft} style={styles.unmutePill}>
+              <SpeakerIcon muted color={FOR_YOU_COLORS.text} size={18} />
+              <Text style={styles.unmuteLabel}>{FOR_YOU_COPY.tapToUnmute}</Text>
+            </GlassSurface>
           </Pressable>
         </View>
       ) : null}
@@ -268,14 +272,9 @@ type ControlButtonProps = {
 
 function ControlButton({ label, onPress, testID, children }: ControlButtonProps) {
   return (
-    <Pressable
-      role="button"
-      aria-label={label}
-      onPress={onPress}
-      testID={testID}
-      style={(state) => [styles.control, { opacity: pressableOpacity(state) }]}>
+    <GlassIconButton label={label} onPress={onPress} testID={testID} size={FOR_YOU_LAYOUT.minTouchTarget - 4}>
       {children}
-    </Pressable>
+    </GlassIconButton>
   );
 }
 
@@ -310,7 +309,6 @@ const styles = StyleSheet.create({
     width: FOR_YOU_LAYOUT.indicatorSize,
     height: FOR_YOU_LAYOUT.indicatorSize,
     borderRadius: FOR_YOU_LAYOUT.indicatorSize / 2,
-    backgroundColor: FOR_YOU_COLORS.chip,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -327,14 +325,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.one,
   },
-  control: {
-    width: FOR_YOU_LAYOUT.minTouchTarget,
-    height: FOR_YOU_LAYOUT.minTouchTarget,
-    borderRadius: FOR_YOU_LAYOUT.minTouchTarget / 2,
-    backgroundColor: FOR_YOU_COLORS.chip,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   unmuteRow: {
     position: 'absolute',
     left: 0,
@@ -349,7 +339,6 @@ const styles = StyleSheet.create({
     minHeight: FOR_YOU_LAYOUT.minTouchTarget,
     paddingHorizontal: Spacing.three,
     borderRadius: 999,
-    backgroundColor: FOR_YOU_COLORS.chip,
   },
   unmuteLabel: {
     color: FOR_YOU_COLORS.text,

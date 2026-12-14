@@ -27,7 +27,7 @@ export const MAX_EPISODE_SECONDS = 300;
 export const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
 export const MAX_POSTER_BYTES = 2 * 1024 * 1024;
 export const STUCK_UPLOAD_MS = 2 * 60 * 60 * 1000;
-export const HERO_SLOTS = 5;
+export const HERO_SLOTS = 6;
 
 function isVideoStatus(value: string): value is VideoStatus {
   return value === 'uploading' || value === 'processing' || value === 'ready' || value === 'failed';
@@ -100,13 +100,13 @@ export function inAppState(episode: EditorEpisode, episodes: readonly EditorEpis
 }
 
 /**
- * The table caption "App shows EP 1–N": the unbroken run from EP 1 of episodes that are published and ready.
- * (Decision: computed from the same rules, not a stored cap.) Returns 0 when the app shows nothing.
+ * The table caption "App shows EP 1–N": unbroken run from EP 1 of published+ready episodes that have a
+ * Stream video. Same gate as the consumer app (`playableRun`). Returns 0 when the app shows nothing.
  */
 export function appShowsCount(episodes: readonly EditorEpisode[], now: Date): number {
   let count = 0;
   for (const episode of sortByPosition(episodes)) {
-    if (episode.is_published && isReady(episode, now)) count += 1;
+    if (episode.is_published && isReady(episode, now) && episode.stream_uid) count += 1;
     else break;
   }
   return count;

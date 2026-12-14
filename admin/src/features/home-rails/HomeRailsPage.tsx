@@ -7,14 +7,14 @@ import { supabase } from '../../lib/supabase';
 import { HERO_SLOTS } from '../series-editor/editor-rules';
 import { SERIES_OVERVIEW_KEY, useSeriesOverview } from '../series-list/use-series-overview';
 import {
-  changedPlacements,
-  effectivePlacement,
-  placementWrites,
-  sortPlacements,
-  validatePlacements,
-  type Placement,
-  type PlacementEdits,
-  type PlacementRow,
+    changedPlacements,
+    effectivePlacement,
+    placementWrites,
+    sortPlacements,
+    validatePlacements,
+    type Placement,
+    type PlacementEdits,
+    type PlacementRow,
 } from './placement-rules';
 
 const GRID = 'grid grid-cols-[3rem_minmax(12rem,1fr)_7rem_12rem_10rem] items-center gap-4';
@@ -50,6 +50,7 @@ export function HomeRailsPage() {
           title: r.title,
           status: r.status,
           poster_url: r.poster_url,
+          playable_episodes: r.live,
           hero_position: r.hero_position,
           trending_rank: r.trending_rank,
         })),
@@ -101,7 +102,7 @@ export function HomeRailsPage() {
         <h1 className="text-3xl font-extrabold">Home placement</h1>
         <p className="mt-1 text-sm text-neutral-600">
           Featured position puts a series in the Home featured banner — up to {HERO_SLOTS} rotate, in order. Trending rank orders the
-          Trending rail. Only <b>live</b> series appear in the app.
+          Trending rail. Only <b>live</b> series with a playable episode appear on Home.
         </p>
       </header>
 

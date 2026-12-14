@@ -1,16 +1,16 @@
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, type RefObject } from 'react';
 import {
-  AccessibilityInfo,
-  ActivityIndicator,
-  FlatList,
-  Keyboard,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  type TextInput,
-  View,
+    AccessibilityInfo,
+    ActivityIndicator,
+    FlatList,
+    Keyboard,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
+    type TextInput,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,10 +23,10 @@ import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { BrowseGenresGrid } from '@/features/search/BrowseGenresGrid';
 import { RecentSearches } from '@/features/search/RecentSearches';
 import {
-  filterLanguage,
-  isSearchableQuery,
-  parseSearchFilter,
-  searchFilterChips,
+    filterLanguage,
+    isSearchableQuery,
+    parseSearchFilter,
+    searchFilterChips,
 } from '@/features/search/search-catalogue';
 import { SearchEmptyState } from '@/features/search/SearchEmptyState';
 import { SearchField } from '@/features/search/SearchField';
@@ -62,7 +62,7 @@ export function SearchScreen() {
   const inputRef = useRef<TextInput>(null);
   const close = useCloseOverlay();
   if (!isWide) return <SearchPage inputRef={inputRef} />;
-  // Desktop: the top bar stays put and Search opens as a panel over Home; the bar's search box focuses the field.
+  // Desktop: top bar stays; Search is a dropdown panel over Home (not a full page).
   return (
     <View style={[styles.frame, { backgroundColor: theme.background }]}>
       <AppTopNav active={null} topInset={insets.top} onSearch={() => inputRef.current?.focus()} />
@@ -309,6 +309,7 @@ function SearchPage({ inputRef }: { inputRef: RefObject<TextInput | null> }) {
 
 const styles = StyleSheet.create({
   frame: { flex: 1 },
+  body: { flex: 1 },
   screen: {
     flex: 1,
     alignItems: 'center',
