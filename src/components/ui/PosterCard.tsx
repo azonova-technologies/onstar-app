@@ -42,7 +42,7 @@ function PosterSave({ id, title }: { id: string; title: string }) {
   const save = useSeriesSave(id);
   return (
     <View style={styles.saveHit}>
-      <GlassIconButton label={`Save ${title} to My List`} onPress={save.toggle} size={32}>
+      <GlassIconButton label={`Save ${title} to My List`} onPress={save.toggle} size={32} pressed={save.isSaved}>
         <SaveIcon saved={save.isSaved} size={16} />
       </GlassIconButton>
     </View>
