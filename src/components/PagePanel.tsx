@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
 import { Colors } from '@/constants/theme';
-import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
+import { PanelWidthContext, useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import type { TopNavId } from '@/types/app-nav';
 
 type PagePanelProps = {
@@ -29,11 +29,16 @@ export function PagePanel({ title: _title, onClose: _onClose, children, activeNa
 
 function WidePage({ children, activeNav }: { children: ReactNode; activeNav: TopNavId | null }) {
   const insets = useSafeAreaInsets();
+  const { contentWidth } = useLayoutMetrics();
   return (
     <View style={styles.frame}>
       {/* Static nav sits in flow, so the body starts directly under it — no offset compensation. */}
       <AppTopNav active={activeNav} topInset={insets.top} />
-      <View style={styles.body}>{children}</View>
+      {/* Mark the body as a panel (same contract as OverlayPanel) so pages use their desktop
+          panel layout; the width is the window's content column, so page geometry is unchanged. */}
+      <PanelWidthContext.Provider value={contentWidth}>
+        <View style={styles.body}>{children}</View>
+      </PanelWidthContext.Provider>
     </View>
   );
 }

@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import { BackButton } from '@/components/BackButton';
 import { PanelBackLink } from '@/components/PanelBackLink';
 import { PagePanel } from '@/components/PagePanel';
+import { HOME_LAYOUT } from '@/constants/home';
 import { ROUTES } from '@/constants/routes';
 import { GENRES, LANGUAGES, TASTE_PICKER_COPY, TASTE_PICKER_LAYOUT } from '@/constants/taste-picker';
 import { Fonts, Spacing } from '@/constants/theme';
@@ -72,7 +73,7 @@ function TastePicker({ mode, section, initial }: TastePickerProps) {
   // Desktop panel: the profile pages' 720 px column; the Categories-style tiles share it across.
   const panelWidth =
     contentWidth === null ? TASTE_PICKER_LAYOUT.panelMaxWidth : Math.min(contentWidth, TASTE_PICKER_LAYOUT.panelMaxWidth);
-  const tileGridWidth = panelWidth - Spacing.four * 2;
+  const tileGridWidth = panelWidth;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
@@ -99,7 +100,7 @@ function TastePicker({ mode, section, initial }: TastePickerProps) {
         </View>
 
         {/* Scrolls on short phones / large text; Continue stays pinned below. */}
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
+        <ScrollView style={styles.scroll} contentContainerStyle={[styles.body, inPanel ? styles.panelBody : null]}>
           {inPanel ? null : (
             <View style={styles.intro}>
               <Text role="heading" aria-level={1} style={[styles.title, { color: theme.text }]}>
@@ -159,7 +160,7 @@ function TastePicker({ mode, section, initial }: TastePickerProps) {
           </View>
         </ScrollView>
 
-        <View style={styles.footer}>
+        <View style={[styles.footer, inPanel ? styles.panelFooter : null]}>
           <OnboardingButton
             label={
               picker.isSaving ? TASTE_PICKER_COPY.saving : isEdit ? TASTE_PICKER_COPY.save : TASTE_PICKER_COPY.continue
@@ -200,16 +201,30 @@ const styles = StyleSheet.create({
   editHeader: {
     justifyContent: 'flex-start',
   },
-  // Desktop panel: the profile pages' 720 px column; the back link and title line up with the content.
+  // Desktop panel: the window's content column with the shared gutter, so the 720 px block inside
+  // starts at the same left edge as Profile's / Feedback's / Settings' (as 6.1-H).
   panelColumn: {
-    maxWidth: TASTE_PICKER_LAYOUT.panelMaxWidth,
+    maxWidth: HOME_LAYOUT.maxContentWidth,
+    paddingHorizontal: HOME_LAYOUT.wideGutter,
   },
   panelHeader: {
-    paddingHorizontal: Spacing.four,
+    width: '100%',
+    maxWidth: TASTE_PICKER_LAYOUT.panelMaxWidth,
+    paddingHorizontal: 0,
     paddingTop: Spacing.four,
   },
   panelHeaderBlock: {
     gap: Spacing.three,
+  },
+  panelBody: {
+    width: '100%',
+    maxWidth: TASTE_PICKER_LAYOUT.panelMaxWidth,
+    paddingHorizontal: 0,
+  },
+  panelFooter: {
+    width: '100%',
+    maxWidth: TASTE_PICKER_LAYOUT.panelMaxWidth,
+    paddingHorizontal: 0,
   },
   scroll: {
     flex: 1,
