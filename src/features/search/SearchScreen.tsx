@@ -69,7 +69,9 @@ export function SearchScreen() {
       <HomeScreen backdrop />
       {/* Overlaid over the hero like the Home tab's bar, so the backdrop reads as the landing page. */}
       <AppTopNav active={null} topInset={insets.top} overlay onSearch={() => inputRef.current?.focus()} />
-      <OverlayPanel title={SEARCH_COPY.heading} onClose={close} size="search" anchor="search" closeOnEscape={false}>
+      {/* Centred on the page (no top-bar anchor): on wide windows the nav's search field sits far
+          right, and anchoring dropped the panel there, leaving a void on the left. */}
+      <OverlayPanel title={SEARCH_COPY.heading} onClose={close} size="search" closeOnEscape={false}>
         <SearchPage inputRef={inputRef} />
       </OverlayPanel>
     </View>
