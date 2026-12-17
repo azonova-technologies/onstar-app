@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { GenreBadge } from '@/components/ui/Genre';
 import { HeroWide, TEXT_TOTAL_MS, textPiece } from '@/components/ui/HeroWide';
 import { GradientBox, pickGradient } from '@/components/ui/gradient';
-import { HERO_AUTOSCROLL_MS } from '@/constants/config';
+import { HERO_AUTOSCROLL_MS, HERO_AUTOSCROLL_PHONE_MS } from '@/constants/config';
 import { HERO_CAROUSEL } from '@/constants/home';
 import { Colors, Gradients, Layout, Motion, Radius, Spacing, Type } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
@@ -52,7 +52,8 @@ export function HeroBanner(props: HeroBannerProps) {
 
 /**
  * Full-bleed hero: artwork (or generated gradient), bottom scrim, title, tags, one large Play
- * button and page dots. Advances every HERO_AUTOSCROLL_MS and loops: the strip is [last, ...slides, first],
+ * button and page dots. Advances every HERO_AUTOSCROLL_PHONE_MS (HERO_AUTOSCROLL_MS on web) and
+ * loops: the strip is [last, ...slides, first],
  * and when a scroll comes to rest on a copy it jumps (without animation) to the real slide, so the
  * wrap never rewinds. The timer stops while a finger is dragging, while the pointer is over it (web), while focus is inside, and always
  * with reduced motion on. The slide width is measured, not taken from the window: on web the
@@ -82,6 +83,8 @@ function HeroScroll({ slides, width, height, topInset = 0, still = false }: Hero
 
   const scrollToSlot = useCallback((slot: number, animated: boolean) => ref.current?.scrollTo({ x: slot * w, y: 0, animated }), [w]);
   const goTo = useCallback((i: number) => scrollToSlot(i + first, reduced === false), [scrollToSlot, first, reduced]);
+  // Phones keep the agreed 1.5 s pace; web (the desktop theater hero's shared constant) stays slower.
+  const autoscrollMs = Platform.OS === 'web' ? HERO_AUTOSCROLL_MS : HERO_AUTOSCROLL_PHONE_MS;
 
   // Start on the first real slide, and stay on the same slide when the width changes.
   useEffect(() => {
@@ -92,9 +95,9 @@ function HeroScroll({ slides, width, height, topInset = 0, still = false }: Hero
 
   useEffect(() => {
     if (still || !loop || reduced !== false || dragging || focused || hovered) return;
-    const timer = setInterval(() => scrollToSlot(Math.round(offset.current / w) + 1, true), HERO_AUTOSCROLL_MS);
+    const timer = setInterval(() => scrollToSlot(Math.round(offset.current / w) + 1, true), autoscrollMs);
     return () => clearInterval(timer);
-  }, [still, loop, reduced, dragging, focused, hovered, scrollToSlot, w]);
+  }, [still, loop, reduced, dragging, focused, hovered, scrollToSlot, w, autoscrollMs]);
 
   useEffect(() => () => { if (settleTimer.current) clearTimeout(settleTimer.current); }, []);
 

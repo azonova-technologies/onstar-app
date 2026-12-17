@@ -28,12 +28,13 @@ export function HistoryList({ history, contentWidth, gutter, wide, posterWidth }
   const theme = useTheme();
   // Unknown yet → treated as reduced (no spring before the OS answers).
   const reducedMotion = useReducedMotion() !== false;
-  // Desktop rows match the grid poster size used everywhere else; phones keep the compact row.
-  const thumbWidth = wide ? posterWidth : HISTORY_LAYOUT.thumbWidth;
-  const thumbHeight = wide ? Math.round(posterWidth / HOME_LAYOUT.posterAspectRatio) : HISTORY_LAYOUT.thumbHeight;
+  // Rows use the same poster size as the app's grids and rails (the grid card width), phones and
+  // desktop alike; each row keeps its legacy vertical slack over the thumbnail.
+  const thumbWidth = posterWidth;
+  const thumbHeight = Math.round(posterWidth / HOME_LAYOUT.posterAspectRatio);
   const rowHeight = wide
     ? thumbHeight + (HISTORY_LAYOUT.wideRowHeight - HISTORY_LAYOUT.wideThumbHeight)
-    : HISTORY_LAYOUT.rowHeight;
+    : thumbHeight + (HISTORY_LAYOUT.rowHeight - HISTORY_LAYOUT.thumbHeight);
   // Phones: rows and separators run the full width (wireframe); desktop: capped inside the gutter.
   const rowWidth = wide ? Math.min(HISTORY_LAYOUT.wideMaxWidth, contentWidth - gutter * 2) : contentWidth;
   const rowPadding = wide ? HISTORY_LAYOUT.widePaddingHorizontal : gutter;

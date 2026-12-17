@@ -153,9 +153,14 @@ describe('History (5.2)', () => {
       expect(flat(screen.getByTestId(`history-row-slide-${CEO}`)).backgroundColor).toBe(Colors.dark.background);
     });
 
-    it('phone: full-width rows, 124 px, 16 px inside; ≥ 44 px targets', async () => {
+    it('phone: full-width rows, posters at the grid card size, 16 px inside; ≥ 44 px targets', async () => {
       await renderHistory();
-      expect(flat(screen.getByTestId(`history-row-${CEO}`))).toMatchObject({ width: 375, height: HISTORY_LAYOUT.rowHeight });
+      // Same inputs as MyListScreen on a phone: the row poster matches the grid card size used app-wide.
+      const innerWidth = 375 - HOME_LAYOUT.mobileGutter * 2;
+      const cardWidth = posterCardWidth(innerWidth, gridColumns(innerWidth, false));
+      const rowHeight =
+        Math.round(cardWidth / HOME_LAYOUT.posterAspectRatio) + (HISTORY_LAYOUT.rowHeight - HISTORY_LAYOUT.thumbHeight);
+      expect(flat(screen.getByTestId(`history-row-${CEO}`))).toMatchObject({ width: 375, height: rowHeight });
       expect(flat(screen.getByTestId(`history-row-slide-${CEO}`)).paddingHorizontal).toBe(16);
       const play = flat(screen.getByTestId(`history-play-${CEO}`, { includeHiddenElements: true }));
       expect(play.height).toBeGreaterThanOrEqual(44);

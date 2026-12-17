@@ -68,7 +68,8 @@ export const HISTORY_LAYOUT = {
   rowHeight: 124,
   /** Desktop row height = grid poster height + this legacy slack (kept as the row's vertical padding). */
   wideRowHeight: 128,
-  /** 9:16 thumbnails. Desktop thumbs come from the grid card width (passed in by the list). */
+  /** 9:16 legacy thumbnails. Rows now draw the grid card size (passed in by the list); these only
+      remain as the baseline the rows' vertical slack is measured from. */
   thumbWidth: 56,
   thumbHeight: 100,
   wideThumbHeight: 114,

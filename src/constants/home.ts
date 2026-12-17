@@ -168,4 +168,9 @@ export const HOME_FOOTER_LINKS = [
 ] as const;
 
 /** The docked Continue-watching bar: its height and its gap above the tab bar. Home's bottom padding adds both. */
-export const CONTINUE_BAR = { height: 72, offset: Spacing.two } as const;
+export const CONTINUE_BAR = {
+  height: 72,
+  offset: Spacing.two,
+  /** Phones/tablets dock a narrower bar (same cap as the desktop dock) instead of stretching edge to edge. */
+  nativeMaxWidth: 480,
+} as const;

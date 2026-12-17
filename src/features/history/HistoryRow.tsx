@@ -26,7 +26,7 @@ type HistoryRowProps = {
   width: number;
   /** Left / right padding inside the row. */
   padding: number;
-  /** Thumbnail and row dimensions (the list derives them: compact on phones, grid poster size on desktop). */
+  /** Thumbnail and row dimensions (the list derives them from the grid card size used app-wide). */
   thumbWidth: number;
   thumbHeight: number;
   rowHeight: number;

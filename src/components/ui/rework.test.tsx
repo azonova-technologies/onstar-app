@@ -4,7 +4,7 @@ import { AccessibilityInfo, ScrollView } from 'react-native';
 import { SaveIcon } from '@/components/icons/SaveIcon';
 import { HeroBanner, type HeroSlide } from '@/components/ui/HeroBanner';
 import { PosterCard } from '@/components/ui/PosterCard';
-import { CONTINUE_PREVIEW_EPISODES, HERO_AUTOSCROLL_MS, UP_NEXT_COUNTDOWN_S } from '@/constants/config';
+import { CONTINUE_PREVIEW_EPISODES, HERO_AUTOSCROLL_MS, HERO_AUTOSCROLL_PHONE_MS, UP_NEXT_COUNTDOWN_S } from '@/constants/config';
 import { Colors } from '@/constants/theme';
 
 const slides = (onPlay = jest.fn(), onOpen = jest.fn()): HeroSlide[] =>
@@ -18,7 +18,9 @@ jest.mock('expo-image', () => {
 
 describe('behaviour constants', () => {
   it('are the agreed numbers', () => {
-    expect(HERO_AUTOSCROLL_MS).toBe(1500);
+    // The phone hero paces at the agreed 1.5 s; desktop web's theater hero keeps its slower 3.2 s.
+    expect(HERO_AUTOSCROLL_PHONE_MS).toBe(1500);
+    expect(HERO_AUTOSCROLL_MS).toBe(3200);
     expect(UP_NEXT_COUNTDOWN_S).toBe(3);
     expect(CONTINUE_PREVIEW_EPISODES).toBeGreaterThan(0);
   });
@@ -53,7 +55,7 @@ describe('HeroBanner', () => {
     });
     scrollTo.mockClear();
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(HERO_AUTOSCROLL_MS * 3);
+      await jest.advanceTimersByTimeAsync(HERO_AUTOSCROLL_PHONE_MS * 3);
     });
     expect(scrollTo).toHaveBeenCalledTimes(3);
     // The strip is [copy of last, a, b, c, copy of first]: offsets never go back to 0 on their own.
@@ -69,7 +71,7 @@ describe('HeroBanner', () => {
     await unmount();
     scrollTo.mockClear();
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(HERO_AUTOSCROLL_MS * 3);
+      await jest.advanceTimersByTimeAsync(HERO_AUTOSCROLL_PHONE_MS * 3);
     });
     expect(scrollTo).not.toHaveBeenCalled();
   });
@@ -82,7 +84,7 @@ describe('HeroBanner', () => {
     });
     scrollTo.mockClear();
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(HERO_AUTOSCROLL_MS * 3);
+      await jest.advanceTimersByTimeAsync(HERO_AUTOSCROLL_PHONE_MS * 3);
     });
     expect(scrollTo).not.toHaveBeenCalled();
   });
