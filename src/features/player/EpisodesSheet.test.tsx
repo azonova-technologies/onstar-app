@@ -86,12 +86,14 @@ describe('EpisodesSheet (wireframe 3.3)', () => {
 
     const locked = key('Episode 13, locked');
     expect(within(locked).getByTestId('episode-key-lock')).toBeTruthy();
-    expect(StyleSheet.flatten(locked.props.style).backgroundColor).toBe(Colors.dark.backgroundElement);
+    // EpisodeGrid's hierarchy: playing = accent, free = raised charcoal, locked = deeper charcoal.
+    expect(StyleSheet.flatten(locked.props.style).backgroundColor).toBe(Colors.dark.background);
     expect(locked).not.toBeSelected();
 
     const open = key('Episode 7');
     expect(within(open).queryByTestId('episode-key-lock')).toBeNull();
-    expect(StyleSheet.flatten(open.props.style).backgroundColor).toBe('transparent');
+    // Free keys are the raised charcoal of the same EpisodeGrid hierarchy.
+    expect(StyleSheet.flatten(open.props.style).backgroundColor).toBe(Colors.dark.backgroundSelected);
     // Released episodes only, 30 per chip.
     expect(keyNumbers()).toHaveLength(30);
   });

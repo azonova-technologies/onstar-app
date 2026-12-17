@@ -201,7 +201,7 @@ describe('Delete account (6.5)', () => {
 
       jest.mocked(useColorScheme).mockReturnValue('dark');
       await renderScreen();
-      expect(flat(deleteButton()).backgroundColor).toBe('#C62A2F');
+      expect(flat(deleteButton()).backgroundColor).toBe(DELETE_ACCOUNT_COLORS.buttonFill);
       expect(flat(screen.getByTestId('delete-account-icon', { includeHiddenElements: true })).borderColor).toBe(
         SETTINGS_COLORS.danger,
       );

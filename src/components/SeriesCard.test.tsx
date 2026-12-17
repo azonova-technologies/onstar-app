@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { SeriesCard } from '@/components/SeriesCard';
+import { HOME_LAYOUT } from '@/constants/home';
 import { MOCK_HOME_FEED } from '@/data/mock-home';
 import type { SeriesCardModel } from '@/types/home';
 
@@ -14,7 +15,8 @@ describe('SeriesCard', () => {
     await render(<SeriesCard card={card} width={100} onPress={jest.fn()} />);
 
     expect(screen.getByRole('link', { name: `${series.title}, Romance · 60 eps` })).toBeTruthy();
-    expect(screen.getByTestId('series-poster-placeholder', HIDDEN)).toHaveStyle({ width: 100, height: (100 * 16) / 9 });
+    // Posters are the app's 3:4 film/book-cover ratio everywhere (HOME_LAYOUT.posterAspectRatio).
+    expect(screen.getByTestId('series-poster-placeholder', HIDDEN)).toHaveStyle({ width: 100, height: 100 / HOME_LAYOUT.posterAspectRatio });
     expect(screen.queryByTestId('series-card-progress', HIDDEN)).toBeNull();
   });
 

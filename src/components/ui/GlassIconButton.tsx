@@ -15,6 +15,8 @@ type GlassIconButtonProps = {
   style?: StyleProp<ViewStyle>;
   testID?: string;
   disabled?: boolean;
+  /** Toggle buttons (e.g. Save): the pressed state, announced to assistive tech. Omit for plain buttons. */
+  pressed?: boolean;
 };
 
 /** Sleek frosted disc for icon actions — blur glass, no border. */
@@ -26,6 +28,7 @@ export function GlassIconButton({
   style,
   testID,
   disabled,
+  pressed,
 }: GlassIconButtonProps) {
   const hit = Math.max(Layout.minTouchTarget, size);
   return (
@@ -34,6 +37,7 @@ export function GlassIconButton({
       role="button"
       aria-label={label}
       aria-disabled={disabled || undefined}
+      {...(pressed !== undefined ? { 'aria-pressed': pressed } : null)}
       onPress={disabled ? undefined : onPress}
       style={(state: PressableInteractionState) => [
         styles.hit,

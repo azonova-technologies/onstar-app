@@ -280,7 +280,7 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
           aria-hidden={pastRails}
           testID="continue-dock"
           style={[styles.dock, HOVER_TRANSITION, { opacity: pastRails ? 0 : 1, transform: [{ translateY: pastRails ? CONTINUE_BAR.offset : 0 }] }]}>
-          {/* Desktop docks a narrower bar; phones keep the full-width dock above the tabs. */}
+          {/* Desktop docks a narrower bar; phones/tablets dock a capped bar (CONTINUE_BAR.nativeMaxWidth) at the standard gutter. */}
           <View style={[styles.dockInner, isWide ? styles.dockInnerWide : null]}>
             <ContinueBar
               seriesTitle={resume.series.title}
@@ -332,8 +332,16 @@ const styles = StyleSheet.create({
   chips: { gap: Spacing.two },
   skeletons: { padding: Spacing.three, gap: Spacing.three },
   skeletonRow: { flexDirection: 'row', gap: HOME_LAYOUT.cardGap },
-  dock: { position: 'absolute', left: 0, right: 0, bottom: CONTINUE_BAR.offset, alignItems: 'center', paddingHorizontal: Spacing.two },
-  dockInner: { width: '100%', maxWidth: 720 },
+  dock: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: CONTINUE_BAR.offset,
+    alignItems: 'center',
+    // Native docks at the app's standard gutter; web keeps its tighter inset.
+    paddingHorizontal: Platform.OS === 'web' ? Spacing.two : GUTTER_PHONE,
+  },
+  dockInner: { width: '100%', maxWidth: Platform.OS === 'web' ? 720 : CONTINUE_BAR.nativeMaxWidth },
   dockInnerWide: { maxWidth: 480 },
   visuallyHidden: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
 });

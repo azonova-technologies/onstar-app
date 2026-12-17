@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     ...(Platform.OS === 'web'
       ? ({
-          background: 'radial-gradient(ellipse at center, rgba(242,239,231,0.12) 0%, rgba(22,24,26,0.3) 48%, rgba(22,24,26,0) 72%)',
+          backgroundImage: 'radial-gradient(ellipse at center, rgba(242,239,231,0.12) 0%, rgba(22,24,26,0.3) 48%, rgba(22,24,26,0) 72%)',
           filter: 'blur(26px)',
         } as object)
       : { backgroundColor: 'rgba(242, 239, 231, 0.08)' }),
