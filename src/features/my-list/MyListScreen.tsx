@@ -161,6 +161,8 @@ export function MyListScreen() {
               <Text style={[styles.headerActionLabel, { color: theme.text }]}>{HISTORY_COPY.clear}</Text>
             </Pressable>
           ) : null}
+          {/* Liked has no header action: an invisible twin of the Saved tab's Edit button keeps the row's geometry (and page alignment) identical across segments. */}
+          {!showEdit && !showClear && isWide ? <View style={[styles.headerAction, styles.headerActionGhost]} aria-hidden /> : null}
         </View>
         <MyListSegments
           active={tab}
@@ -175,7 +177,7 @@ export function MyListScreen() {
         ) : tab === 'liked' ? (
           <LikedGrid columns={columns} cardWidth={cardWidth} cardGap={cardGap} contentWidth={contentWidth} gutter={gutter} />
         ) : (
-          <HistoryList history={history} contentWidth={contentWidth} gutter={gutter} wide={isWide} />
+          <HistoryList history={history} contentWidth={contentWidth} gutter={gutter} wide={isWide} posterWidth={cardWidth} />
         )}
       </View>
 
@@ -236,6 +238,9 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: Fonts.sans,
     fontWeight: '800',
+  },
+  headerActionGhost: {
+    opacity: 0,
   },
   headerAction: {
     minHeight: MY_LIST_LAYOUT.minTouchTarget,

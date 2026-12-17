@@ -77,8 +77,6 @@ export function useEditProfile() {
   const saveRef = useRef<View | null>(null);
   /** After a save, leaving must not ask "Discard changes?". */
   const leaving = useRef(false);
-  /** Where Discard goes: back to Profile, or Home from the breadcrumb. */
-  const destination = useRef<'back' | 'home'>('back');
 
   const draft = form?.draft ?? null;
   const baseline = form?.baseline ?? null;
@@ -109,32 +107,23 @@ export function useEditProfile() {
   const canSave = access === 'signedIn' && dirty && valid && !save.isPending && !picking;
   const errors = draft ? fieldErrors(draft) : { name: null, email: null };
 
-  /** Leaves to Profile, with focus on its Edit button (6.1-M), or to Home from the breadcrumb. */
+  /** Leaves to Profile, with focus on its Edit button (6.1-M). */
   const leave = useCallback(() => {
     leaving.current = true;
-    if (destination.current === 'home') {
-      router.navigate(ROUTES.home);
-      return;
-    }
     returnToProfile(access === 'signedIn' ? 'edit' : 'signIn');
     if (router.canGoBack()) router.back();
     else router.replace(ROUTES.profile);
   }, [access, router]);
 
-  /** ‹ Back, Android Back, Escape and the breadcrumb: ask first when something changed (6.3 brief). */
-  const go = useCallback(
-    (to: 'back' | 'home') => {
-      if (save.isPending) return;
-      destination.current = to;
-      if (hasEdits && !leaving.current) {
-        setDialog('discard');
-        return;
-      }
-      leave();
-    },
-    [hasEdits, leave, save.isPending],
-  );
-  const back = useCallback(() => go('back'), [go]);
+  /** ‹ Back / ‹ Profile, Android Back and Escape: ask first when something changed (6.3 brief). */
+  const back = useCallback(() => {
+    if (save.isPending) return;
+    if (hasEdits && !leaving.current) {
+      setDialog('discard');
+      return;
+    }
+    leave();
+  }, [hasEdits, leave, save.isPending]);
 
   // Focus: the heading on open; Sign in after coming back from it.
   useFocusEffect(
@@ -252,7 +241,6 @@ export function useEditProfile() {
     blur: (field: Field) => setTouched((current) => ({ ...current, [field]: true })),
     submit,
     back,
-    goHome: () => go('home'),
     goProfile: back,
     /** Phones: Take photo / Choose from library / Remove photo. Web: the file dialog at once (6.3-J). */
     changePhoto: () => {

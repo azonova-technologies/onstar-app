@@ -3,8 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
-import { APP_NAV_LAYOUT } from '@/constants/app-nav';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors } from '@/constants/theme';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import type { TopNavId } from '@/types/app-nav';
 
@@ -32,8 +31,9 @@ function WidePage({ children, activeNav }: { children: ReactNode; activeNav: Top
   const insets = useSafeAreaInsets();
   return (
     <View style={styles.frame}>
+      {/* Static nav sits in flow, so the body starts directly under it — no offset compensation. */}
       <AppTopNav active={activeNav} topInset={insets.top} />
-      <View style={[styles.body, { paddingTop: Math.max(insets.top, Spacing.two) + APP_NAV_LAYOUT.topNavHeight }]}>{children}</View>
+      <View style={styles.body}>{children}</View>
     </View>
   );
 }

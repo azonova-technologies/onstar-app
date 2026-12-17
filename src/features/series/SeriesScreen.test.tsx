@@ -403,7 +403,7 @@ describe('SeriesScreen — desktop (page 8)', () => {
     expect(screen.queryByTestId('previous-episode')).toBeTruthy();
   });
 
-  it('resumes the now-playing episode at the saved second, still paused (3.2 §1.2)', async () => {
+  it('resumes the now-playing episode at the saved second, auto-playing', async () => {
     useWatchProgressStore.getState().save({ seriesId: RETURNING, episodeNumber: 7, positionSeconds: 33, durationSeconds: 60 });
     await renderSeries({ id: RETURNING }, DESKTOP);
     await loaded();
@@ -412,7 +412,8 @@ describe('SeriesScreen — desktop (page 8)', () => {
     player.duration = 60;
     await act(async () => player.emit('statusChange', { status: 'readyToPlay' }));
     expect(player.seeks.at(-1)).toBe(33);
-    expect(player.play).not.toHaveBeenCalled();
+    // Opening a series auto-plays the episode.
+    expect(player.play).toHaveBeenCalled();
     // EP 8–12 stay open: the sample viewer had reached EP 12 (3.2-F).
     expect(key('Episode 12')).toBeTruthy();
   });
@@ -422,7 +423,7 @@ describe('SeriesScreen — desktop (page 8)', () => {
     await loaded();
     const player = mockPlayers[mockPlayers.length - 1];
     player.duration = 60;
-    await fireEvent.press(screen.getAllByRole('button', { name: PLAYER_COPY.play })[0]);
+    // Auto-played on open: pausing saves the current position.
     await act(async () => player.emit('timeUpdate', { currentTime: 9 }));
     await fireEvent.press(screen.getAllByRole('button', { name: PLAYER_COPY.pause })[0]);
     await waitFor(() =>
@@ -460,19 +461,19 @@ describe('SeriesScreen — desktop (page 8)', () => {
     expect(mockRouter.setParams).not.toHaveBeenCalled();
   });
 
-  it('at 0 the next episode plays (URL + play request; the page itself opens paused, 3.1-AA)', async () => {
+  it('at 0 the next episode plays (URL + play request)', async () => {
     setTick(FAST_TICK);
     await renderSeries({ id: RETURNING, ep: '5' }, DESKTOP);
     await loaded();
     const player = mockPlayers[mockPlayers.length - 1];
-    // Opened paused (3.1-AA) and ended without a press: any play call is the request after Up next.
-    expect(player.play).not.toHaveBeenCalled();
+    // Auto-played on open; ended without a press: any further play call is the request after Up next.
+    expect(player.play).toHaveBeenCalledTimes(1);
     await endDesktopEpisode();
     // 5 s, not the 1 s default: in a full parallel run the 10 ms ticks, the route change and the new
     // player can take longer than 1 s under load (6.2 §10 item 1, 6.3-Q).
     await waitFor(() => expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: '6' }), { timeout: UP_NEXT_WAIT_MS });
     expect(mockRouter.setParams).toHaveBeenCalledTimes(1);
-    // The next episode is asked to play (the page itself opens paused, 3.1-AA).
+    // The next episode is asked to play (its own page auto-plays too).
     await waitFor(() => expect(mockPlayers[mockPlayers.length - 1].play).toHaveBeenCalled(), { timeout: UP_NEXT_WAIT_MS });
   });
 

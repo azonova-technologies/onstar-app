@@ -24,9 +24,12 @@ type HistoryRowProps = {
   now: Date;
   /** The whole row, separator included (full width on phones, ≤ 720 px on desktop). */
   width: number;
-  wide: boolean;
   /** Left / right padding inside the row. */
   padding: number;
+  /** Thumbnail and row dimensions (the list derives them: compact on phones, grid poster size on desktop). */
+  thumbWidth: number;
+  thumbHeight: number;
+  rowHeight: number;
   isOpen: boolean;
   /** Swipe settled open / closed (one row open at a time is the hook's job). */
   onOpenChange: (seriesId: string, open: boolean) => void;
@@ -51,8 +54,10 @@ export const HistoryRow = memo(function HistoryRow({
   item,
   now,
   width,
-  wide,
   padding,
+  thumbWidth,
+  thumbHeight,
+  rowHeight,
   isOpen,
   onOpenChange,
   onSwipeStart,
@@ -63,9 +68,7 @@ export const HistoryRow = memo(function HistoryRow({
 }: HistoryRowProps) {
   const theme = useTheme();
   const { series } = item;
-  const height = wide ? HISTORY_LAYOUT.wideRowHeight : HISTORY_LAYOUT.rowHeight;
-  const thumbWidth = wide ? HISTORY_LAYOUT.wideThumbWidth : HISTORY_LAYOUT.thumbWidth;
-  const thumbHeight = wide ? HISTORY_LAYOUT.wideThumbHeight : HISTORY_LAYOUT.thumbHeight;
+  const height = rowHeight;
   const name = rowName(item, now);
 
   const translate = useRef(new Animated.Value(0)).current;

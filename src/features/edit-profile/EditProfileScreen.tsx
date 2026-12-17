@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppTopNav } from '@/components/AppTopNav';
 import { BackButton } from '@/components/BackButton';
 import { ComingSoonToast } from '@/components/ComingSoonToast';
+import { PanelBackLink } from '@/components/PanelBackLink';
 import { EDIT_PROFILE_COPY, EDIT_PROFILE_LAYOUT, EMAIL_MAX_LENGTH, NAME_MAX_LENGTH } from '@/constants/edit-profile';
 import { HOME_LAYOUT } from '@/constants/home';
 import { Fonts, Spacing } from '@/constants/theme';
@@ -27,7 +28,6 @@ import {
   useErrorColor,
 } from '@/features/edit-profile/EditProfileFields';
 import { useEditProfile } from '@/features/edit-profile/use-edit-profile';
-import { Breadcrumb } from '@/features/genre/Breadcrumb';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { GuestSignInCard } from '@/features/profile/GuestSignInCard';
 import { useAnnounceOnIos } from '@/hooks/use-announce-on-ios';
@@ -70,7 +70,6 @@ export function EditProfileScreen() {
     chooseFromLibrary,
     closeDialog,
     discard,
-    goHome,
     goProfile,
     headingRef,
     initials,
@@ -254,11 +253,8 @@ export function EditProfileScreen() {
           <AppTopNav active="profile" topInset={insets.top} />
           <View style={column}>
             <View testID="edit-profile-header" style={[styles.wideHeader, inner]}>
-              <Breadcrumb
-                current={EDIT_PROFILE_COPY.title}
-                onHome={goHome}
-                trail={[{ label: EDIT_PROFILE_COPY.profile, onPress: goProfile }]}
-              />
+              {/* Same back link as the other profile pages (Settings / Notifications / Feedback). */}
+              <PanelBackLink label={EDIT_PROFILE_COPY.profile} onPress={goProfile} />
               {title}
             </View>
           </View>

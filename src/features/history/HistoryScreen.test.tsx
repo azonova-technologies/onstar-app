@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import { HISTORY_COPY, HISTORY_LAYOUT } from '@/constants/history';
+import { gridColumns, HOME_LAYOUT, posterCardWidth } from '@/constants/home';
 import { MY_LIST_COPY } from '@/constants/my-list';
 import { resumeHref, ROUTES, seriesHref } from '@/constants/routes';
 import { Colors } from '@/constants/theme';
@@ -161,10 +162,15 @@ describe('History (5.2)', () => {
       expect(flat(screen.getByTestId('history-clear')).minHeight).toBeGreaterThanOrEqual(44);
     });
 
-    it('desktop: rows capped at 720 px, 128 px tall, Clear on the right', async () => {
+    it('desktop: rows capped at 720 px, posters at the grid card size, Clear on the right', async () => {
       layout.mockReturnValue(DESKTOP);
       await renderHistory();
-      expect(flat(screen.getByTestId(`history-row-${CEO}`))).toMatchObject({ width: 720, height: HISTORY_LAYOUT.wideRowHeight });
+      // Same inputs as MyListScreen: the row poster matches the grid card size used site-wide.
+      const innerWidth = (DESKTOP.contentWidth ?? 0) - HOME_LAYOUT.wideGutter * 2;
+      const cardWidth = posterCardWidth(innerWidth, gridColumns(innerWidth, true));
+      const rowHeight =
+        Math.round(cardWidth / HOME_LAYOUT.posterAspectRatio) + (HISTORY_LAYOUT.wideRowHeight - HISTORY_LAYOUT.wideThumbHeight);
+      expect(flat(screen.getByTestId(`history-row-${CEO}`))).toMatchObject({ width: 720, height: rowHeight });
       expect(screen.getByTestId('history-clear')).toBeTruthy();
     });
   });

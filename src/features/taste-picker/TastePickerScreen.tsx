@@ -13,8 +13,9 @@ import { Fonts, Spacing } from '@/constants/theme';
 import { GenreIcon } from '@/components/ui/genre-icons';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { TasteChipGroup } from '@/features/taste-picker/TasteChipGroup';
+import { TasteTileGrid } from '@/features/taste-picker/TasteTileGrid';
 import { useTastePicker } from '@/features/taste-picker/use-taste-picker';
-import { useInPanel } from '@/hooks/use-layout-metrics';
+import { useInPanel, useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { useProfilePreferences } from '@/hooks/use-profile-preferences';
 import { useTheme } from '@/hooks/use-theme';
 import type { TastePickerMode, TastePickerSection, TastePreferences } from '@/types/taste-picker';
@@ -59,18 +60,32 @@ function TastePicker({ mode, section, initial }: TastePickerProps) {
   const picker = useTastePicker({ mode, section, initial });
   const { errorMessage, isEdit, languagesOnly } = picker;
   const inPanel = useInPanel();
+  const { contentWidth } = useLayoutMetrics();
 
   // iOS has no live regions, so VoiceOver needs an explicit announcement.
   useEffect(() => {
     if (errorMessage && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(errorMessage);
   }, [errorMessage]);
 
+  const title = languagesOnly ? TASTE_PICKER_COPY.languagesTitle : TASTE_PICKER_COPY.title;
+  const subtitle = languagesOnly ? TASTE_PICKER_COPY.languagesSubtitle : TASTE_PICKER_COPY.subtitle;
+  // Desktop panel: the profile pages' 720 px column; the Categories-style tiles share it across.
+  const panelWidth =
+    contentWidth === null ? TASTE_PICKER_LAYOUT.panelMaxWidth : Math.min(contentWidth, TASTE_PICKER_LAYOUT.panelMaxWidth);
+  const tileGridWidth = panelWidth - Spacing.four * 2;
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <View style={[styles.column, inPanel ? styles.panelColumn : null]}>
         <View style={[styles.header, isEdit ? styles.editHeader : null, inPanel ? styles.panelHeader : null]}>
           {inPanel ? (
-            <PanelBackLink label={languagesOnly ? TASTE_PICKER_COPY.backToSettings : TASTE_PICKER_COPY.backToProfile} onPress={picker.skip} />
+            <View style={styles.panelHeaderBlock}>
+              <PanelBackLink label={languagesOnly ? TASTE_PICKER_COPY.backToSettings : TASTE_PICKER_COPY.backToProfile} onPress={picker.skip} />
+              <Text role="heading" aria-level={1} style={[styles.title, { color: theme.text }]}>
+                {title}
+              </Text>
+              <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{subtitle}</Text>
+            </View>
           ) : isEdit ? (
             <BackButton label={TASTE_PICKER_COPY.back} onPress={picker.skip} />
           ) : (
@@ -85,16 +100,27 @@ function TastePicker({ mode, section, initial }: TastePickerProps) {
 
         {/* Scrolls on short phones / large text; Continue stays pinned below. */}
         <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
-          <View style={styles.intro}>
-            <Text role="heading" aria-level={1} style={[styles.title, { color: theme.text }]}>
-              {languagesOnly ? TASTE_PICKER_COPY.languagesTitle : TASTE_PICKER_COPY.title}
-            </Text>
-            <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              {languagesOnly ? TASTE_PICKER_COPY.languagesSubtitle : TASTE_PICKER_COPY.subtitle}
-            </Text>
-          </View>
+          {inPanel ? null : (
+            <View style={styles.intro}>
+              <Text role="heading" aria-level={1} style={[styles.title, { color: theme.text }]}>
+                {title}
+              </Text>
+              <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{subtitle}</Text>
+            </View>
+          )}
 
-          {languagesOnly ? null : (
+          {languagesOnly ? null : inPanel ? (
+            <TasteTileGrid
+              label={TASTE_PICKER_COPY.genresGroupLabel}
+              options={GENRES}
+              selected={picker.selectedGenres}
+              onToggle={picker.toggleGenre}
+              disabled={picker.isLocked}
+              width={tileGridWidth}
+              columns={TASTE_PICKER_LAYOUT.panelTileColumns}
+              renderIcon={(id, color) => <GenreIcon id={id} size={22} color={color} />}
+            />
+          ) : (
             <TasteChipGroup
               label={TASTE_PICKER_COPY.genresGroupLabel}
               options={GENRES}
@@ -111,13 +137,25 @@ function TastePicker({ mode, section, initial }: TastePickerProps) {
                 {TASTE_PICKER_COPY.languagesLabel}
               </Text>
             )}
-            <TasteChipGroup
-              label={TASTE_PICKER_COPY.languagesLabel}
-              options={LANGUAGES}
-              selected={picker.selectedLanguages}
-              onToggle={picker.toggleLanguage}
-              disabled={picker.isLocked}
-            />
+            {inPanel ? (
+              <TasteTileGrid
+                label={TASTE_PICKER_COPY.languagesLabel}
+                options={LANGUAGES}
+                selected={picker.selectedLanguages}
+                onToggle={picker.toggleLanguage}
+                disabled={picker.isLocked}
+                width={tileGridWidth}
+                columns={TASTE_PICKER_LAYOUT.panelTileColumns}
+              />
+            ) : (
+              <TasteChipGroup
+                label={TASTE_PICKER_COPY.languagesLabel}
+                options={LANGUAGES}
+                selected={picker.selectedLanguages}
+                onToggle={picker.toggleLanguage}
+                disabled={picker.isLocked}
+              />
+            )}
           </View>
         </ScrollView>
 
@@ -162,13 +200,16 @@ const styles = StyleSheet.create({
   editHeader: {
     justifyContent: 'flex-start',
   },
-  // Desktop panel: the chips use the panel's width; the back link lines up with the content.
+  // Desktop panel: the profile pages' 720 px column; the back link and title line up with the content.
   panelColumn: {
-    maxWidth: '100%',
+    maxWidth: TASTE_PICKER_LAYOUT.panelMaxWidth,
   },
   panelHeader: {
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.four,
+  },
+  panelHeaderBlock: {
+    gap: Spacing.three,
   },
   scroll: {
     flex: 1,

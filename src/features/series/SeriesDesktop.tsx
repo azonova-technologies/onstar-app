@@ -173,9 +173,6 @@ export function SeriesDesktop({
     return upNext.episodeEnded(episode);
   };
 
-  /** Set by a scroll or ‹ › step: the episode it lands on starts playing; picking from the grid opens paused (3.1-AA). */
-  const [autoPlayStep, setAutoPlayStep] = useState(false);
-
   /** One episode's player. Only the page on screen reports progress, shows Up next and answers keys. */
   const renderPlayer = (number: number, active: boolean) => {
     const target = episodeAt(number);
@@ -188,8 +185,8 @@ export function SeriesDesktop({
         variant="full"
         source={episodePlayUrl(series.id, number, target.streamUid)}
         mediaKey={`${series.id}:${number}`}
-        // Opens paused (3.1-AA) unless a scroll brought it here; at the saved second (3.2 §1.2).
-        autoPlay={active && (feed ? feed.active : autoPlayStep)}
+        // Auto-plays when its page comes on screen; at the saved second (3.2 §1.2).
+        autoPlay={active}
         startAt={startSecondsFor(detail.progress, number)}
         suspended={!active || !isVisible || unlock !== null || (feed ? !feed.active : false)}
         onProgress={(seconds, duration) => active && saver.report(number, seconds, duration)}
@@ -254,10 +251,7 @@ export function SeriesDesktop({
                     width={playerWidth}
                     height={playerHeight}
                     enabled={isVisible && unlock === null}
-                    onStep={(step) => {
-                      setAutoPlayStep(true);
-                      goTo(episode + step);
-                    }}
+                    onStep={(step) => goTo(episode + step)}
                     renderPage={(page, active) => renderPlayer(page + 1, active)}
                   />
                 )}
@@ -268,10 +262,7 @@ export function SeriesDesktop({
                       testID="previous-episode"
                       direction="previous"
                       accessibilityLabel={PLAYER_COPY.previousEpisodeLabel(previous.number)}
-                      onPress={() => {
-                        setAutoPlayStep(true);
-                        goTo(previous.number);
-                      }}
+                      onPress={() => goTo(previous.number)}
                     />
                   ) : (
                     <View />
@@ -281,10 +272,7 @@ export function SeriesDesktop({
                       testID="next-episode"
                       direction="next"
                       accessibilityLabel={PLAYER_COPY.nextEpisodeLabel(next.number, next.isLocked)}
-                      onPress={() => {
-                        setAutoPlayStep(true);
-                        goTo(next.number);
-                      }}
+                      onPress={() => goTo(next.number)}
                     />
                   ) : null}
                 </View>
