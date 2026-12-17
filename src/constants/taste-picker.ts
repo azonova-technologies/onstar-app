@@ -70,4 +70,8 @@ export const TASTE_PICKER_LAYOUT = {
   chipGap: 10,
   // Large value guarantees a full pill whatever the chip height.
   chipRadius: 999,
+  /** Desktop panel: the same 720 px content column as the other profile pages. */
+  panelMaxWidth: 720,
+  /** Categories-style tile grid in the desktop panel. */
+  panelTileColumns: 4,
 } as const;

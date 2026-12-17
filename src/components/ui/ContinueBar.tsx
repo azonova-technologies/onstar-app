@@ -1,6 +1,6 @@
 import { ChevronRight, Play } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { CONTINUE_BAR } from '@/constants/home';
@@ -32,9 +32,12 @@ export function ContinueBar({ seriesTitle, episode, progress, onPress, thumb }: 
       <GlassSurface intensity={Glass.blurSoft} style={styles.bar}>
         <View style={styles.thumb}>
           {thumb}
-          <View style={styles.play}>
-            <Play size={14} color={Colors.dark.onAccent} fill={Colors.dark.onAccent} aria-hidden />
-          </View>
+          {/* Web: the play affordance sits at the bar's right end instead of over the preview. */}
+          {Platform.OS === 'web' ? null : (
+            <View style={styles.play}>
+              <Play size={14} color={Colors.dark.onAccent} fill={Colors.dark.onAccent} aria-hidden />
+            </View>
+          )}
         </View>
         <View style={styles.text}>
           <Text numberOfLines={1} style={[Type.bodyStrong, { color: Colors.dark.text }]}>
@@ -44,7 +47,13 @@ export function ContinueBar({ seriesTitle, episode, progress, onPress, thumb }: 
             Episode {episode} · Continue
           </Text>
         </View>
-        <ChevronRight size={18} color={Colors.dark.textSecondary} aria-hidden />
+        {Platform.OS === 'web' ? (
+          <View style={styles.play} aria-hidden>
+            <Play size={14} color={Colors.dark.onAccent} fill={Colors.dark.onAccent} />
+          </View>
+        ) : (
+          <ChevronRight size={18} color={Colors.dark.textSecondary} aria-hidden />
+        )}
         <View aria-hidden style={styles.track}>
           <View style={[styles.fill, { width: `${pct}%` }]} />
         </View>

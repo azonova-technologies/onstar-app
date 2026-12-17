@@ -186,7 +186,7 @@ describe('Edit profile (6.3)', () => {
       expect(flat(field('Name')).borderColor).toBe(SETTINGS_COLORS.danger);
     });
 
-    it('desktop: top bar, Home › Profile › Edit profile, 32 px title, 480 px column, Save at the end', async () => {
+    it('desktop: top bar, ‹ Profile back link, 32 px title, 480 px column, Save at the end', async () => {
       layout.mockReturnValue(DESKTOP);
       await renderEdit();
       expect(screen.getByRole('button', { name: 'Profile' })).toBeTruthy(); // the top bar's avatar
@@ -195,8 +195,10 @@ describe('Edit profile (6.3)', () => {
       expect(screen.queryByTestId('edit-profile-save')).toBeNull();
       expect(screen.getAllByRole('button', { name: EDIT_PROFILE_COPY.save })).toHaveLength(1);
       // Web keeps Remove photo beside Change photo; tests run as iOS, so it isn't drawn here.
-      await press(screen.getByRole('link', { name: 'Home' }));
-      expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.home);
+      // The back link matches the other profile pages (Settings / Notifications / Feedback).
+      await press(screen.getByRole('button', { name: 'Back to Profile' }));
+      expect(mockRouter.back).toHaveBeenCalled();
+      expect(jest.mocked(returnToProfile)).toHaveBeenCalledWith('edit');
     });
   });
 
@@ -529,14 +531,15 @@ describe('Edit profile (6.3)', () => {
       spy.mockRestore();
     });
 
-    it('the Home crumb asks too, and Discard then goes Home', async () => {
+    it('the ‹ Profile link asks too, and Discard then goes back to Profile', async () => {
       layout.mockReturnValue(DESKTOP);
       await renderEdit();
       await type('Name', 'Changed');
-      await press(screen.getByRole('link', { name: 'Home' }));
+      await press(screen.getByRole('button', { name: 'Back to Profile' }));
+      expect(screen.getByRole('heading', { name: EDIT_PROFILE_COPY.discardTitle })).toBeTruthy();
       await press(screen.getByRole('button', { name: EDIT_PROFILE_COPY.discard }));
-      expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.home);
-      expect(mockRouter.back).not.toHaveBeenCalled();
+      expect(mockRouter.back).toHaveBeenCalled();
+      expect(jest.mocked(returnToProfile)).toHaveBeenCalledWith('edit');
     });
 
     it('the swipe-back gesture is on while nothing changed', async () => {

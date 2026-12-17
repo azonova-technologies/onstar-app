@@ -1,7 +1,7 @@
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { HISTORY_COPY, HISTORY_LAYOUT } from '@/constants/history';
-import { HOME_COPY } from '@/constants/home';
+import { HOME_COPY, HOME_LAYOUT } from '@/constants/home';
 import { MY_LIST_LAYOUT } from '@/constants/my-list';
 import { Spacing, Fonts } from '@/constants/theme';
 import { HistoryEmpty } from '@/features/history/HistoryEmpty';
@@ -16,17 +16,24 @@ type HistoryListProps = {
   contentWidth: number;
   gutter: number;
   wide: boolean;
+  /** The grid's poster width (from My List), so desktop rows use the same poster size as the rest of the site. */
+  posterWidth: number;
 };
 
 /**
  * The History segment (wireframe 5.2): full-width rows on phones; on desktop a list of up to
  * 720 px under the segments (5.2-K). Fixed row heights, so long histories stay cheap (5.2-L).
  */
-export function HistoryList({ history, contentWidth, gutter, wide }: HistoryListProps) {
+export function HistoryList({ history, contentWidth, gutter, wide, posterWidth }: HistoryListProps) {
   const theme = useTheme();
   // Unknown yet → treated as reduced (no spring before the OS answers).
   const reducedMotion = useReducedMotion() !== false;
-  const rowHeight = wide ? HISTORY_LAYOUT.wideRowHeight : HISTORY_LAYOUT.rowHeight;
+  // Desktop rows match the grid poster size used everywhere else; phones keep the compact row.
+  const thumbWidth = wide ? posterWidth : HISTORY_LAYOUT.thumbWidth;
+  const thumbHeight = wide ? Math.round(posterWidth / HOME_LAYOUT.posterAspectRatio) : HISTORY_LAYOUT.thumbHeight;
+  const rowHeight = wide
+    ? thumbHeight + (HISTORY_LAYOUT.wideRowHeight - HISTORY_LAYOUT.wideThumbHeight)
+    : HISTORY_LAYOUT.rowHeight;
   // Phones: rows and separators run the full width (wireframe); desktop: capped inside the gutter.
   const rowWidth = wide ? Math.min(HISTORY_LAYOUT.wideMaxWidth, contentWidth - gutter * 2) : contentWidth;
   const rowPadding = wide ? HISTORY_LAYOUT.widePaddingHorizontal : gutter;
@@ -66,8 +73,10 @@ export function HistoryList({ history, contentWidth, gutter, wide }: HistoryList
           item={item}
           now={history.now}
           width={rowWidth}
-          wide={wide}
           padding={rowPadding}
+          thumbWidth={thumbWidth}
+          thumbHeight={thumbHeight}
+          rowHeight={rowHeight}
           isOpen={history.openId === item.series.id}
           onOpenChange={history.setRowOpen}
           onSwipeStart={history.swipeStarted}

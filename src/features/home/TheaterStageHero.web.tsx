@@ -56,12 +56,12 @@ function FilmstripStage({
 }) {
   const reduced = useReducedMotion();
   const count = slides.length;
-  const [index, setIndex] = useState(0);
+  /** `prev` is the last index: a card whose ring offset changed by more than a step wrapped around the ring. */
+  const [pos, setPos] = useState({ index: 0, prev: 0 });
   const [paused, setPaused] = useState(false);
   const [activeHovered, setActiveHovered] = useState(false);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const prevOffset = useRef<Record<string, number>>({});
-  const active = index % count;
+  const active = pos.index % count;
   const animateMs = reduced === false ? 680 : 0;
 
   const clearLeave = () => {
@@ -75,10 +75,12 @@ function FilmstripStage({
     (dir: 1 | -1) => {
       clearLeave();
       setActiveHovered(false);
-      setIndex((i) => (i + dir + count * 10) % count);
+      setPos((p) => ({ index: (p.index + dir + count * 10) % count, prev: p.index }));
     },
     [count],
   );
+
+  const select = (i: number) => setPos((p) => ({ index: i, prev: p.index }));
 
   useEffect(() => () => clearLeave(), []);
 
@@ -115,6 +117,40 @@ function FilmstripStage({
     leaveTimer.current = setTimeout(() => setActiveHovered(false), 140);
   };
 
+  /** Trackpad / wheel: horizontal deltas page the filmstrip; vertical scroll passes through to the page. */
+  const wheelAcc = useRef(0);
+  const onWheel = (event: { deltaX: number; deltaY: number; preventDefault: () => void }) => {
+    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    event.preventDefault();
+    wheelAcc.current += event.deltaX;
+    if (Math.abs(wheelAcc.current) < 56) return;
+    go(wheelAcc.current > 0 ? 1 : -1);
+    wheelAcc.current = 0;
+  };
+
+  /** Drag: a ≥ 48 px horizontal swipe pages once; the click at the end of a drag must not open a card. */
+  const dragX = useRef<number | null>(null);
+  const suppressClick = useRef(false);
+  const onDragStart = (event: { clientX: number; preventDefault: () => void }) => {
+    // Stops the browser's native image drag so the gesture reaches the filmstrip.
+    event.preventDefault();
+    dragX.current = event.clientX;
+  };
+  const onDragEnd = (event: { clientX: number }) => {
+    if (dragX.current === null) return;
+    const dx = event.clientX - dragX.current;
+    dragX.current = null;
+    if (Math.abs(dx) < 48) return;
+    suppressClick.current = true;
+    go(dx < 0 ? 1 : -1);
+  };
+  const onClickCapture = (event: { stopPropagation: () => void; preventDefault: () => void }) => {
+    if (!suppressClick.current) return;
+    suppressClick.current = false;
+    event.stopPropagation();
+    event.preventDefault();
+  };
+
   return (
     <View
       role="region"
@@ -126,7 +162,12 @@ function FilmstripStage({
       onMouseLeave={() => {
         setPaused(false);
         setHover(false);
-      }}>
+        dragX.current = null;
+      }}
+      onWheel={onWheel}
+      onMouseDown={onDragStart}
+      onMouseUp={onDragEnd}
+      onClickCapture={onClickCapture}>
       <View style={styles.rail}>
         <Pressable role="button" aria-label="Previous featured" onPress={() => go(-1)} style={[styles.arrowHit, styles.arrowLeft]}>
           <GlassSurface intensity={Glass.blurSoft} style={styles.arrow}>
@@ -140,14 +181,11 @@ function FilmstripStage({
           {slides.map((item, i) => {
             const offset = ringOffset(i, active, count);
             const abs = Math.abs(offset);
-            if (abs > VISIBLE_RADIUS) {
-              delete prevOffset.current[item.id];
-              return null;
-            }
+            if (abs > VISIBLE_RADIUS) return null;
 
-            const prev = prevOffset.current[item.id];
-            const jumped = prev !== undefined && Math.abs(offset - prev) > 1.01;
-            prevOffset.current[item.id] = offset;
+            // A wrap-around (offset changed by more than a step between two visible positions) snaps instead of animating.
+            const previous = ringOffset(i, pos.prev, count);
+            const jumped = pos.prev !== active && Math.abs(offset - previous) > 1.01 && Math.abs(previous) <= VISIBLE_RADIUS;
 
             const tx = cardX(offset);
             const tz = -abs * depthZ;
@@ -205,7 +243,7 @@ function FilmstripStage({
                     role="button"
                     aria-label={item.title}
                     aria-current={isActive || undefined}
-                    onPress={() => (isActive ? item.onOpen() : setIndex(i))}
+                    onPress={() => (isActive ? item.onOpen() : select(i))}
                     style={StyleSheet.absoluteFill}
                     pointerEvents={showChrome ? 'none' : 'auto'}
                   />
@@ -266,7 +304,7 @@ function FilmstripStage({
         </Pressable>
       </View>
 
-      <CurvedDots count={count} active={active} onSelect={setIndex} />
+      <CurvedDots count={count} active={active} onSelect={select} />
     </View>
   );
 }
@@ -305,6 +343,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: Colors.dark.transparent,
     paddingBottom: Spacing.three,
+    // A horizontal swipe at the strip's end must not become the browser's back gesture.
+    ...({ overscrollBehavior: 'contain', cursor: 'grab' } as object),
   },
   rail: {
     flexDirection: 'row',

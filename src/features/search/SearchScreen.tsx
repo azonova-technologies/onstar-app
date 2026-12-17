@@ -19,6 +19,7 @@ import { OverlayPanel } from '@/components/OverlayPanel';
 import { genreHref, playerHref, ROUTES, seriesHref } from '@/constants/routes';
 import { SEARCH_COPY, SEARCH_LAYOUT, SEARCH_PARAMS, SEARCH_TIMING } from '@/constants/search';
 import { Fonts, Spacing } from '@/constants/theme';
+import { HomeScreen } from '@/features/home/HomeScreen';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { BrowseGenresGrid } from '@/features/search/BrowseGenresGrid';
 import { RecentSearches } from '@/features/search/RecentSearches';
@@ -62,10 +63,12 @@ export function SearchScreen() {
   const inputRef = useRef<TextInput>(null);
   const close = useCloseOverlay();
   if (!isWide) return <SearchPage inputRef={inputRef} />;
-  // Desktop: top bar stays; Search is a dropdown panel over Home (not a full page).
+  // Desktop: Home stays behind as the backdrop; Search is a dropdown panel over it (3.2-G).
   return (
     <View style={[styles.frame, { backgroundColor: theme.background }]}>
-      <AppTopNav active={null} topInset={insets.top} onSearch={() => inputRef.current?.focus()} />
+      <HomeScreen backdrop />
+      {/* Overlaid over the hero like the Home tab's bar, so the backdrop reads as the landing page. */}
+      <AppTopNav active={null} topInset={insets.top} overlay onSearch={() => inputRef.current?.focus()} />
       <OverlayPanel title={SEARCH_COPY.heading} onClose={close} size="search" anchor="search" closeOnEscape={false}>
         <SearchPage inputRef={inputRef} />
       </OverlayPanel>

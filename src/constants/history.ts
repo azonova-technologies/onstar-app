@@ -66,11 +66,11 @@ export const HISTORY_COLORS = {
 
 export const HISTORY_LAYOUT = {
   rowHeight: 124,
+  /** Desktop row height = grid poster height + this legacy slack (kept as the row's vertical padding). */
   wideRowHeight: 128,
-  /** 9:16 thumbnails. */
+  /** 9:16 thumbnails. Desktop thumbs come from the grid card width (passed in by the list). */
   thumbWidth: 56,
   thumbHeight: 100,
-  wideThumbWidth: 64,
   wideThumbHeight: 114,
   thumbRadius: 6,
   rowGap: 12,

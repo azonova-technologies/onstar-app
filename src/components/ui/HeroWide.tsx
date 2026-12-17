@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Play } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
@@ -7,11 +7,12 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 import { applyInert } from '@/components/InactiveTabGuard';
 import { Button } from '@/components/ui/Button';
 import { GenreBadge } from '@/components/ui/Genre';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { GradientBox, pickGradient } from '@/components/ui/gradient';
 import type { HeroSlide } from '@/components/ui/HeroBanner';
 import { HERO_AUTOSCROLL_MS } from '@/constants/config';
 import { HERO_CAROUSEL } from '@/constants/home';
-import { Colors, Gradients, Layout, Motion, Spacing, Type } from '@/constants/theme';
+import { Colors, Glass, Gradients, Layout, Motion, Radius, Spacing, Type } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 type HeroWideProps = { slides: readonly HeroSlide[]; width: number; height: number; topInset: number; still?: boolean };
@@ -65,6 +66,48 @@ export function HeroWide({ slides, width, height, topInset, still = false }: Her
   const textMaxWidth = width * 0.45;
   const hoverProps = Platform.OS === 'web' ? ({ onPointerEnter: () => setHovered(true), onPointerLeave: () => setHovered(false) } as object) : {};
 
+  const go = (dir: 1 | -1) => setIndex((index + dir + count) % count);
+
+  /** Trackpad / wheel: horizontal deltas page the slides; vertical scroll passes through to the page. */
+  const wheelAcc = useRef(0);
+  const onWheel = (event: { deltaX: number; deltaY: number; preventDefault: () => void }) => {
+    if (count < 2 || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    event.preventDefault();
+    wheelAcc.current += event.deltaX;
+    if (Math.abs(wheelAcc.current) < 56) return;
+    go(wheelAcc.current > 0 ? 1 : -1);
+    wheelAcc.current = 0;
+  };
+
+  /** Drag: a ≥ 48 px horizontal swipe pages once; the click at the end of a drag must not open the slide. */
+  const dragX = useRef<number | null>(null);
+  const suppressClick = useRef(false);
+  const scrollProps =
+    Platform.OS === 'web'
+      ? ({
+          onWheel,
+          onMouseDown: (event: { clientX: number; preventDefault: () => void }) => {
+            // Stops the browser's native image drag so the gesture pages the slides.
+            event.preventDefault();
+            dragX.current = event.clientX;
+          },
+          onMouseUp: (event: { clientX: number }) => {
+            if (dragX.current === null) return;
+            const dx = event.clientX - dragX.current;
+            dragX.current = null;
+            if (Math.abs(dx) < 48) return;
+            suppressClick.current = true;
+            go(dx < 0 ? 1 : -1);
+          },
+          onClickCapture: (event: { stopPropagation: () => void; preventDefault: () => void }) => {
+            if (!suppressClick.current) return;
+            suppressClick.current = false;
+            event.stopPropagation();
+            event.preventDefault();
+          },
+        } as object)
+      : {};
+
   return (
     <View
       role="region"
@@ -73,11 +116,25 @@ export function HeroWide({ slides, width, height, topInset, still = false }: Her
       style={{ width, height, paddingTop: topInset, overflow: 'hidden' }}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      {...hoverProps}>
+      {...hoverProps}
+      {...scrollProps}>
       {slides.map((slide, i) => (
         <WideSlide key={slide.id} slide={slide} active={i === index} first={i === 0} animate={reduced === false} textMaxWidth={textMaxWidth} />
       ))}
-
+      {count > 1 ? (
+        <>
+          <Pressable role="button" aria-label="Previous featured" onPress={() => go(-1)} style={[styles.arrowHit, styles.arrowLeft]}>
+            <GlassSurface intensity={Glass.blurSoft} style={styles.arrow}>
+              <ChevronLeft size={22} color={Colors.dark.onVideo} aria-hidden />
+            </GlassSurface>
+          </Pressable>
+          <Pressable role="button" aria-label="Next featured" onPress={() => go(1)} style={[styles.arrowHit, styles.arrowRight]}>
+            <GlassSurface intensity={Glass.blurSoft} style={styles.arrow}>
+              <ChevronRight size={22} color={Colors.dark.onVideo} aria-hidden />
+            </GlassSurface>
+          </Pressable>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -183,4 +240,8 @@ const styles = StyleSheet.create({
   play: { alignSelf: 'flex-start', minWidth: 180, minHeight: Layout.minTouchTarget + Spacing.three },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   tags: { color: Colors.dark.textSecondary, flexShrink: 1 },
+  arrowHit: { position: 'absolute', top: '50%', marginTop: -22, zIndex: 2 },
+  arrowLeft: { left: Spacing.five },
+  arrowRight: { right: Spacing.five },
+  arrow: { width: 44, height: 44, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
 });

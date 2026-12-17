@@ -280,7 +280,8 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
           aria-hidden={pastRails}
           testID="continue-dock"
           style={[styles.dock, HOVER_TRANSITION, { opacity: pastRails ? 0 : 1, transform: [{ translateY: pastRails ? CONTINUE_BAR.offset : 0 }] }]}>
-          <View style={styles.dockInner}>
+          {/* Desktop docks a narrower bar; phones keep the full-width dock above the tabs. */}
+          <View style={[styles.dockInner, isWide ? styles.dockInnerWide : null]}>
             <ContinueBar
               seriesTitle={resume.series.title}
               episode={resume.lastWatched.number}
@@ -333,5 +334,6 @@ const styles = StyleSheet.create({
   skeletonRow: { flexDirection: 'row', gap: HOME_LAYOUT.cardGap },
   dock: { position: 'absolute', left: 0, right: 0, bottom: CONTINUE_BAR.offset, alignItems: 'center', paddingHorizontal: Spacing.two },
   dockInner: { width: '100%', maxWidth: 720 },
+  dockInnerWide: { maxWidth: 480 },
   visuallyHidden: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
 });
