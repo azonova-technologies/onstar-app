@@ -8,6 +8,7 @@ import { useNavChrome, type NavAnchor } from '@/store/nav-chrome';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type OverlayPanelProps = {
   /** Names the panel's region for screen readers ("For You"). */
@@ -19,6 +20,11 @@ type OverlayPanelProps = {
   anchor?: NavAnchor;
   /** Off when the page already gives Esc its own meaning (Search: clear, then leave). */
   closeOnEscape?: boolean;
+  /**
+   * Off when the page supplies its own live backdrop (Search: the running Home hero) — the static
+   * charcoal stage would cover it.
+   */
+  stage?: boolean;
   children: ReactNode;
   /** Where Esc is heard; the document on web. Tests pass their own. */
   keyTarget?: KeyTarget | null;
@@ -36,13 +42,14 @@ function innerDialogOpen(): boolean {
 }
 
 /**
- * Desktop web (≥ 768 px): frosted panel under the top bar over a static charcoal stage.
- * Closing uses `onClose` (usually `router.back()`), so For You → Search → Esc returns to For You
- * without remounting Home or refreshing the featured banner.
+ * Desktop web (≥ 768 px): frosted panel dropped down under the top bar, overlaying whatever is
+ * behind it (Search: the running Home hero). Closing uses `onClose` (usually `router.back()`), so
+ * For You → Search → Esc returns to For You without remounting Home or refreshing the banner.
  */
-export function OverlayPanel({ title, onClose, size, anchor, closeOnEscape = true, children, keyTarget = defaultKeyTarget() }: OverlayPanelProps) {
+export function OverlayPanel({ title, onClose, size, anchor, closeOnEscape = true, stage = true, children, keyTarget = defaultKeyTarget() }: OverlayPanelProps) {
   const { isWide } = useLayoutMetrics();
   const window = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
   const [areaHeight, setAreaHeight] = useState(0);
   const anchorBox = useNavChrome((state) => (anchor ? state.anchors[anchor] : undefined));
@@ -65,17 +72,21 @@ export function OverlayPanel({ title, onClose, size, anchor, closeOnEscape = tru
   if (!isWide) return <>{children}</>;
 
   const width = Math.min(window.width - OVERLAY_LAYOUT.edge * 2, OVERLAY_LAYOUT.width[size]);
-  const room = (areaHeight || window.height - APP_NAV_LAYOUT.topNavHeight) - OVERLAY_LAYOUT.top - OVERLAY_LAYOUT.bottom;
+  // The panel drops down directly under the top bar, over the page behind it.
+  const topOffset = insets.top + APP_NAV_LAYOUT.topNavHeight + OVERLAY_LAYOUT.top;
+  const room = (areaHeight || window.height) - topOffset - OVERLAY_LAYOUT.bottom;
   const centre = anchorBox ? anchorBox.x + anchorBox.width / 2 : window.width / 2;
   const left = clamp(centre - width / 2, OVERLAY_LAYOUT.edge, window.width - OVERLAY_LAYOUT.edge - width);
   const caretLeft = clamp(centre - OVERLAY_LAYOUT.caret / 2, left + OVERLAY_LAYOUT.radius, left + width - OVERLAY_LAYOUT.radius - OVERLAY_LAYOUT.caret);
   const onLayout = ({ nativeEvent }: LayoutChangeEvent) => setAreaHeight(nativeEvent.layout.height);
 
   return (
-    <View style={styles.root} onLayout={onLayout} testID="overlay-panel-root">
-      <View ref={backdropRef} aria-hidden pointerEvents="none" style={StyleSheet.absoluteFill} testID="overlay-backdrop">
-        <OverlayBackdrop />
-      </View>
+    <View style={[StyleSheet.absoluteFill, styles.root, { paddingTop: topOffset }]} onLayout={onLayout} testID="overlay-panel-root">
+      {stage ? (
+        <View ref={backdropRef} aria-hidden pointerEvents="none" style={StyleSheet.absoluteFill} testID="overlay-backdrop">
+          <OverlayBackdrop />
+        </View>
+      ) : null}
       <Pressable aria-hidden focusable={false} tabIndex={-1} onPress={onClose} testID="overlay-scrim" style={StyleSheet.absoluteFill} />
       <View style={[styles.frame, { marginLeft: left }]} testID="overlay-frame">
         <GlassSurface intensity={Glass.blur} strong style={[styles.panel, { width, maxHeight: room, borderRadius: OVERLAY_LAYOUT.radius }]}>
@@ -94,7 +105,10 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, alignSelf: 'stretch', alignItems: 'flex-start', paddingTop: OVERLAY_LAYOUT.top },
+  // Absolute over the whole page (StyleSheet.absoluteFill at the call site): the panel floats
+  // over what is behind it instead of flowing after it (in-flow, a tall hero backdrop pushed the
+  // panel to the bottom half of the window).
+  root: { alignItems: 'flex-start' },
   frame: {
     // Web: soft drop-in (Apple-like ease-out). Native ignores unknown transition keys.
     ...(Platform.OS === 'web'
