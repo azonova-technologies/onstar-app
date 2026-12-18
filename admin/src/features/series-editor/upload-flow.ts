@@ -33,6 +33,8 @@ export async function validateVideo(file: File): Promise<string | null> {
  * 'uploading'), send to Stream, then 'processing'. A failure is written to the row so it shows Failed + Retry.
  */
 export async function uploadEpisodeVideo(seriesId: string, episodeId: string, file: File, onDone: () => void): Promise<void> {
+  // One upload per episode per tab: a second one would race the first for stream_uid.
+  if (useUploadProgress.getState().percent[episodeId] !== undefined) return;
   let uid: string | undefined;
   try {
     setPercent(episodeId, 0);

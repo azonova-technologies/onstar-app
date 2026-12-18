@@ -69,8 +69,9 @@ export function effectiveVideoStatus(episode: EditorEpisode, now: Date): VideoSt
   return episode.video_status;
 }
 
+/** "Ready" means playable: video ready AND a Stream video — the same gate as the view's `first_gap`. */
 export function isReady(episode: EditorEpisode, now: Date): boolean {
-  return effectiveVideoStatus(episode, now) === 'ready';
+  return effectiveVideoStatus(episode, now) === 'ready' && episode.stream_uid !== null;
 }
 
 /** Access follows the series-level free count only; nothing is stored per episode. Position is 1-based. */
@@ -139,10 +140,16 @@ export type RowAction = 'retry' | 'replace' | 'preview' | 'unpublish' | 'delete'
 export type RowMenuItem = { action: RowAction; label: string; disabled: boolean; hint?: string };
 
 /** Live vs Draft menus. `canPreview` is false when the Stream customer code is not configured. */
-export function rowMenu(episode: EditorEpisode, now: Date, canPreview: boolean): RowMenuItem[] {
+export function rowMenu(episode: EditorEpisode, now: Date, canPreview: boolean, uploadInFlight = false): RowMenuItem[] {
+  const videoAction = (action: 'retry' | 'replace', label: string): RowMenuItem => ({
+    action,
+    label,
+    disabled: uploadInFlight,
+    ...(uploadInFlight ? { hint: 'Upload in progress' } : {}),
+  });
   if (episode.is_published) {
     return [
-      { action: 'replace', label: 'Replace video', disabled: false },
+      videoAction('replace', 'Replace video'),
       {
         action: 'preview',
         label: 'Preview episode',
@@ -154,8 +161,8 @@ export function rowMenu(episode: EditorEpisode, now: Date, canPreview: boolean):
     ];
   }
   const items: RowMenuItem[] = [];
-  if (effectiveVideoStatus(episode, now) === 'failed') items.push({ action: 'retry', label: 'Retry upload', disabled: false });
-  items.push({ action: 'replace', label: 'Replace video', disabled: false });
+  if (effectiveVideoStatus(episode, now) === 'failed') items.push(videoAction('retry', 'Retry upload'));
+  items.push(videoAction('replace', 'Replace video'));
   items.push({ action: 'delete', label: 'Delete draft', disabled: false });
   return items;
 }
@@ -391,6 +398,9 @@ function minutesSeconds(totalSeconds: number): string {
 
 /** 9:16 portrait within a small tolerance, and up to 5 minutes. */
 export function checkVideoMeta(meta: VideoMeta): FileCheck {
+  if (!Number.isFinite(meta.durationSeconds) || meta.durationSeconds <= 0) {
+    return { ok: false, message: 'The video length could not be read. Re-export it as MP4 (H.264) and upload again.' };
+  }
   if (meta.height <= meta.width || Math.abs(meta.width / meta.height - 9 / 16) > 0.03) {
     return { ok: false, message: 'The video is not 9:16 vertical. Re-export it in portrait and upload again.' };
   }

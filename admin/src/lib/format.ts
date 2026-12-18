@@ -160,6 +160,13 @@ export function appShowsLine(count: number): string {
   return count === 1 ? 'App shows EP 1' : `App shows EP 1–${count}`;
 }
 
+/** The playable run only counts once the series itself is live; a draft or unpublished series shows nothing. */
+export function appShowsCaption(count: number, status: SeriesStatus | null): string {
+  if (status === 'live') return appShowsLine(count);
+  if (status === null) return 'Not in app — series isn’t live';
+  return status === 'draft' ? 'Not in app — series is a draft' : 'Not in app — series is unpublished';
+}
+
 /** Access readout in the episode panel. */
 export function accessReadout(access: 'free' | 'locked', freeEpisodeCount: number): string {
   return access === 'free'
