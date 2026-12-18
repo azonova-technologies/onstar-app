@@ -119,6 +119,15 @@ describe('appShowsCount', () => {
   });
 });
 
+describe('isReady (view-aligned: ready means playable)', () => {
+  it('needs a Stream video, like the view’s first_gap', () => {
+    const noUid = [ep(1, 'ready', { stream_uid: null }), ep(2, 'ready', { is_published: true })];
+    expect(inAppState(noUid[1]!, noUid, NOW)).toEqual({ state: 'held_back', waitsForPosition: 1 });
+    expect(episodesToPublishWithSeries(noUid, NOW)).toEqual([]);
+    expect(publishChecklist({ poster_url: 'p', hook: 'h', synopsis: 's', genre: 'g', language: 'l' }, noUid, NOW).canPublish).toBe(false);
+  });
+});
+
 describe('episodesToPublishWithSeries', () => {
   it('returns the draft ready run from EP 1 and stops at the first not-ready episode', () => {
     const l = [ep(1, 'ready'), ep(2, 'ready', { is_published: true }), ep(3, 'processing'), ep(4, 'ready')];
@@ -145,6 +154,17 @@ describe('rowMenu', () => {
   });
   it('Draft not failed: no retry', () => {
     expect(rowMenu(ep(6, 'processing'), NOW, true).map((i) => i.action)).toEqual(['replace', 'delete']);
+  });
+  it('Upload in flight: retry and replace are disabled with a hint, delete stays', () => {
+    const items = rowMenu(ep(8, 'failed'), NOW, true, true);
+    for (const action of ['retry', 'replace'] as const) {
+      expect(items.find((i) => i.action === action)).toMatchObject({ disabled: true, hint: 'Upload in progress' });
+    }
+    expect(items.find((i) => i.action === 'delete')?.disabled).toBe(false);
+  });
+  it('Upload in flight on a live episode disables replace too', () => {
+    const items = rowMenu(ep(5, 'ready', { is_published: true }), NOW, true, true);
+    expect(items.find((i) => i.action === 'replace')).toMatchObject({ disabled: true, hint: 'Upload in progress' });
   });
 });
 
@@ -245,6 +265,15 @@ describe('file checks', () => {
     expect(checkVideoMeta({ width: 1920, height: 1080, durationSeconds: 10 }).ok).toBe(false);
     expect(checkVideoMeta({ width: 1080, height: 1080, durationSeconds: 10 }).ok).toBe(false);
     expect(checkVideoMeta({ width: 1080, height: 1350, durationSeconds: 10 }).ok).toBe(false);
+  });
+  it('video: an unreadable length fails with a readable message', () => {
+    for (const durationSeconds of [Number.POSITIVE_INFINITY, Number.NaN, 0, -5]) {
+      const result = checkVideoMeta({ width: 1080, height: 1920, durationSeconds });
+      expect(result).toEqual({
+        ok: false,
+        message: 'The video length could not be read. Re-export it as MP4 (H.264) and upload again.',
+      });
+    }
   });
 });
 

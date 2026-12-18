@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   accessReadout,
+  appShowsCaption,
   appShowsLine,
   episodeWarnings,
   episodesMainLine,
@@ -170,6 +171,10 @@ describe('series editor strings', () => {
     expect(appShowsLine(5)).toBe('App shows EP 1–5');
     expect(appShowsLine(1)).toBe('App shows EP 1');
     expect(appShowsLine(0)).toBe('App shows no episodes yet');
+    expect(appShowsCaption(5, 'live')).toBe('App shows EP 1–5');
+    expect(appShowsCaption(5, 'draft')).toBe('Not in app — series is a draft');
+    expect(appShowsCaption(5, 'unpublished')).toBe('Not in app — series is unpublished');
+    expect(appShowsCaption(5, null)).toBe('Not in app — series isn’t live');
     expect(accessReadout('locked', 4)).toBe('Locked — this series makes EP 1–4 free.');
     expect(accessReadout('free', 4)).toBe('Free — this series makes EP 1–4 free.');
     expect(accessReadout('locked', 0)).toBe('Locked — this series has no free episodes.');

@@ -94,6 +94,13 @@ export function placementWrites(changes: readonly PlacementChange[]): PlacementW
   const release = changes
     .filter((change) => change.before.hero_position !== null && change.before.hero_position !== change.after.hero_position)
     .map((change) => ({ id: change.id, values: { hero_position: null } }));
-  const final = changes.map((change) => ({ id: change.id, values: change.after }));
+  // Field-minimal writes: a field that did not change is never written, so saving one
+  // field can't clobber a concurrent admin's edit of the other.
+  const final = changes.map((change) => {
+    const values: Partial<Placement> = {};
+    if (change.after.hero_position !== change.before.hero_position) values.hero_position = change.after.hero_position;
+    if (change.after.trending_rank !== change.before.trending_rank) values.trending_rank = change.after.trending_rank;
+    return { id: change.id, values };
+  });
   return [...release, ...final];
 }

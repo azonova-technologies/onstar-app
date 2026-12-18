@@ -72,7 +72,13 @@ export async function publishSeries(id: string, episodeIds: readonly string[]): 
     fail(error);
   }
   const { error } = await supabase.from('series').update({ status: 'live', published_at: now }).eq('id', id);
-  fail(error);
+  if (error) {
+    throw new Error(
+      episodeIds.length > 0
+        ? `The episodes were published, but the series update failed (${error.message}). Press Publish again to finish.`
+        : error.message,
+    );
+  }
 }
 
 export async function unpublishSeries(id: string): Promise<void> {
@@ -120,7 +126,15 @@ export async function deleteEpisode(seriesId: string, id: string, remainingIdsIn
   const { data, error } = await supabase.from('episodes').delete().eq('id', id).select('id');
   fail(error);
   if (!data || data.length !== 1) throw new Error('The episode was not deleted. Unpublish it first.');
-  if (remainingIdsInOrder.length > 0) await reorderEpisodes(seriesId, remainingIdsInOrder);
+  if (remainingIdsInOrder.length > 0) {
+    try {
+      await reorderEpisodes(seriesId, remainingIdsInOrder);
+    } catch (cause) {
+      throw new Error(
+        `The episode was deleted, but closing the position gap failed (${cause instanceof Error ? cause.message : 'unknown error'}). Use ↑ ↓ to fix the order.`,
+      );
+    }
+  }
 }
 
 /** After the browser finished sending the file: uploading -> processing (the webhook may already have finished it). */
