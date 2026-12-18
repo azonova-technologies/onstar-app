@@ -63,17 +63,17 @@ export function SearchScreen() {
   const inputRef = useRef<TextInput>(null);
   const close = useCloseOverlay();
   if (!isWide) return <SearchPage inputRef={inputRef} />;
-  // Desktop: Home stays behind as the backdrop; Search is a dropdown panel over it (3.2-G).
+  // Desktop: Home stays behind as the live backdrop; Search is a dropdown panel over it (3.2-G).
   return (
     <View style={[styles.frame, { backgroundColor: theme.background }]}>
       <HomeScreen backdrop />
-      {/* Overlaid over the hero like the Home tab's bar, so the backdrop reads as the landing page. */}
-      <AppTopNav active={null} topInset={insets.top} overlay onSearch={() => inputRef.current?.focus()} />
-      {/* Centred on the page (no top-bar anchor): on wide windows the nav's search field sits far
-          right, and anchoring dropped the panel there, leaving a void on the left. */}
-      <OverlayPanel title={SEARCH_COPY.heading} onClose={close} size="search" closeOnEscape={false}>
+      {/* Centred under the top bar, floating over the running hero (stage off: the hero IS the
+          backdrop). No top-bar anchor: the nav's search field sits far right on wide windows. */}
+      <OverlayPanel title={SEARCH_COPY.heading} onClose={close} size="search" closeOnEscape={false} stage={false}>
         <SearchPage inputRef={inputRef} />
       </OverlayPanel>
+      {/* After the panel so the nav pill stays on top and clickable. */}
+      <AppTopNav active={null} topInset={insets.top} overlay onSearch={() => inputRef.current?.focus()} />
     </View>
   );
 }
