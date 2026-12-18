@@ -99,7 +99,13 @@ The admin never holds a Cloudflare credential. Two Edge Functions do (`supabase/
    `[{"AllowedOrigins":["http://localhost:5173"],"AllowedMethods":["PUT","GET"],"AllowedHeaders":["Content-Type"],"MaxAgeSeconds":3600}]`
    (add the Pages URL later). R2 → Manage API tokens → create an **Object Read & Write** token for that bucket → note the access key id and secret.
 3. **Secrets** (Supabase → Edge Functions → Secrets, or `npx supabase secrets set --project-ref nhaorkhjgwvophvqebsn KEY=value`):
-   `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_STREAM_TOKEN`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL` (the r2.dev URL, no trailing slash), `ADMIN_ALLOWED_ORIGINS` (comma separated, default `http://localhost:5173`), `STREAM_WEBHOOK_SECRET` (step 4).
+   `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_STREAM_TOKEN`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL` (the r2.dev URL, no trailing slash), `ADMIN_ALLOWED_ORIGINS` (comma separated, default `http://localhost:5173`), `APP_PLAYBACK_ORIGINS` (comma separated, default `http://localhost:8081`), `STREAM_WEBHOOK_SECRET` (step 4).
+
+   **Set `APP_PLAYBACK_ORIGINS` to the player app's real origin(s) *before the first upload*.** Stream bakes
+   `allowedOrigins` into each video when its upload URL is created; a video uploaded without the production web
+   origin uploads fine and shows "ready" here, but playback on the site fails CORS — and fixing the secret later
+   does not repair existing videos. Repair with the dry-run-first script at the repo root:
+   `CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_STREAM_TOKEN=… node scripts/fix-stream-allowed-origins.mjs https://<app-origin> [--apply]`.
 4. **Register the webhook** (returns the signing secret; store it as `STREAM_WEBHOOK_SECRET`):
    ```bash
    curl -X PUT "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/stream/webhook" \

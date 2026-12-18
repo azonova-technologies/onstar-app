@@ -14,7 +14,7 @@ export type PlacementRow = Placement & {
   title: string;
   status: SeriesStatus;
   poster_url: string | null;
-  /** Published+ready episodes with a Stream video — same gate as the consumer app. */
+  /** Length of the app's playable run from EP 1 (`admin_series_overview.playable`) — same gate as the consumer app. */
   playable_episodes: number;
 };
 

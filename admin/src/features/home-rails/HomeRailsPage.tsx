@@ -50,7 +50,7 @@ export function HomeRailsPage() {
           title: r.title,
           status: r.status,
           poster_url: r.poster_url,
-          playable_episodes: r.live,
+          playable_episodes: r.playable,
           hero_position: r.hero_position,
           trending_rank: r.trending_rank,
         })),

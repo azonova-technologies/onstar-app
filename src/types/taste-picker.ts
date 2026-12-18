@@ -5,8 +5,8 @@
  */
 export type GenreId = string;
 
-/** Stored in `profiles.languages` as these lowercase slugs. */
-export type LanguageId = 'hindi' | 'english' | 'tamil' | 'telugu' | 'kannada' | 'bengali' | 'marathi';
+/** Stored in `profiles.languages` as these lowercase slugs. Kept in sync with the admin's language list. */
+export type LanguageId = 'hindi' | 'english' | 'tamil' | 'telugu' | 'kannada' | 'bengali' | 'malayalam' | 'marathi';
 
 export type TasteOption<Id extends string> = {
   id: Id;

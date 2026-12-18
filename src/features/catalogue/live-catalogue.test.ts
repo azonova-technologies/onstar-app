@@ -1,4 +1,4 @@
-import { buildLiveCatalogue, playableRun, type LiveEpisodeRow, type LiveSeriesRow } from '@/features/catalogue/live-catalogue';
+import { buildLiveCatalogue, fetchAllPages, playableRun, type LiveEpisodeRow, type LiveSeriesRow } from '@/features/catalogue/live-catalogue';
 
 const NOW = new Date('2026-11-13T12:00:00Z');
 
@@ -122,5 +122,47 @@ describe('buildLiveCatalogue', () => {
     const built = buildLiveCatalogue(rows, episodes, NOW);
     expect(built.banners.map((banner) => banner.series.id)).toEqual(['b', 'a']);
     expect(built.trending.map((entry) => entry.id)).toEqual(['b', 'a', 'c']);
+  });
+
+  it('keeps every language the admin offers (malayalam was silently dropped before)', () => {
+    const languages = ['hindi', 'english', 'tamil', 'telugu', 'bengali', 'kannada', 'malayalam', 'marathi'];
+    const rows = languages.map((language) => series({ id: `s-${language}`, language }));
+    const episodes = rows.map((row) => episode(1, { series_id: row.id }));
+    expect(buildLiveCatalogue(rows, episodes, NOW).catalogue.map((entry) => entry.id)).toHaveLength(languages.length);
+  });
+});
+
+describe('fetchAllPages (paged reads: PostgREST caps one response at 1000 rows)', () => {
+  it('follows pages until a short one, so rows past 1000 are not silently dropped', async () => {
+    const pages = [Array.from({ length: 1000 }, (_, index) => ({ index })), [{ index: 1000 }]];
+    const calls: [number, number][] = [];
+    const rows = await fetchAllPages('episodes', (from, to) => {
+      calls.push([from, to]);
+      return Promise.resolve({ data: pages[calls.length - 1] ?? [], error: null });
+    });
+
+    expect(calls).toEqual([
+      [0, 999],
+      [1000, 1999],
+    ]);
+    expect(rows).toHaveLength(1001);
+  });
+
+  it('stops after the first page when it is short', async () => {
+    const calls: [number, number][] = [];
+    const rows = await fetchAllPages('series', (from, to) => {
+      calls.push([from, to]);
+      return Promise.resolve({ data: [{ id: 'a' }], error: null });
+    });
+
+    expect(calls).toEqual([[0, 999]]);
+    expect(rows).toHaveLength(1);
+  });
+
+  it('treats a null page as empty and fails with the table name on error', async () => {
+    await expect(fetchAllPages('series', () => Promise.resolve({ data: null, error: null }))).resolves.toEqual([]);
+    await expect(fetchAllPages('episodes', () => Promise.resolve({ data: null, error: { message: 'boom' } }))).rejects.toThrow(
+      "Couldn't load episodes: boom",
+    );
   });
 });
