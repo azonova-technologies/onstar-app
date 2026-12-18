@@ -149,24 +149,42 @@ const SERIES_COLUMNS =
   'id,title,hook,synopsis,genre,language,run_status,planned_episodes,free_episode_count,poster_url,banner_url,hero_position,trending_rank,tags,cast_members,published_at,like_count';
 const EPISODE_COLUMNS = 'series_id,position,title,cliffhanger,stream_uid,duration_seconds,thumbnail_url';
 
+/** PostgREST caps one response (1000 rows by default): page until a short page so nothing is silently dropped. */
+const PAGE_SIZE = 1000;
+
+type Page = { data: unknown[] | null; error: { message: string } | null };
+
+/** Exported for tests: babel-jest leaves `import()` untouched, so the client load below can't run under jest. */
+export async function fetchAllPages(label: string, fetchPage: (from: number, to: number) => PromiseLike<Page>): Promise<unknown[]> {
+  const rows: unknown[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await fetchPage(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error(`Couldn't load ${label}: ${error.message}`);
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < PAGE_SIZE) return rows;
+  }
+}
+
 /** Reads the live catalogue from Supabase as the signed-in (or guest) viewer. */
 export async function fetchLiveCatalogue(now: Date = new Date()): Promise<LiveCatalogue> {
   // Loaded on demand: sample mode and the unit tests never need the client (it throws without env values).
   const { supabase } = await import('@/lib/supabase');
-  const [seriesResult, episodesResult] = await Promise.all([
-    supabase.from('series').select(SERIES_COLUMNS).eq('status', 'live'),
-    supabase
-      .from('episodes')
-      .select(EPISODE_COLUMNS)
-      .eq('is_published', true)
-      .eq('video_status', 'ready')
-      .order('position', { ascending: true }),
+  // A stable order keeps pages from overlapping or skipping rows between requests.
+  const [seriesRows, episodeRows] = await Promise.all([
+    fetchAllPages('series', (from, to) =>
+      supabase.from('series').select(SERIES_COLUMNS).eq('status', 'live').order('id', { ascending: true }).range(from, to),
+    ),
+    fetchAllPages('episodes', (from, to) =>
+      supabase
+        .from('episodes')
+        .select(EPISODE_COLUMNS)
+        .eq('is_published', true)
+        .eq('video_status', 'ready')
+        .order('series_id', { ascending: true })
+        .order('position', { ascending: true })
+        .range(from, to),
+    ),
   ]);
-  if (seriesResult.error) throw new Error(`Couldn't load series: ${seriesResult.error.message}`);
-  if (episodesResult.error) throw new Error(`Couldn't load episodes: ${episodesResult.error.message}`);
-  return buildLiveCatalogue(
-    (seriesResult.data ?? []) as unknown as LiveSeriesRow[],
-    (episodesResult.data ?? []) as unknown as LiveEpisodeRow[],
-    now,
-  );
+  return buildLiveCatalogue(seriesRows as LiveSeriesRow[], episodeRows as LiveEpisodeRow[], now);
 }

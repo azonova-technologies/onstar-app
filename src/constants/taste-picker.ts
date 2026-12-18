@@ -21,6 +21,7 @@ export const LANGUAGES: readonly TasteOption<LanguageId>[] = [
   { id: 'telugu', label: 'Telugu' },
   { id: 'kannada', label: 'Kannada' },
   { id: 'bengali', label: 'Bengali' },
+  { id: 'malayalam', label: 'Malayalam' },
   { id: 'marathi', label: 'Marathi' },
 ];
 

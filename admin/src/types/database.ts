@@ -223,6 +223,7 @@ export type Database = {
           live: number | null;
           needs_attention: boolean | null;
           planned_episodes: number | null;
+          playable: number | null;
           poster_missing: boolean | null;
           poster_url: string | null;
           processing: number | null;

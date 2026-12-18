@@ -25,6 +25,7 @@ function row(overrides: Partial<OverviewRow>): OverviewRow {
     held_back: 0,
     poster_missing: false,
     needs_attention: false,
+    playable: 0,
     updated_at: '2026-11-01T00:00:00Z',
     ...overrides,
   };

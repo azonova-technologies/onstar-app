@@ -16,6 +16,8 @@ export type OverviewRow = EpisodeCounts & {
   poster_url: string | null;
   tags: string[];
   needs_attention: boolean;
+  /** Length of the app's playable run from EP 1 — the exact gate the consumer app uses (`playableRun`). */
+  playable: number;
   updated_at: string;
 };
 
@@ -57,6 +59,7 @@ export function toOverviewRow(raw: Tables<'admin_series_overview'>): OverviewRow
     held_back: raw.held_back ?? 0,
     poster_missing: raw.poster_missing ?? false,
     needs_attention: raw.needs_attention ?? false,
+    playable: raw.playable ?? 0,
     updated_at: raw.updated_at,
   };
 }
