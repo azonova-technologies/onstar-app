@@ -361,6 +361,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
               selectedId={selectedId}
               progress={progress}
               canPreview={STREAM_CODE !== ''}
+              seriesStatus={status}
               now={now}
               onSelect={setSelectedId}
               onReorder={reorder}

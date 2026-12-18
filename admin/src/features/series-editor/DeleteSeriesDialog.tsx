@@ -17,15 +17,40 @@ export function DeleteSeriesDialog({ title, status, episodeCount, busy, error, o
   const [typed, setTyped] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const allowed = canDeleteSeries(status);
 
   useEffect(() => {
     (inputRef.current ?? closeRef.current)?.focus();
   }, []);
 
+  // Modal behavior: Escape cancels, and Tab cycles within the dialog (focus trap).
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onCancel();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusables = dialogRef.current?.querySelectorAll<HTMLElement>('input, button:not([disabled])');
+      if (!focusables || focusables.length === 0) return;
+      const first = focusables.item(0);
+      const last = focusables.item(focusables.length - 1);
+      if (event.shiftKey && document.activeElement === first) {
+        last.focus();
+        event.preventDefault();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        first.focus();
+        event.preventDefault();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onCancel]);
+
   return (
     <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/70">
-      <div role="dialog" aria-modal="true" aria-labelledby="delete-title" className="w-[28rem] rounded-xl border-2 border-line bg-surface p-6">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="delete-title" className="w-[28rem] rounded-xl border-2 border-line bg-surface p-6">
         <h2 id="delete-title" className="text-xl font-extrabold">
           Delete “{title}”?
         </h2>

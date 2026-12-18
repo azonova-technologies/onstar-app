@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { appShowsLine, videoPillLabel } from '../../lib/format';
+import { appShowsCaption, videoPillLabel, type SeriesStatus } from '../../lib/format';
 import {
   accessFor,
   appShowsCount,
@@ -33,6 +33,7 @@ type Props = {
   selectedId: string | null;
   progress: Readonly<Record<string, number>>;
   canPreview: boolean;
+  seriesStatus: SeriesStatus | null;
   now: Date;
   onSelect: (id: string) => void;
   onReorder: (orderedIds: string[]) => void;
@@ -46,6 +47,7 @@ export function EpisodeTable({
   selectedId,
   progress,
   canPreview,
+  seriesStatus,
   now,
   onSelect,
   onReorder,
@@ -54,14 +56,32 @@ export function EpisodeTable({
 }: Props) {
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const ids = episodes.map((e) => e.id);
+
+  // An open row menu closes on Escape and on a press anywhere outside it.
+  useEffect(() => {
+    if (menuFor === null) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuFor(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuFor(null);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuFor]);
 
   return (
     <section aria-label="Episodes" className="min-w-0">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="text-lg font-extrabold">Episodes · {episodes.length}</h2>
         <p className="text-sm text-neutral-600">
-          {appShowsLine(appShowsCount(episodes, now))} · drag or use ↑ ↓ to reorder
+          {appShowsCaption(appShowsCount(episodes, now), seriesStatus)} · drag or use ↑ ↓ to reorder
         </p>
         <button
           type="button"
@@ -87,15 +107,26 @@ export function EpisodeTable({
             const percent = progress[episode.id];
             const inApp = inAppState(episode, episodes, now);
             const access = accessFor(episode.position, freeEpisodeCount);
-            const menu = rowMenu(episode, now, canPreview);
+            const menu = rowMenu(episode, now, canPreview, percent !== undefined);
             const label = `EP ${episode.position}`;
             return (
               <li
                 key={episode.id}
                 draggable
-                onDragStart={() => setDragIndex(index)}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={() => {
+                onDragStart={(event) => {
+                  // Firefox refuses to start an HTML5 drag without data being set.
+                  event.dataTransfer.setData('text/plain', episode.id);
+                  event.dataTransfer.effectAllowed = 'move';
+                  setDragIndex(index);
+                }}
+                onDragOver={(event) => {
+                  // File drags are not row drags: leave them to the window-level guard in AdminShell,
+                  // so a dropped video never turns into browser navigation.
+                  if (event.dataTransfer.types.includes('Files')) return;
+                  event.preventDefault();
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
                   if (dragIndex !== null) {
                     const next = moveEpisodeTo(ids, dragIndex, index);
                     if (next) onReorder(next);
@@ -185,6 +216,7 @@ export function EpisodeTable({
                 </span>
                 {menuFor === episode.id ? (
                   <div
+                    ref={menuRef}
                     role="menu"
                     aria-label={`${label} actions`}
                     className="absolute right-3 top-full z-10 w-52 rounded-lg border-2 border-line bg-surface p-1 shadow-lg"

@@ -15,6 +15,11 @@ cp .env.example .env.local   # then fill in the two values
 npm run dev                  # http://localhost:5173
 ```
 
+Also run `npm install` at the repo root once: `src/lib/edge-functions.test.ts` imports
+`supabase/functions/*`, and Vite reads the root `tsconfig.json` (which extends
+`expo/tsconfig.base`) when transforming those files. Without root dependencies installed,
+that one test file fails while everything else passes.
+
 `.env.local` is gitignored. It holds only the **public** values:
 
 | Variable | Where to find it |

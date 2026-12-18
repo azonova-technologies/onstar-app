@@ -74,13 +74,13 @@ describe('home placement rules', () => {
     expect(placementWrites(changes)).toEqual([
       { id: 'a', values: { hero_position: null } },
       { id: 'b', values: { hero_position: null } },
-      { id: 'a', values: { hero_position: 1, trending_rank: null } },
-      { id: 'b', values: { hero_position: 2, trending_rank: 3 } },
+      { id: 'a', values: { hero_position: 1 } },
+      { id: 'b', values: { hero_position: 2 } },
     ]);
   });
 
-  it('does not free a slot that only changes its trending rank', () => {
+  it('does not free a slot that only changes its trending rank, and writes only that field', () => {
     const changes = changedPlacements(rows, { b: { trending_rank: 9 } });
-    expect(placementWrites(changes)).toEqual([{ id: 'b', values: { hero_position: 1, trending_rank: 9 } }]);
+    expect(placementWrites(changes)).toEqual([{ id: 'b', values: { trending_rank: 9 } }]);
   });
 });
