@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { tapHaptic } from '@/lib/haptics';
 import { STORAGE_KEYS } from '@/constants/storage-keys';
 import { MOCK_SAVED_SERIES } from '@/data/mock-my-list';
+import { catalogueSource } from '@/lib/catalogue-source';
 import type { SavedSeriesMeta } from '@/types/my-list';
 
 type SavedEntries = Readonly<Record<string, SavedSeriesMeta>>;
@@ -24,8 +25,18 @@ type SavesState = {
   markSeen: (seriesId: string, releasedEpisodeCount: number) => void;
 };
 
-/** First run only: the sample list, so every My List status shows (5.1-N). */
-const SAMPLE_IDS = Object.fromEntries(Object.keys(MOCK_SAVED_SERIES).map((id) => [id, true as const]));
+/** Sample mode only (tests, `EXPO_PUBLIC_CATALOGUE_SOURCE=mock`): the first-run sample list, so every My List status shows (5.1-N). Live starts empty. */
+const useSample = catalogueSource() === 'mock';
+const SAMPLE_IDS: Record<string, true> = useSample ? Object.fromEntries(Object.keys(MOCK_SAVED_SERIES).map((id) => [id, true as const])) : {};
+
+/** A list stored by an earlier build may still hold the sample entries (same id and sample save time): drop them. */
+function withoutSample(ids: Record<string, true>, meta: Record<string, SavedSeriesMeta>) {
+  const keep = Object.keys(ids).filter((id) => MOCK_SAVED_SERIES[id]?.savedAt !== meta[id]?.savedAt);
+  return {
+    savedIds: Object.fromEntries(keep.map((id) => [id, true as const])),
+    savedMeta: Object.fromEntries(keep.flatMap((id) => (meta[id] ? [[id, meta[id]]] : []))),
+  };
+}
 
 /**
  * Saves live on this device until a My List table exists (3.1-N), like `useLikesStore`.
@@ -36,7 +47,7 @@ export const useSavesStore = create<SavesState>()(
   persist(
     (set, get) => ({
       savedIds: SAMPLE_IDS,
-      savedMeta: { ...MOCK_SAVED_SERIES },
+      savedMeta: useSample ? { ...MOCK_SAVED_SERIES } : {},
       toggle: (seriesId, releasedEpisodeCount, now = new Date()) =>
         set((state) => {
           const { [seriesId]: wasSaved, ...restIds } = state.savedIds;
@@ -85,7 +96,8 @@ export const useSavesStore = create<SavesState>()(
       merge: (persisted, current) => {
         const stored = (persisted ?? {}) as Partial<Pick<SavesState, 'savedIds' | 'savedMeta'>>;
         if (!stored.savedIds) return current;
-        return { ...current, savedIds: stored.savedIds, savedMeta: stored.savedMeta ?? {} };
+        const kept = useSample ? { savedIds: stored.savedIds, savedMeta: stored.savedMeta ?? {} } : withoutSample(stored.savedIds, stored.savedMeta ?? {});
+        return { ...current, ...kept };
       },
     },
   ),
