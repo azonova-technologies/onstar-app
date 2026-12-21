@@ -63,9 +63,12 @@ export function seriesDetailFrom(
   return { series, episodes, progress, related: relatedSeries(catalogue, series) };
 }
 
-/** Every sample series id: the static web export makes one page per id (3.1-S). */
+/**
+ * Series ids the static web export pre-renders a page for (3.1-S): the sample series in sample mode, none
+ * live. Live series ids are not known at build time; their pages load through the host's single-page fallback.
+ */
 export function sampleSeriesIds(): string[] {
-  return MOCK_HOME_FEED.catalogue.map((series) => series.id);
+  return catalogueSource() === 'mock' ? MOCK_HOME_FEED.catalogue.map((series) => series.id) : [];
 }
 
 /**
