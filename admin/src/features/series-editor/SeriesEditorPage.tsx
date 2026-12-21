@@ -32,6 +32,7 @@ import {
   createSeries,
   deleteEpisode,
   deleteSeries,
+  fetchEpisodes,
   fetchSeriesIds,
   insertEpisode,
   publishSeries,
@@ -85,6 +86,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
   const [posterScope] = useState(() => `pending-${Math.random().toString(36).slice(2, 10)}`);
   const replaceTarget = useRef<string | null>(null);
   const replaceInput = useRef<HTMLInputElement>(null);
+  const adding = useRef(false);
 
   const now = new Date();
   const episodes = useMemo(() => sortByPosition(episodesQuery.data ?? []), [episodesQuery.data]);
@@ -128,19 +130,28 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
 
   async function addEpisodeFromFile(file: File): Promise<void> {
     if (id === undefined) return;
-    setNotice(null);
-    const problem = await validateVideo(file);
-    if (problem) {
-      setNotice({ tone: 'error', text: problem });
+    // One add at a time: two overlapping adds would both pick the same next position.
+    if (adding.current) {
+      setNotice({ tone: 'error', text: 'Another episode is still being added. Wait a moment and drop the next file.' });
       return;
     }
+    adding.current = true;
+    setNotice(null);
     try {
-      const position = nextPosition(episodes);
+      const problem = await validateVideo(file);
+      if (problem) {
+        setNotice({ tone: 'error', text: problem });
+        return;
+      }
+      // Position comes from the database, not from a possibly stale list on screen.
+      const position = nextPosition(await fetchEpisodes(id));
       const episodeId = await insertEpisode(id, position, `Episode ${position}`);
       setSelectedId(episodeId);
       await startUpload(episodeId, file);
     } catch (error) {
       setNotice({ tone: 'error', text: error instanceof Error ? error.message : 'Could not add the episode' });
+    } finally {
+      adding.current = false;
     }
   }
 
@@ -320,7 +331,10 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
   const counts = episodeCounts(episodes, now);
   const checklist = publishChecklist(row, episodes, now);
   const selected = episodes.find((e) => e.id === selectedId) ?? null;
-  const reorder = (ordered: string[]) => void run(() => reorderEpisodes(row.id, ordered));
+  const reorder = (ordered: string[]) => {
+    if (busy) return;
+    void run(() => reorderEpisodes(row.id, ordered));
+  };
 
   return (
     <div>
@@ -365,6 +379,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
               now={now}
               onSelect={setSelectedId}
               onReorder={reorder}
+              reorderDisabled={busy}
               onAction={onRowAction}
               onEditDetails={() => setView('details')}
             />

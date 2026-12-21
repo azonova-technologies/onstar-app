@@ -10,6 +10,7 @@ import {
     changedPlacements,
     effectivePlacement,
     placementWrites,
+    rollbackWrites,
     sortPlacements,
     validatePlacements,
     type Placement,
@@ -27,10 +28,26 @@ const STATUS_STYLE: Record<SeriesStatus, string> = {
   unpublished: 'bg-neutral-200 text-neutral-700 border-neutral-400',
 };
 
-async function savePlacements(rows: readonly PlacementRow[], edits: PlacementEdits): Promise<void> {
-  for (const write of placementWrites(changedPlacements(rows, edits))) {
+async function applyWrites(writes: ReturnType<typeof placementWrites>): Promise<void> {
+  for (const write of writes) {
     const { error } = await supabase.from('series').update(write.values).eq('id', write.id);
     if (error) throw new Error(error.message);
+  }
+}
+
+/** Writes row by row (no transaction available), and puts the saved values back if one write fails. */
+async function savePlacements(rows: readonly PlacementRow[], edits: PlacementEdits): Promise<void> {
+  const changes = changedPlacements(rows, edits);
+  try {
+    await applyWrites(placementWrites(changes));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Could not save';
+    try {
+      await applyWrites(rollbackWrites(changes));
+    } catch {
+      throw new Error(`${message}. Some placements may be half-saved: reload this page and check them.`);
+    }
+    throw new Error(`${message}. Nothing was changed.`);
   }
 }
 
@@ -140,7 +157,7 @@ export function HomeRailsPage() {
               return (
                 <li key={row.id} className={`${GRID} border-b border-neutral-300 px-4 py-3 last:border-b-0`}>
                   {row.poster_url ? (
-                    <img src={row.poster_url} alt="" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} className="aspect-[9/16] w-12 rounded border border-neutral-300 object-cover" />
+                    <img key={row.poster_url} src={row.poster_url} alt="" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} className="aspect-[9/16] w-12 rounded border border-neutral-300 object-cover" />
                   ) : (
                     <span aria-hidden="true" className="aspect-[9/16] w-12 rounded border border-dashed border-neutral-400 bg-neutral-100" />
                   )}

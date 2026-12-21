@@ -81,6 +81,7 @@ export function readVideoMeta(file: File): Promise<VideoMeta> {
     const video = document.createElement('video');
     video.preload = 'metadata';
     const cleanup = () => {
+      window.clearTimeout(timer);
       URL.revokeObjectURL(url);
       video.removeAttribute('src');
       video.load();
@@ -90,10 +91,13 @@ export function readVideoMeta(file: File): Promise<VideoMeta> {
       cleanup();
       resolve(meta);
     };
-    video.onerror = () => {
+    const fail = () => {
       cleanup();
       reject(new Error('This browser cannot read the video. Use an MP4 (H.264) or MOV file.'));
     };
+    video.onerror = fail;
+    // Some browsers fire neither event for a codec they cannot read; do not wait forever.
+    const timer = window.setTimeout(fail, 15_000);
     video.src = url;
   });
 }

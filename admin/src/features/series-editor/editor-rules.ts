@@ -351,6 +351,7 @@ export function makeSeriesId(title: string, existingIds: readonly string[]): str
     title
       .toLowerCase()
       .normalize('NFKD')
+      .replace(/\p{M}+/gu, '') // accents: "résumé" -> "resume", not "re-sume"
       .replace(/[^\p{L}\p{N}]+/gu, '-')
       .replace(/[^a-z0-9-]/g, '')
       .replace(/-+/g, '-')

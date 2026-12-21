@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     changedPlacements,
     placementWrites,
+    rollbackWrites,
     sortPlacements,
     validatePlacements,
     type PlacementRow,
@@ -39,7 +40,8 @@ describe('home placement rules', () => {
 
   it('flags two series in one featured slot, on both rows', () => {
     const errors = validatePlacements(rows, { c: { hero_position: 2 } });
-    expect(errors.a?.hero_position).toContain('“C”');
+    // Only the row being changed is blocked; the untouched holder keeps its saved slot.
+    expect(errors.a).toBeUndefined();
     expect(errors.c?.hero_position).toContain('“A”');
     expect(errors.b).toBeUndefined();
   });
@@ -56,10 +58,10 @@ describe('home placement rules', () => {
   });
 
   it('rejects featuring a draft or a series with nothing playable', () => {
-    const draft = row('e', 4, null, { status: 'draft' });
-    const empty = row('f', 5, null, { playable_episodes: 0 });
-    expect(validatePlacements([...rows, draft], {}).e?.hero_position).toContain('live');
-    expect(validatePlacements([...rows, empty], {}).f?.hero_position).toContain('playable');
+    const draft = row('e', null, null, { status: 'draft' });
+    const empty = row('f', null, null, { playable_episodes: 0 });
+    expect(validatePlacements([...rows, draft], { e: { hero_position: 4 } }).e?.hero_position).toContain('live');
+    expect(validatePlacements([...rows, empty], { f: { hero_position: 5 } }).f?.hero_position).toContain('playable');
   });
 
   it('lists only real changes', () => {
@@ -82,5 +84,29 @@ describe('home placement rules', () => {
   it('does not free a slot that only changes its trending rank, and writes only that field', () => {
     const changes = changedPlacements(rows, { b: { trending_rank: 9 } });
     expect(placementWrites(changes)).toEqual([{ id: 'b', values: { trending_rank: 9 } }]);
+  });
+});
+
+describe('stale and failed placements', () => {
+  const live = (id: string, hero: number | null): PlacementRow => ({ id, title: id, status: 'live', poster_url: null, playable_episodes: 3, hero_position: hero, trending_rank: null });
+  it('does not block saving because an untouched row is invalid', () => {
+    const rows: PlacementRow[] = [{ ...live('old', 1), status: 'unpublished' }, live('b', null)];
+    expect(validatePlacements(rows, { b: { trending_rank: 2 } })).toEqual({});
+  });
+  it('blocks taking a slot that an unpublished series still holds', () => {
+    const rows: PlacementRow[] = [{ ...live('old', 1), status: 'unpublished' }, live('b', null)];
+    expect(validatePlacements(rows, { b: { hero_position: 1 } }).b?.hero_position).toContain('also set');
+  });
+  it('rollback restores the saved values', () => {
+    const changes = [
+      { id: 'a', before: { hero_position: 1, trending_rank: null }, after: { hero_position: 2, trending_rank: null } },
+      { id: 'b', before: { hero_position: 2, trending_rank: null }, after: { hero_position: 1, trending_rank: null } },
+    ];
+    const writes = rollbackWrites(changes);
+    expect(writes.slice(0, 2).every((w) => w.values.hero_position === null)).toBe(true);
+    expect(writes.slice(2)).toEqual([
+      { id: 'a', values: { hero_position: 1 } },
+      { id: 'b', values: { hero_position: 2 } },
+    ]);
   });
 });
