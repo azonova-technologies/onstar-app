@@ -20,6 +20,8 @@ export type EpisodeCounts = {
   added: number;
   held_back: number;
   poster_missing: boolean;
+  /** Length of the app's playable run from EP 1. Optional so callers without it keep working. */
+  playable?: number;
 };
 
 const MS_PER_MINUTE = 60_000;
@@ -79,6 +81,10 @@ export function episodeWarnings(c: EpisodeCounts): EpisodeWarning[] {
     c.uploading > 0 ? `${c.uploading} uploading` : null,
   ].filter((part): part is string => part !== null);
   if (inFlight.length > 0) warnings.push({ text: inFlight.join(' · '), tone: 'amber' });
+  if (c.status === 'live' && c.playable !== undefined && c.added > 0) {
+    if (c.playable === 0) warnings.push({ text: 'Not shown in the app: EP 1 isn’t playable', tone: 'red' });
+    else if (c.live > c.playable) warnings.push({ text: `App shows EP 1–${c.playable} only`, tone: 'amber' });
+  }
   if (c.poster_missing) warnings.push({ text: 'Poster missing', tone: 'amber' });
   if (c.held_back > 0) warnings.push({ text: `${c.held_back} held back`, tone: 'amber' });
   return warnings;
