@@ -51,8 +51,8 @@ describe('home placement rules', () => {
   });
 
   it('rejects out-of-range slots and ranks', () => {
-    expect(validatePlacements(rows, { d: { hero_position: 6 } })).toEqual({});
-    expect(validatePlacements(rows, { d: { hero_position: 7 } }).d?.hero_position).toBe('Choose 1–6');
+    expect(validatePlacements(rows, { d: { hero_position: 20 } })).toEqual({});
+    expect(validatePlacements(rows, { d: { hero_position: 21 } }).d?.hero_position).toBe('Choose 1–20');
     expect(validatePlacements(rows, { d: { trending_rank: 0 } }).d?.trending_rank).toBeDefined();
     expect(validatePlacements(rows, { d: { trending_rank: 1.5 } }).d?.trending_rank).toBeDefined();
   });
