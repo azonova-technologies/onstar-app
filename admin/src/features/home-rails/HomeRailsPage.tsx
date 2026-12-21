@@ -165,6 +165,9 @@ export function HomeRailsPage() {
                     <Link to={`/series/${row.id}`} className="block truncate font-bold hover:underline">
                       {row.title}
                     </Link>
+                    {(row.hero_position !== null || row.trending_rank !== null) && (row.status !== 'live' || row.playable_episodes < 1) ? (
+                      <p className="text-xs font-semibold text-red-800">Placed, but not shown in the app: {row.status !== 'live' ? 'not live' : 'no playable EP 1'}</p>
+                    ) : null}
                   </div>
                   <div>
                     <span className={`inline-block rounded-full border px-3 py-0.5 text-xs font-semibold ${STATUS_STYLE[row.status]}`}>

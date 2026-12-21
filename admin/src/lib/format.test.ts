@@ -64,6 +64,12 @@ describe('episodeWarnings', () => {
   it('has none when everything is fine', () => {
     expect(episodeWarnings(base)).toEqual([]);
   });
+  it('warns when a live series is not (fully) shown in the app', () => {
+    expect(episodeWarnings({ ...base, live: 12, playable: 12 })).toEqual([]);
+    expect(episodeWarnings({ ...base, live: 12, playable: 5 })).toEqual([{ text: 'App shows EP 1–5 only', tone: 'amber' }]);
+    expect(episodeWarnings({ ...base, live: 0, playable: 0 })[0]).toEqual({ text: 'Not shown in the app: EP 1 isn’t playable', tone: 'red' });
+    expect(episodeWarnings({ ...base, status: 'draft', live: 0, playable: 0 })).toEqual([]);
+  });
   it('pluralises failed uploads', () => {
     expect(episodeWarnings({ ...base, failed: 1 })).toEqual([{ text: '1 failed upload', tone: 'red' }]);
     expect(episodeWarnings({ ...base, failed: 2 })[0]?.text).toBe('2 failed uploads');
