@@ -31,6 +31,7 @@ describe('sign-in notices', () => {
   it('reads the Google / Supabase error from the redirect', () => {
     expect(oauthErrorFrom('?error=access_denied&error_description=User+cancelled', '')).toBe('User cancelled');
     expect(oauthErrorFrom('', '#error=server_error')).toBe('server_error');
+    expect(oauthErrorFrom('?error_description=a%2Bb+c', '')).toBe('a+b c');
     expect(oauthErrorFrom('', '#access_token=abc')).toBeNull();
     expect(oauthErrorFrom('', '')).toBeNull();
   });

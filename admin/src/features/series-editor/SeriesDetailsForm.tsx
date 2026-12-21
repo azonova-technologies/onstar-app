@@ -286,7 +286,7 @@ function ArtworkUpload({ label, noun, aspectClass, hint, scopeId, url, onBusyCha
     <div>
       <p className="mb-1 text-sm font-bold">{label}</p>
       {src ? (
-        <img src={src} alt={`Series ${noun}`} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} className={`mb-2 ${aspectClass} w-full rounded-lg border-2 border-line object-cover`} />
+        <img key={src} src={src} alt={`Series ${noun}`} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} className={`mb-2 ${aspectClass} w-full rounded-lg border-2 border-line object-cover`} />
       ) : null}
       <DropZone
         title={noun === 'poster' ? 'Drop 9:16 poster' : 'Drop 16:9 banner'}

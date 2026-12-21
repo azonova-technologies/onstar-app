@@ -67,11 +67,15 @@ export async function updateSeries(id: string, values: SeriesFormValues): Promis
 /** Publishes the series; `episodeIds` (the ready run from EP 1) are published first so the app has something to show. */
 export async function publishSeries(id: string, episodeIds: readonly string[]): Promise<void> {
   const now = new Date().toISOString();
+  // Keep the first publish date when a series is published again.
+  const { data: existing, error: readError } = await supabase.from('series').select('published_at').eq('id', id).maybeSingle();
+  fail(readError);
+  const seriesPublishedAt = existing?.published_at ?? now;
   if (episodeIds.length > 0) {
     const { error } = await supabase.from('episodes').update({ is_published: true, published_at: now }).in('id', [...episodeIds]);
     fail(error);
   }
-  const { error } = await supabase.from('series').update({ status: 'live', published_at: now }).eq('id', id);
+  const { error } = await supabase.from('series').update({ status: 'live', published_at: seriesPublishedAt }).eq('id', id);
   if (error) {
     throw new Error(
       episodeIds.length > 0
@@ -81,8 +85,9 @@ export async function publishSeries(id: string, episodeIds: readonly string[]): 
   }
 }
 
+/** Unpublishing also frees the series' Featured slot: only live series appear on Home, and each slot is unique. */
 export async function unpublishSeries(id: string): Promise<void> {
-  const { error } = await supabase.from('series').update({ status: 'unpublished' }).eq('id', id);
+  const { error } = await supabase.from('series').update({ status: 'unpublished', hero_position: null }).eq('id', id);
   fail(error);
 }
 

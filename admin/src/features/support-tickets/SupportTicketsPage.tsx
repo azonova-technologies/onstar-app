@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { formatPhone, formatRelative, maskEmail, maskPhone, ticketStatusLabel, ticketsHeaderLine } from '../../lib/format';
+import { TICKET_LIMIT } from './ticket-api';
 import { StatusPill } from './StatusPill';
 import { TicketPanel } from './TicketPanel';
 import {
@@ -103,6 +104,12 @@ export function SupportTicketsPage() {
         <h1 className="text-3xl font-extrabold">Support tickets</h1>
         {tickets.data ? <p className="text-sm text-neutral-600">{ticketsHeaderLine(counts.all, counts.openTotal)}</p> : null}
       </div>
+
+      {all.length >= TICKET_LIMIT ? (
+        <p role="note" className="mb-4 rounded-lg border-2 border-amber-600 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
+          Showing the latest {TICKET_LIMIT} tickets. Older ones are not listed, so the totals here can be lower than the sidebar badge.
+        </p>
+      ) : null}
 
       <p role="note" className="mb-4 rounded-lg border border-neutral-300 bg-neutral-100 px-4 py-2.5 text-sm text-neutral-700">
         Tickets are matched by the phone or email the user gave in <em>Profile → Feedback</em> — exact match only, no linked

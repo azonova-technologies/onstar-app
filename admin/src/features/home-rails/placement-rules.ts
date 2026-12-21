@@ -42,27 +42,33 @@ export function validatePlacements(rows: readonly PlacementRow[], edits: Placeme
   const holders = new Map<number, PlacementRow[]>();
   for (const row of rows) {
     const { hero_position, trending_rank } = effectivePlacement(row, edits);
+    // A value that is still what the database holds is never blocked here: a series that was unpublished
+    // while featured must not stop an admin from saving unrelated rows.
+    const heroChanged = hero_position !== row.hero_position;
     if (hero_position !== null) {
       if (!Number.isInteger(hero_position) || hero_position < 1 || hero_position > HERO_SLOTS) {
         errors[row.id] = { ...errors[row.id], hero_position: `Choose 1–${HERO_SLOTS}` };
-      } else if (row.status !== 'live') {
-        errors[row.id] = { ...errors[row.id], hero_position: 'Only live series appear on Home' };
-      } else if (row.playable_episodes < 1) {
-        errors[row.id] = {
-          ...errors[row.id],
-          hero_position: 'Needs a playable episode (published + video) before it can feature',
-        };
       } else {
+        if (heroChanged && row.status !== 'live') {
+          errors[row.id] = { ...errors[row.id], hero_position: 'Only live series appear on Home' };
+        } else if (heroChanged && row.playable_episodes < 1) {
+          errors[row.id] = {
+            ...errors[row.id],
+            hero_position: 'Needs a playable episode (published + video) before it can feature',
+          };
+        }
+        // Every holder counts, live or not: the database allows each slot once.
         holders.set(hero_position, [...(holders.get(hero_position) ?? []), row]);
       }
     }
-    if (trending_rank !== null && (!Number.isInteger(trending_rank) || trending_rank < 1)) {
+    if (trending_rank !== null && trending_rank !== row.trending_rank && (!Number.isInteger(trending_rank) || trending_rank < 1)) {
       errors[row.id] = { ...errors[row.id], trending_rank: 'Enter 1 or more' };
     }
   }
   for (const [position, sharing] of holders) {
     if (sharing.length < 2) continue;
     for (const row of sharing) {
+      if (effectivePlacement(row, edits).hero_position === row.hero_position) continue;
       const others = sharing.filter((other) => other.id !== row.id).map((other) => `“${other.title}”`);
       errors[row.id] = { ...errors[row.id], hero_position: `Featured ${position} is also set on ${others.join(', ')}` };
     }
@@ -82,6 +88,11 @@ export function changedPlacements(rows: readonly PlacementRow[], edits: Placemen
     }
   }
   return changes;
+}
+
+/** The writes that put every changed row back to its saved values (used when a save fails half-way). */
+export function rollbackWrites(changes: readonly PlacementChange[]): PlacementWrite[] {
+  return placementWrites(changes.map((change) => ({ id: change.id, before: change.after, after: change.before })));
 }
 
 export type PlacementWrite = { id: string; values: Partial<Placement> };

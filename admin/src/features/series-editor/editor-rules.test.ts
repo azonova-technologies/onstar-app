@@ -237,6 +237,7 @@ describe('series form', () => {
     expect(makeSeriesId('Kolkata Files', ['kolkata-files'])).toBe('kolkata-files-2');
     expect(makeSeriesId('Kolkata Files', ['kolkata-files', 'kolkata-files-2'])).toBe('kolkata-files-3');
     expect(makeSeriesId('!!!', [])).toBe('series');
+    expect(makeSeriesId('Résumé Café', [])).toBe('resume-cafe');
   });
 });
 

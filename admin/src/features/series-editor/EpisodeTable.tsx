@@ -37,6 +37,8 @@ type Props = {
   now: Date;
   onSelect: (id: string) => void;
   onReorder: (orderedIds: string[]) => void;
+  /** True while another save is running: reordering waits so two reorders never overlap. */
+  reorderDisabled?: boolean;
   onAction: (action: RowAction, episode: EditorEpisode) => void;
   onEditDetails: () => void;
 };
@@ -51,6 +53,7 @@ export function EpisodeTable({
   now,
   onSelect,
   onReorder,
+  reorderDisabled = false,
   onAction,
   onEditDetails,
 }: Props) {
@@ -63,7 +66,10 @@ export function EpisodeTable({
   useEffect(() => {
     if (menuFor === null) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuFor(null);
+      const target = event.target as Element;
+      // The ⋯ button toggles the menu itself; closing here too would make its click reopen it.
+      if (target.closest('[data-menu-toggle]')) return;
+      if (menuRef.current && !menuRef.current.contains(target)) setMenuFor(null);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMenuFor(null);
@@ -112,7 +118,7 @@ export function EpisodeTable({
             return (
               <li
                 key={episode.id}
-                draggable
+                draggable={!reorderDisabled}
                 onDragStart={(event) => {
                   // Firefox refuses to start an HTML5 drag without data being set.
                   event.dataTransfer.setData('text/plain', episode.id);
@@ -127,7 +133,7 @@ export function EpisodeTable({
                 }}
                 onDrop={(event) => {
                   event.preventDefault();
-                  if (dragIndex !== null) {
+                  if (dragIndex !== null && !reorderDisabled) {
                     const next = moveEpisodeTo(ids, dragIndex, index);
                     if (next) onReorder(next);
                   }
@@ -174,7 +180,7 @@ export function EpisodeTable({
                   <button
                     type="button"
                     aria-label={`Move ${label} up`}
-                    disabled={index === 0}
+                    disabled={index === 0 || reorderDisabled}
                     onClick={() => {
                       const next = moveEpisode(ids, index, -1);
                       if (next) onReorder(next);
@@ -186,7 +192,7 @@ export function EpisodeTable({
                   <button
                     type="button"
                     aria-label={`Move ${label} down`}
-                    disabled={index === episodes.length - 1}
+                    disabled={index === episodes.length - 1 || reorderDisabled}
                     onClick={() => {
                       const next = moveEpisode(ids, index, 1);
                       if (next) onReorder(next);
@@ -206,6 +212,7 @@ export function EpisodeTable({
                   <button
                     type="button"
                     aria-label={`More actions for ${label}`}
+                    data-menu-toggle
                     aria-haspopup="menu"
                     aria-expanded={menuFor === episode.id}
                     onClick={() => setMenuFor(menuFor === episode.id ? null : episode.id)}
