@@ -438,6 +438,19 @@ describe('SeriesScreen — desktop (page 8)', () => {
     expect(screen.getByText(/^Now playing EP 12 of 60/)).toBeTruthy();
   });
 
+  it.each(['999', 'abc', '0'])('an invalid ?ep=%s plays the resume episode and is removed from the URL', async (ep) => {
+    await renderSeries({ id: RETURNING, ep }, DESKTOP);
+    await loaded();
+    expect(screen.getByText(/^Now playing EP 12 of 60/)).toBeTruthy();
+    await waitFor(() => expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: undefined }));
+  });
+
+  it('a valid ?ep= is left alone in the URL', async () => {
+    await renderSeries({ id: RETURNING, ep: '5' }, DESKTOP);
+    await loaded();
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+  });
+
   const endDesktopEpisode = () =>
     act(async () => {
       mockPlayers[mockPlayers.length - 1].emit('playToEnd');
