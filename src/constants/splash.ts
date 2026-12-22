@@ -1,9 +1,9 @@
 import { SPLASH_DURATION_MS } from '@/constants/config';
 
 export const SPLASH_COPY = {
-  appName: 'OnStar',
+  appName: 'OnStar TV',
   tagline: 'Short dramas. Big feelings.',
-  logoLabel: 'OnStar logo',
+  logoLabel: 'OnStar TV logo',
 } as const;
 
 export const SPLASH_TIMING = {

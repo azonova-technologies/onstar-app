@@ -3,7 +3,7 @@ import { Layout, Scrims, Spacing } from '@/constants/theme';
 import type { SeriesStatus } from '@/types/home';
 
 export const HOME_COPY = {
-  brand: 'OnStar',
+  brand: 'OnStar TV',
   featuredBadge: 'Featured',
   playFirstEpisode: 'Play EP 1 free',
   myList: 'My List',
@@ -148,8 +148,8 @@ export function gridColumns(innerWidth: number, isWide: boolean): number {
 }
 
 export const HOME_FOOTER_COPY = {
-  legalName: 'OnStar',
-  copyright: (year: number) => `© ${year} OnStar`,
+  legalName: 'OnStar TV',
+  copyright: (year: number) => `© ${year} OnStar TV`,
   tagline: 'Short dramas. Big feelings.',
   linksLabel: 'Footer',
   companyHeading: 'Company',

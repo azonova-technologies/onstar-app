@@ -42,7 +42,7 @@ describe('feedback-notify Edge Function: Slack message (6.4 N3–N5)', () => {
     expect(message?.blocks[1]).toEqual({
       type: 'context',
       elements: [
-        { type: 'mrkdwn', text: 'OnStar 1.0.0 · android 14 · en · Reply to: priya@gmail.com' },
+        { type: 'mrkdwn', text: 'OnStar TV 1.0.0 · android 14 · en · Reply to: priya@gmail.com' },
         { type: 'mrkdwn', text: 'Row id: `row-1`' },
       ],
     });
@@ -89,7 +89,7 @@ describe('feedback-notify Edge Function: Slack message (6.4 N3–N5)', () => {
   it('missing fields don’t crash', () => {
     const message = buildSlackMessage({ type: 'INSERT', table: 'feedback', schema: 'public', record: {} });
     expect(message?.text).toBe('New feedback: Unknown');
-    expect(JSON.stringify(message)).toContain('OnStar ? · unknown device · No reply wanted');
+    expect(JSON.stringify(message)).toContain('OnStar TV ? · unknown device · No reply wanted');
   });
 
   it('the shared secret header (6.4 N3)', () => {

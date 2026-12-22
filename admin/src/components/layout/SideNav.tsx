@@ -52,7 +52,7 @@ export function SideNav() {
     <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r-2 border-line bg-surface px-3 py-4">
       <div className="flex items-center gap-2 px-3 pb-4">
         <img src="/logo.png" alt="" width={28} height={28} className="rounded-md" />
-        <span className="text-lg font-extrabold">OnStar Admin</span>
+        <span className="text-lg font-extrabold">OnStar TV Admin</span>
       </div>
       <nav aria-label="Main" className="flex-1 overflow-y-auto">
         <NavItem to="/" end>
