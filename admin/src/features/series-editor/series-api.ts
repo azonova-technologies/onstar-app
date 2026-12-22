@@ -163,3 +163,20 @@ export async function markFailed(episodeId: string, reason: string, uid?: string
   const { error } = await query;
   fail(error);
 }
+
+/** What the episode row says about its video right now. */
+export type EpisodeVideoState = Pick<
+  Tables<'episodes'>,
+  'stream_uid' | 'video_status' | 'duration_seconds' | 'thumbnail_url' | 'error_reason' | 'upload_started_at'
+>;
+
+export async function fetchEpisodeVideoState(episodeId: string): Promise<EpisodeVideoState> {
+  const { data, error } = await supabase
+    .from('episodes')
+    .select('stream_uid, video_status, duration_seconds, thumbnail_url, error_reason, upload_started_at')
+    .eq('id', episodeId)
+    .maybeSingle();
+  fail(error);
+  if (!data) throw new Error('The episode no longer exists');
+  return data;
+}

@@ -124,7 +124,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
 
   async function startUpload(episodeId: string, file: File): Promise<void> {
     if (id === undefined) return;
-    void uploadEpisodeVideo(id, episodeId, file, () => void refresh());
+    void uploadEpisodeVideo(id, episodeId, file, () => void refresh(), (text) => setNotice({ tone: 'error', text }));
     await refresh();
   }
 
