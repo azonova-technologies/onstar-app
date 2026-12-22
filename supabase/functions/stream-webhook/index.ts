@@ -11,6 +11,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { isMissingColumnError, planWebhookWrite, type EpisodeKeyRow } from './pending-logic.ts';
 import {
   isFreshTimestamp,
   mapStreamEvent,
@@ -60,12 +61,46 @@ Deno.serve(async (request: Request) => {
   if (!url || !serviceKey) return new Response('Not configured', { status: 500 });
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
 
-  const { data, error } = await supabase.from('episodes').update(update).eq('stream_uid', payload.uid).select('id');
-  if (error) {
-    // 500 makes Stream retry the delivery.
-    console.error('stream-webhook: update failed', error.message);
-    return new Response('Update failed', { status: 500 });
+  // Find the row by pending uid (a replacement waiting to be swapped in) or live uid. Stream uids are hex;
+  // reject anything else before it goes into a filter string.
+  if (!/^[0-9a-zA-Z_-]{1,64}$/.test(payload.uid)) return new Response('Ignored', { status: 200 });
+  const uid = payload.uid;
+  let rows: EpisodeKeyRow[] = [];
+  let hasPending = true;
+  {
+    const found = await supabase
+      .from('episodes')
+      .select('id, video_status, stream_uid, pending_stream_uid')
+      .or(`stream_uid.eq.${uid},pending_stream_uid.eq.${uid}`);
+    if (found.error && isMissingColumnError(found.error)) {
+      // Migration not applied yet: legacy behaviour (match the live uid only).
+      hasPending = false;
+      const legacy = await supabase.from('episodes').select('id, video_status, stream_uid').eq('stream_uid', uid);
+      if (legacy.error) {
+        console.error('stream-webhook: lookup failed', legacy.error.message);
+        return new Response('Update failed', { status: 500 });
+      }
+      rows = (legacy.data ?? []).map((r) => ({ ...r, pending_stream_uid: null }));
+    } else if (found.error) {
+      // 500 makes Stream retry the delivery.
+      console.error('stream-webhook: lookup failed', found.error.message);
+      return new Response('Update failed', { status: 500 });
+    } else {
+      rows = found.data ?? [];
+    }
+  }
+  let updated = 0;
+  for (const row of rows) {
+    const plan = planWebhookWrite(row, uid, update);
+    if (!plan) continue; // late or duplicate event for an old/abandoned uid
+    // The guard makes the swap atomic: if another event or ticket changed the row meanwhile, 0 rows match.
+    const { data, error } = await supabase.from('episodes').update(plan.patch).eq('id', row.id).eq(plan.guard.column, plan.guard.uid).select('id');
+    if (error) {
+      console.error('stream-webhook: update failed', error.message, hasPending ? '' : '(legacy schema)');
+      return new Response('Update failed', { status: 500 });
+    }
+    updated += data?.length ?? 0;
   }
   // A uid we do not know (for example a video deleted from the admin) is fine: nothing to update.
-  return new Response(JSON.stringify({ updated: data?.length ?? 0 }), { status: 200, headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ updated }), { status: 200, headers: { 'content-type': 'application/json' } });
 });

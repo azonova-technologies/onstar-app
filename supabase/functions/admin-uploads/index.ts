@@ -1,7 +1,10 @@
 // admin-uploads: the only place the admin app gets Cloudflare access.
 //   POST { kind: 'video',  seriesId, episodeId, fileName, fileSize }
-//        -> asks Stream for a one-time direct-upload URL, stores stream_uid on the episode
-//           (video_status 'uploading', upload_started_at now) and returns { uploadUrl, uid }.
+//        -> asks Stream for a one-time direct-upload URL and returns { uploadUrl, uid, mode }.
+//           mode 'direct' (new episode / Retry): stores stream_uid on the episode, video_status 'uploading'.
+//           mode 'replace' (episode with a READY video): stores the new uid in pending_stream_uid only; the
+//           live video keeps playing and the stream-webhook swaps the new one in when it is ready.
+//           A fresh pending replacement already exists -> 409.
 //   POST { kind: 'poster', seriesId, contentType, fileSize }
 //        -> returns a 10-minute signed R2 PUT URL plus the public URL: { uploadUrl, publicUrl, key }.
 // The browser never sees a Cloudflare credential. Callers must be signed in AND pass public.is_admin().
@@ -16,6 +19,7 @@ import { AwsClient } from 'npm:aws4fetch@1.0.20';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { parseUploadRequest, posterKey, publicUrlFor, VIDEO_MAX_SECONDS } from './upload-rules.ts';
+import { planTicket, ticketPatch, type EpisodeVideoRow } from './ticket-plan.ts';
 
 function allowedOrigins(): string[] {
   return (Deno.env.get('ADMIN_ALLOWED_ORIGINS') ?? 'http://localhost:5173')
@@ -90,6 +94,37 @@ Deno.serve(async (request: Request) => {
 
   try {
     if (upload.kind === 'video') {
+      // Decide the mode BEFORE asking Stream for a URL, so a busy episode costs nothing.
+      const now = new Date();
+      let withPendingColumns = true;
+      let current: EpisodeVideoRow | null = null;
+      {
+        const full = await service
+          .from('episodes')
+          .select('video_status, stream_uid, pending_stream_uid, pending_upload_started_at')
+          .eq('id', upload.episodeId)
+          .eq('series_id', upload.seriesId)
+          .maybeSingle();
+        if (full.error && (full.error.code === '42703' || /pending_/.test(full.error.message))) {
+          // Migration not applied yet: behave exactly as before (direct path only).
+          withPendingColumns = false;
+          const basic = await service
+            .from('episodes')
+            .select('video_status, stream_uid')
+            .eq('id', upload.episodeId)
+            .eq('series_id', upload.seriesId)
+            .maybeSingle();
+          if (basic.data) current = { ...basic.data, pending_stream_uid: null, pending_upload_started_at: null };
+        } else if (full.data) {
+          current = full.data;
+        }
+      }
+      if (!current) return json(request, 404, { error: 'Episode not found' });
+      const plan = withPendingColumns ? planTicket(current, now) : ({ mode: 'direct' } as const);
+      if (plan.mode === 'busy') {
+        return json(request, 409, { error: 'A replacement video is already uploading for this episode. Wait for it to finish.' });
+      }
+
       const accountId = requiredEnv('CLOUDFLARE_ACCOUNT_ID');
       const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/stream/direct_upload`, {
         method: 'POST',
@@ -116,17 +151,21 @@ Deno.serve(async (request: Request) => {
         });
       }
 
-      const { data: updated, error: updateError } = await service
-        .from('episodes')
-        .update({ stream_uid: uid, video_status: 'uploading', upload_started_at: new Date().toISOString(), error_reason: null, duration_seconds: null, thumbnail_url: null })
-        .eq('id', upload.episodeId)
-        .eq('series_id', upload.seriesId)
-        .select('id');
+      let update = service.from('episodes').update(ticketPatch(plan, uid, now, withPendingColumns)).eq('id', upload.episodeId).eq('series_id', upload.seriesId);
+      if (plan.mode === 'replace') {
+        // Guard: the row must still be the ready video we planned against, with the same pending slot
+        // (empty, or the expired one we are taking over). Otherwise another ticket/webhook won the race.
+        update = update.eq('video_status', 'ready').eq('stream_uid', current.stream_uid ?? '');
+        update = current.pending_stream_uid === null ? update.is('pending_stream_uid', null) : update.eq('pending_stream_uid', current.pending_stream_uid);
+      }
+      const { data: updated, error: updateError } = await update.select('id');
       if (updateError || !updated || updated.length !== 1) {
         console.error('admin-uploads: episode update failed', updateError?.message ?? 'no matching episode');
-        return json(request, 404, { error: 'Episode not found' });
+        return plan.mode === 'replace' && !updateError
+          ? json(request, 409, { error: 'The episode changed while the upload was being prepared. Try again.' })
+          : json(request, 404, { error: 'Episode not found' });
       }
-      return json(request, 200, { uploadUrl, uid });
+      return json(request, 200, { uploadUrl, uid, mode: plan.mode });
     }
 
     const r2 = new AwsClient({
