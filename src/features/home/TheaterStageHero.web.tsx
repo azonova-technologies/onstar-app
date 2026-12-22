@@ -156,7 +156,7 @@ function FilmstripStage({
       role="region"
       aria-label="Featured series"
       testID="theater-stage-hero"
-      style={[styles.stage, { width, height, paddingTop: Math.max(topInset, Spacing.two) }]}
+      style={[styles.stage, { width, minHeight: height, paddingTop: Math.max(topInset, Spacing.two) }]}
       // @ts-expect-error web
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => {
