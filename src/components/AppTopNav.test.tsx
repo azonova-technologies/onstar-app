@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 
 import { AppTopNav } from '@/components/AppTopNav';
-import { APP_NAV_COPY } from '@/constants/app-nav';
+import { APP_NAV_COPY, APP_NAV_LAYOUT } from '@/constants/app-nav';
 import { ROUTES } from '@/constants/routes';
 import { Colors, Glass } from '@/constants/theme';
 
@@ -11,9 +11,13 @@ const mockRouter = { navigate: jest.fn(), push: jest.fn() };
 
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 
+const mockWidth = (width: number) =>
+  jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height: 900, scale: 1, fontScale: 1 });
+
 describe('AppTopNav', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockWidth(1280);
   });
 
   it('shows the desktop links with the current tab selected', async () => {
@@ -80,5 +84,18 @@ describe('AppTopNav', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'VIP subscriptions' }));
     expect(mockRouter.push).toHaveBeenCalledWith(ROUTES.subscription);
+  });
+
+  const rewardsPadding = () => StyleSheet.flatten(screen.getByRole('tab', { name: 'Rewards' }).props.style).paddingHorizontal;
+
+  it('tightens link padding at tablet widths so Rewards clears the search and VIP icons', async () => {
+    mockWidth(820);
+    await render(<AppTopNav active="home" topInset={0} />);
+    expect(rewardsPadding()).toBe(APP_NAV_LAYOUT.compactLinkPaddingX);
+  });
+
+  it('keeps the roomier link padding at desktop widths', async () => {
+    await render(<AppTopNav active="home" topInset={0} />);
+    expect(rewardsPadding()).toBeGreaterThan(APP_NAV_LAYOUT.compactLinkPaddingX);
   });
 });

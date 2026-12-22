@@ -59,6 +59,10 @@ export const APP_NAV_LAYOUT = {
   /** Tablet widths (768–1023 px): smaller, tighter links so search, VIP and the avatar still fit. */
   compactLinkGap: 16,
   compactLinkFontSize: 16,
+  /** Horizontal padding inside each tablet link; the desktop value (16) leaves Rewards under the icons at 768–900 px. */
+  compactLinkPaddingX: 12,
+  /** Smaller wordmark on the tablet bar, to win back room for the links. */
+  compactBrandFontSize: 20,
   /** Resting opacity of an inactive link; hover lifts it to 1. */
   linkIdleOpacity: 0.85,
   /** Ring around the avatar while Profile is open. */
