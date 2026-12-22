@@ -5,6 +5,7 @@ import {
   accessFor,
   canPublishEpisode,
   effectiveVideoStatus,
+  hasPendingReplacement,
   type EditorEpisode,
 } from './editor-rules';
 
@@ -25,6 +26,7 @@ export function EpisodePanel({ episode, freeEpisodeCount, progress, busy, now, o
   const [title, setTitle] = useState(episode.title ?? '');
   const [cliffhanger, setCliffhanger] = useState(episode.cliffhanger ?? '');
   const status = effectiveVideoStatus(episode, now);
+  const replacing = hasPendingReplacement(episode, now);
   const access = accessFor(episode.position, freeEpisodeCount);
   const titleMissing = title.trim() === '';
   const canPublish = canPublishEpisode(episode, now) && !titleMissing;
@@ -76,6 +78,17 @@ export function EpisodePanel({ episode, freeEpisodeCount, progress, busy, now, o
             Ready{episode.duration_seconds ? ` · ${formatDuration(episode.duration_seconds)}` : ''}
           </p>
         ) : null}
+        {status === 'ready' && replacing ? (
+          <p role="status" className="mt-1 text-amber-800">
+            Replacement video {progress === null ? 'uploading or processing' : `uploading ${Math.round(progress)}%`}
+            {episode.pending_upload_started_at ? ` · started ${formatClock(episode.pending_upload_started_at)}` : ''}. The current video stays live until it is ready.
+          </p>
+        ) : null}
+        {status === 'ready' && !replacing && episode.error_reason ? (
+          <p role="alert" className="mt-1 text-red-800">
+            Last replacement did not go through: {episode.error_reason}
+          </p>
+        ) : null}
         {status === 'processing' ? (
           <p>Processing{episode.upload_started_at ? ` · started ${formatClock(episode.upload_started_at)}` : ''}</p>
         ) : null}
@@ -92,7 +105,7 @@ export function EpisodePanel({ episode, freeEpisodeCount, progress, busy, now, o
           <button
             type="button"
             onClick={onPickVideo}
-            disabled={status === 'uploading' && progress !== null}
+            disabled={(status === 'uploading' && progress !== null) || replacing}
             className="rounded-lg border-2 border-line px-3 py-1 text-xs font-semibold enabled:hover:bg-neutral-100 disabled:opacity-40"
           >
             {status === 'failed' ? 'Retry upload' : 'Replace video'}

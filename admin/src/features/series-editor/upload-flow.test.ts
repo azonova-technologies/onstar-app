@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   restoreEpisodeVideo: vi.fn(),
   markProcessing: vi.fn(),
   markFailed: vi.fn(),
+  clearPendingReplacement: vi.fn(),
 }));
 vi.mock('../../lib/uploads', () => uploads);
 vi.mock('./series-api', () => api);
@@ -34,6 +35,7 @@ beforeEach(() => {
   api.markProcessing.mockResolvedValue(undefined);
   api.markFailed.mockResolvedValue(undefined);
   api.restoreEpisodeVideo.mockResolvedValue(undefined);
+  api.clearPendingReplacement.mockResolvedValue(undefined);
   uploads.uploadVideoFile.mockResolvedValue(undefined);
 });
 
@@ -120,5 +122,49 @@ describe('uploadEpisodeVideo failures (W14/W15)', () => {
     expect(api.markProcessing).toHaveBeenCalledWith('e', 'new');
     expect(errors).toEqual([]);
     expect(api.restoreEpisodeVideo).not.toHaveBeenCalled();
+  });
+});
+
+describe('Replace with a pending ticket (W15): the live video is never touched', () => {
+  const pendingTicket = { uploadUrl: 'u', uid: 'new', mode: 'replace' };
+
+  it('success: no markProcessing (the row stays ready; the webhook swaps), no restore, no error', async () => {
+    api.fetchEpisodeVideoState.mockResolvedValue(ready);
+    uploads.requestVideoUpload.mockResolvedValue(pendingTicket);
+    const { errors } = await run();
+    expect(errors).toEqual([]);
+    expect(api.markProcessing).not.toHaveBeenCalled();
+    expect(api.restoreEpisodeVideo).not.toHaveBeenCalled();
+    expect(api.clearPendingReplacement).not.toHaveBeenCalled();
+  });
+
+  it('bytes fail: only the pending slot is cleared, with the reason; nothing is restored or marked failed', async () => {
+    api.fetchEpisodeVideoState.mockResolvedValue(ready);
+    uploads.requestVideoUpload.mockResolvedValue(pendingTicket);
+    uploads.uploadVideoFile.mockRejectedValue(new Error('Network error during upload'));
+    const { errors } = await run();
+    expect(api.clearPendingReplacement).toHaveBeenCalledWith('e', 'new', expect.stringContaining('Network error during upload'));
+    expect(api.restoreEpisodeVideo).not.toHaveBeenCalled();
+    expect(api.markFailed).not.toHaveBeenCalled();
+    expect(errors[0]).toContain('Network error during upload');
+    expect(errors[0]).toContain('current video is still live');
+  });
+
+  it('a clear failure is reported but harmless (the 2-hour sweep drops the pending slot)', async () => {
+    api.fetchEpisodeVideoState.mockResolvedValue(ready);
+    uploads.requestVideoUpload.mockResolvedValue(pendingTicket);
+    uploads.uploadVideoFile.mockRejectedValue(new Error('net'));
+    api.clearPendingReplacement.mockRejectedValue(new Error('db down'));
+    const { errors } = await run();
+    expect(errors[0]).toContain('current video is still live');
+  });
+
+  it('a refused ticket (busy / not an admin) is shown with its reason and writes nothing', async () => {
+    api.fetchEpisodeVideoState.mockResolvedValue(ready);
+    uploads.requestVideoUpload.mockRejectedValue(new Error('A replacement video is already uploading for this episode.'));
+    const { errors } = await run();
+    expect(errors[0]).toContain('already uploading');
+    expect(api.clearPendingReplacement).not.toHaveBeenCalled();
+    expect(api.markFailed).not.toHaveBeenCalled();
   });
 });

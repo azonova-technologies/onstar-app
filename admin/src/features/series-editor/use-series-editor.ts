@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { SERIES_OVERVIEW_KEY } from '../series-list/use-series-overview';
-import type { EditorEpisode } from './editor-rules';
+import { hasPendingReplacement, type EditorEpisode } from './editor-rules';
 import { fetchEpisodes, fetchSeries } from './series-api';
 
 export const seriesKey = (id: string) => ['admin-series', id] as const;
@@ -34,7 +34,7 @@ export function useEpisodes(id: string | undefined) {
     queryFn: (): Promise<EditorEpisode[]> => fetchEpisodes(id ?? ''),
     refetchInterval: (query) => {
       const rows = query.state.data;
-      return rows?.some((e) => e.video_status === 'uploading' || e.video_status === 'processing') ? POLL_MS : false;
+      return rows?.some((e) => e.video_status === 'uploading' || e.video_status === 'processing' || hasPendingReplacement(e, new Date())) ? POLL_MS : false;
     },
   });
 }

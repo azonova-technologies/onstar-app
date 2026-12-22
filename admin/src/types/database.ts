@@ -23,6 +23,8 @@ export type Database = {
           position: number;
           published_at: string | null;
           series_id: string;
+          pending_stream_uid: string | null;
+          pending_upload_started_at: string | null;
           stream_uid: string | null;
           thumbnail_url: string | null;
           title: string | null;
@@ -40,6 +42,8 @@ export type Database = {
           position: number;
           published_at?: string | null;
           series_id: string;
+          pending_stream_uid?: string | null;
+          pending_upload_started_at?: string | null;
           stream_uid?: string | null;
           thumbnail_url?: string | null;
           title?: string | null;
@@ -57,6 +61,8 @@ export type Database = {
           position?: number;
           published_at?: string | null;
           series_id?: string;
+          pending_stream_uid?: string | null;
+          pending_upload_started_at?: string | null;
           stream_uid?: string | null;
           thumbnail_url?: string | null;
           title?: string | null;

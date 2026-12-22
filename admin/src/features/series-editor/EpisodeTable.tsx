@@ -5,6 +5,7 @@ import {
   accessFor,
   appShowsCount,
   effectiveVideoStatus,
+  hasPendingReplacement,
   inAppState,
   moveEpisode,
   moveEpisodeTo,
@@ -154,6 +155,9 @@ export function EpisodeTable({
                   <span className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold ${PILL[status]}`}>
                     {videoPillLabel(status, percent ?? null)}
                   </span>
+                  {status === 'ready' && hasPendingReplacement(episode, now) ? (
+                    <span className="text-xs text-amber-800">Replacement uploading…</span>
+                  ) : null}
                   {status === 'failed' ? (
                     <button
                       type="button"

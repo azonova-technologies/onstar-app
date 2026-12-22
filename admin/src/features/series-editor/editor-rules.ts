@@ -20,6 +20,9 @@ export type EditorEpisode = {
   stream_uid: string | null;
   is_published: boolean;
   upload_started_at: string | null;
+  /** A replacement video still uploading/processing; the live video above is untouched until it is ready. */
+  pending_stream_uid: string | null;
+  pending_upload_started_at: string | null;
   updated_at: string;
 };
 
@@ -49,6 +52,8 @@ export function toEditorEpisode(raw: Tables<'episodes'>): EditorEpisode | null {
     stream_uid: raw.stream_uid,
     is_published: raw.is_published,
     upload_started_at: raw.upload_started_at,
+    pending_stream_uid: raw.pending_stream_uid,
+    pending_upload_started_at: raw.pending_upload_started_at,
     updated_at: raw.updated_at,
   };
 }
@@ -67,6 +72,20 @@ export function effectiveVideoStatus(episode: EditorEpisode, now: Date): VideoSt
     return 'failed';
   }
   return episode.video_status;
+}
+
+/**
+ * A replacement is pending while its uid is set and younger than 2 hours. Older ones are abandoned (closed tab):
+ * the database sweep clears them, and meanwhile the editor no longer blocks Replace. The live status is unaffected.
+ */
+export function hasPendingReplacement(episode: EditorEpisode, now: Date): boolean {
+  if (episode.pending_stream_uid === null || episode.pending_upload_started_at === null) return false;
+  return now.getTime() - new Date(episode.pending_upload_started_at).getTime() <= STUCK_UPLOAD_MS;
+}
+
+/** Confirm text before replacing the video of a live episode. */
+export function replaceConfirmMessage(): string {
+  return 'This episode is live. The current video stays live until the new video is ready, then it is swapped in automatically. If the upload fails or is abandoned, the current video is kept. Continue?';
 }
 
 /** "Ready" means playable: video ready AND a Stream video — the same gate as the view's `first_gap`. */
@@ -141,12 +160,11 @@ export type RowMenuItem = { action: RowAction; label: string; disabled: boolean;
 
 /** Live vs Draft menus. `canPreview` is false when the Stream customer code is not configured. */
 export function rowMenu(episode: EditorEpisode, now: Date, canPreview: boolean, uploadInFlight = false): RowMenuItem[] {
-  const videoAction = (action: 'retry' | 'replace', label: string): RowMenuItem => ({
-    action,
-    label,
-    disabled: uploadInFlight,
-    ...(uploadInFlight ? { hint: 'Upload in progress' } : {}),
-  });
+  const replacing = hasPendingReplacement(episode, now);
+  const videoAction = (action: 'retry' | 'replace', label: string): RowMenuItem => {
+    const hint = uploadInFlight ? 'Upload in progress' : replacing ? 'Replacement in progress' : undefined;
+    return { action, label, disabled: hint !== undefined, ...(hint ? { hint } : {}) };
+  };
   if (episode.is_published) {
     return [
       videoAction('replace', 'Replace video'),

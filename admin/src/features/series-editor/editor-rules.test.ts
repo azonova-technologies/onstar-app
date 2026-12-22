@@ -9,6 +9,8 @@ import {
     checkVideoMeta,
     deleteConfirmMatches,
     effectiveVideoStatus,
+    hasPendingReplacement,
+    replaceConfirmMessage,
     EMPTY_SERIES_FORM,
     episodesToPublishWithSeries,
     inAppState,
@@ -41,6 +43,8 @@ function ep(position: number, video_status: VideoStatus, overrides: Partial<Edit
     stream_uid: `uid-${position}`,
     is_published: false,
     upload_started_at: null,
+    pending_stream_uid: null,
+    pending_upload_started_at: null,
     updated_at: NOW.toISOString(),
     ...overrides,
   };
@@ -165,6 +169,29 @@ describe('rowMenu', () => {
   it('Upload in flight on a live episode disables replace too', () => {
     const items = rowMenu(ep(5, 'ready', { is_published: true }), NOW, true, true);
     expect(items.find((i) => i.action === 'replace')).toMatchObject({ disabled: true, hint: 'Upload in progress' });
+  });
+});
+
+describe('pending replacement (W15)', () => {
+  const pending = (startedAt: string | null) => ep(5, 'ready', { is_published: true, pending_stream_uid: 'new', pending_upload_started_at: startedAt });
+  it('is pending while fresh, and an abandoned one (over 2 h) no longer counts, without touching the live status', () => {
+    expect(hasPendingReplacement(pending('2026-11-05T11:00:00Z'), NOW)).toBe(true);
+    expect(hasPendingReplacement(pending('2026-11-05T09:59:00Z'), NOW)).toBe(false);
+    expect(hasPendingReplacement(ep(5, 'ready'), NOW)).toBe(false);
+    expect(effectiveVideoStatus(pending('2026-11-05T09:59:00Z'), NOW)).toBe('ready');
+  });
+  it('Replace is disabled while a replacement is pending; Unpublish stays available', () => {
+    const items = rowMenu(pending('2026-11-05T11:00:00Z'), NOW, true);
+    expect(items.find((i) => i.action === 'replace')).toMatchObject({ disabled: true, hint: 'Replacement in progress' });
+    expect(items.find((i) => i.action === 'unpublish')?.disabled).toBe(false);
+  });
+  it('Replace is enabled again once the pending upload expired', () => {
+    expect(rowMenu(pending('2026-11-05T09:00:00Z'), NOW, true).find((i) => i.action === 'replace')?.disabled).toBe(false);
+  });
+  it('confirm copy says the current video stays live (and never claims it is hidden)', () => {
+    const text = replaceConfirmMessage();
+    expect(text).toMatch(/stays live until the new video is ready/i);
+    expect(text).not.toMatch(/hides/i);
   });
 });
 
