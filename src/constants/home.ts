@@ -10,6 +10,7 @@ export const HOME_COPY = {
   heroRegionLabel: 'Featured series',
   goToSlideLabel: (slideNumber: number, total: number) => `Go to featured series ${slideNumber} of ${total}`,
   continueWatching: 'Continue watching',
+  dismissContinue: 'Dismiss continue watching',
   trending: 'Trending now',
   newReleases: 'New releases',
   seeAll: 'See all',
@@ -173,4 +174,8 @@ export const CONTINUE_BAR = {
   offset: Spacing.two,
   /** Phones/tablets dock a narrower bar (same cap as the desktop dock) instead of stretching edge to edge. */
   nativeMaxWidth: 480,
+  /** The × hit area overhangs the bar's top edge by this much, so it stays clear of the play button. */
+  dismissOverhang: 12,
+  /** The visible × disc, inside the larger (Layout.minTouchTarget) hit area. */
+  dismissDisc: 24,
 } as const;
