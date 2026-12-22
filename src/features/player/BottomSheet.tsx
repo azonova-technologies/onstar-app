@@ -19,6 +19,7 @@ import { SERIES_LAYOUT } from '@/constants/series';
 import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Toast } from '@/hooks/use-toast';
+import { useReturnFocus } from '@/hooks/use-return-focus';
 import { focusWhenReady, moveFocus } from '@/lib/move-focus';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 
@@ -74,6 +75,7 @@ export function BottomSheet({
   children,
 }: BottomSheetProps) {
   const theme = useTheme();
+  useReturnFocus(visible);
   const insets = useSafeAreaInsets();
   const [panelHeight, setPanelHeight] = useState(0);
   const [drag] = useState(() => new Animated.Value(0));

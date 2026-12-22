@@ -40,6 +40,7 @@ import { useSearchResults, useTrendingSearches } from '@/features/search/use-sea
 import { useSearchScreenKeys, type SearchKeyAction } from '@/features/search/use-search-shortcuts';
 import { useCloseOverlay } from '@/hooks/use-close-overlay';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
+import { useReturnFocus } from '@/hooks/use-return-focus';
 import { useProfilePreferences } from '@/hooks/use-profile-preferences';
 import { useTheme } from '@/hooks/use-theme';
 import type { SearchFilter, SearchResult } from '@/types/search';
@@ -62,6 +63,8 @@ export function SearchScreen() {
   const { isWide } = useLayoutMetrics();
   const inputRef = useRef<TextInput>(null);
   const close = useCloseOverlay();
+  // Esc / × closes Search back to the page: focus returns to the control that opened it (web).
+  useReturnFocus(true);
   if (!isWide) return <SearchPage inputRef={inputRef} />;
   // Desktop: Home stays behind as the live backdrop; Search is a dropdown panel over it (3.2-G).
   return (
