@@ -2,8 +2,7 @@ import { useLikesStore } from '@/features/for-you/use-series-likes';
 import { initialSavedState, useSavesStore } from '@/features/for-you/use-series-saves';
 import { hideFromHistory, saveWatchProgress, unhideFromHistory } from '@/features/progress/watch-progress';
 import { useWatchProgressStore } from '@/features/progress/watch-progress-store';
-import { setSyncHandler } from '@/features/sync/sync-notify';
-import { flushSyncBeforeSignOut } from '@/features/sync/sync-notify';
+import { flushSyncBeforeSignOut, setSyncHandler } from '@/features/sync/sync-notify';
 
 const notify = jest.fn();
 const flushAll = jest.fn(async () => undefined);
