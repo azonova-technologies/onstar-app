@@ -1,4 +1,6 @@
--- NOT APPLIED - apply via Supabase SQL editor, then deploy admin-uploads and stream-webhook functions.
+-- APPLIED to staging (OnStar-Staging) on 2026-12-22 as migration version 20261222093344 "episode_pending_replacement", with this exact SQL.
+-- Production: check before assuming it is applied there; if not, apply via the Supabase SQL editor, then deploy stream-webhook and admin-uploads (see the order below). Whether those functions are deployed on staging was not checked.
+-- (This file keeps its original number; the applied version differs.)
 --
 -- W15: replacing a ready video must never lose the old one, even when the admin closes the tab mid-upload.
 -- The admin-uploads ticket now parks the NEW Stream uid in episodes.pending_stream_uid and leaves stream_uid /
