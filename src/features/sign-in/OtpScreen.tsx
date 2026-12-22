@@ -17,6 +17,7 @@ const FAILURE_COPY = {
   invalid: PHONE_COPY.invalidCode,
   expired: PHONE_COPY.expiredCode,
   'rate-limited': PHONE_COPY.rateLimited,
+  failed: PHONE_COPY.verifyError,
   network: PHONE_COPY.verifyError,
 } as const;
 
@@ -33,6 +34,11 @@ export function OtpScreen() {
   const verifyingRef = useRef(false);
   const resendingRef = useRef(false);
 
+  // Opened without a number (a bare /sign-in/otp URL): there is nothing to verify, so start over.
+  useEffect(() => {
+    if (!phone) router.replace(from ? { pathname: ROUTES.signInPhone, params: { from } } : ROUTES.signInPhone);
+  }, [phone, from, router]);
+
   useEffect(() => {
     if (seconds <= 0) return;
     const id = setTimeout(() => setSeconds((s) => s - 1), 1000);
@@ -45,7 +51,7 @@ export function OtpScreen() {
   };
 
   const submit = async (value = code) => {
-    if (value.length !== OTP_LENGTH || busy || verifyingRef.current) return;
+    if (!phone || value.length !== OTP_LENGTH || busy || verifyingRef.current) return;
     verifyingRef.current = true;
     setError(null);
     setBusy(true);
@@ -60,7 +66,7 @@ export function OtpScreen() {
   };
 
   const resend = async () => {
-    if (resendingRef.current) return;
+    if (!phone || resendingRef.current) return;
     resendingRef.current = true;
     setError(null);
     try {
