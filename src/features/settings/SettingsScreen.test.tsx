@@ -3,10 +3,11 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
-import { QUERY_KEYS } from '@/constants/profile';
 import { languagesEditHref, ROUTES, signInFromSettingsHref } from '@/constants/routes';
 import { SETTINGS_COLORS, SETTINGS_COPY, SETTINGS_DEFAULTS, SETTINGS_LAYOUT } from '@/constants/settings';
 import { Colors } from '@/constants/theme';
+import { useLikesStore } from '@/features/for-you/use-series-likes';
+import { useRecentSearchesStore } from '@/features/search/use-recent-searches';
 import { logOut, profileSettingsQueryKey, saveProfileSetting } from '@/features/settings/settings-actions';
 import { useSettingsStore } from '@/features/settings/settings-store';
 import { returnToSettings } from '@/features/settings/use-settings';
@@ -312,10 +313,12 @@ describe('Settings (6.2)', () => {
       expect(logOutMock).not.toHaveBeenCalled();
     });
 
-    it('Log out ends the session, drops the profile caches, keeps device settings, lands on Sign in', async () => {
+    it('Log out ends the session, wipes the caches and the previous person’s list/likes/history, keeps device settings, lands on Sign in (W5)', async () => {
       client.setQueryData(profileSettingsQueryKey(USER_ID), { ...SETTINGS_DEFAULTS });
+      client.setQueryData(['home-feed'], { rails: [] });
       useSettingsStore.getState().set({ dataSaver: true });
-      const remove = jest.spyOn(client, 'removeQueries');
+      useLikesStore.setState({ likedIds: { 'monsoon-hearts': true } });
+      useRecentSearchesStore.setState({ items: ['ceo'] });
       await renderSettings();
       await fireEvent.press(screen.getByRole('button', { name: SETTINGS_COPY.logOut }));
       const dialog = screen.getByTestId('settings-log-out-sheet');
@@ -323,8 +326,11 @@ describe('Settings (6.2)', () => {
 
       await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.signIn));
       expect(logOutMock).toHaveBeenCalledTimes(1);
-      expect(remove).toHaveBeenCalledWith({ queryKey: [QUERY_KEYS.profilePreferences] });
-      expect(remove).toHaveBeenCalledWith({ queryKey: [QUERY_KEYS.profileSettings] });
+      // (The mounted screen's own observer may re-request its profile read; the rest must be gone.)
+      expect(client.getQueryData(['home-feed'])).toBeUndefined();
+      expect(client.getQueryData(profileSettingsQueryKey(USER_ID))).toBeUndefined();
+      expect(useLikesStore.getState().likedIds).toEqual({});
+      expect(useRecentSearchesStore.getState().items).toEqual([]);
       expect(useSettingsStore.getState().values.dataSaver).toBe(true);
     });
 

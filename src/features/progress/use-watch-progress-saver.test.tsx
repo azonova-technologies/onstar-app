@@ -164,4 +164,30 @@ describe('useWatchProgressSaver (3.2 §1.4)', () => {
     await flush();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: seriesQueryKey('bride'), refetchType: 'active' });
   });
+
+  it('a failed save is swallowed, skips invalidation and is retried on the next tick', async () => {
+    const spy = jest.spyOn(useWatchProgressStore.getState(), 'save').mockImplementationOnce(() => {
+      throw new Error('storage full');
+    });
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const unhandled = jest.fn();
+    process.on('unhandledRejection', unhandled);
+    try {
+      const { result } = await renderSaver();
+      await act(async () => result.current.report(3, 6, 60));
+      await act(async () => result.current.flush('interval'));
+      await flush();
+      await flush();
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(unhandled).not.toHaveBeenCalled();
+      expect(invalidate).not.toHaveBeenCalled();
+
+      await act(async () => result.current.flush('interval'));
+      await flush();
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(invalidate).toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
+  });
 });

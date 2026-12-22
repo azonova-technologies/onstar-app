@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,6 +9,7 @@ import { PHONE_COPY, SIGN_IN_COPY, SIGN_IN_LAYOUT } from '@/constants/sign-in';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { formatPhone, MOCK_OTP_ENABLED, OTP_LENGTH, OtpError, requestOtp, RESEND_SECONDS, verifyOtp } from '@/features/sign-in/phone-auth';
+import { resolvePostSignInRoute } from '@/features/sign-in/resolve-post-sign-in-route';
 import { signInReturnRoute } from '@/features/sign-in/use-sign-in-actions';
 import type { SignInOrigin } from '@/types/auth';
 
@@ -16,6 +17,7 @@ const FAILURE_COPY = {
   invalid: PHONE_COPY.invalidCode,
   expired: PHONE_COPY.expiredCode,
   'rate-limited': PHONE_COPY.rateLimited,
+  failed: PHONE_COPY.verifyError,
   network: PHONE_COPY.verifyError,
 } as const;
 
@@ -28,6 +30,14 @@ export function OtpScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [seconds, setSeconds] = useState(RESEND_SECONDS);
+  // State updates land on the next render; these block a second tap inside the same frame.
+  const verifyingRef = useRef(false);
+  const resendingRef = useRef(false);
+
+  // Opened without a number (a bare /sign-in/otp URL): there is nothing to verify, so start over.
+  useEffect(() => {
+    if (!phone) router.replace(from ? { pathname: ROUTES.signInPhone, params: { from } } : ROUTES.signInPhone);
+  }, [phone, from, router]);
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -35,25 +45,29 @@ export function OtpScreen() {
     return () => clearTimeout(id);
   }, [seconds]);
 
-  const finish = () => {
-    if (!from) router.replace(ROUTES.tastePicker);
+  const finish = async () => {
+    if (!from) router.replace(await resolvePostSignInRoute());
     else router.replace(signInReturnRoute(from as SignInOrigin));
   };
 
   const submit = async (value = code) => {
-    if (value.length !== OTP_LENGTH || busy) return;
+    if (!phone || value.length !== OTP_LENGTH || busy || verifyingRef.current) return;
+    verifyingRef.current = true;
     setError(null);
     setBusy(true);
     try {
       await verifyOtp(phone, value);
-      finish();
+      await finish();
     } catch (failure) {
       setError(FAILURE_COPY[failure instanceof OtpError ? failure.kind : 'network']);
+      verifyingRef.current = false;
       setBusy(false);
     }
   };
 
   const resend = async () => {
+    if (!phone || resendingRef.current) return;
+    resendingRef.current = true;
     setError(null);
     try {
       await requestOtp(phone);
@@ -62,6 +76,8 @@ export function OtpScreen() {
       setNotice(PHONE_COPY.resent);
     } catch (failure) {
       setError(failure instanceof OtpError && failure.kind === 'rate-limited' ? PHONE_COPY.rateLimited : PHONE_COPY.sendError);
+    } finally {
+      resendingRef.current = false;
     }
   };
 

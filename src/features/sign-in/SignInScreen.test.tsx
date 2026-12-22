@@ -5,6 +5,7 @@ import { ROUTES } from '@/constants/routes';
 import { SIGN_IN_COPY } from '@/constants/sign-in';
 import { signInWithApple } from '@/features/sign-in/apple-auth';
 import { continueAsGuest, signInWithGoogle } from '@/features/sign-in/auth-actions';
+import { resolvePostSignInRoute } from '@/features/sign-in/resolve-post-sign-in-route';
 import { SignInScreen } from '@/features/sign-in/SignInScreen';
 import { createQueryClient } from '@/lib/query-client';
 import { mockApple } from '@/test-support/expo-apple-authentication-mock';
@@ -34,6 +35,8 @@ jest.mock('@/features/sign-in/auth-actions', () => ({
   continueAsGuest: jest.fn(),
 }));
 
+jest.mock('@/features/sign-in/resolve-post-sign-in-route', () => ({ resolvePostSignInRoute: jest.fn() }));
+const resolveRoute = jest.mocked(resolvePostSignInRoute);
 const googleSignIn = jest.mocked(signInWithGoogle);
 const guestSignIn = jest.mocked(continueAsGuest);
 
@@ -69,6 +72,16 @@ describe('SignInScreen', () => {
     jest.clearAllMocks();
     mockRouter.canGoBack.mockReturnValue(true);
     queryClient = createTestQueryClient();
+    resolveRoute.mockResolvedValue(ROUTES.tastePicker);
+  });
+
+  it('launch sign-in: a returning user with saved genres goes Home, not the Taste picker', async () => {
+    resolveRoute.mockResolvedValue(ROUTES.home);
+    googleSignIn.mockResolvedValue('signed-in');
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: SIGN_IN_COPY.continueWithGoogle }));
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.home));
+    expect(mockRouter.replace).not.toHaveBeenCalledWith(ROUTES.tastePicker);
   });
 
   it('renders the wireframe 1.3 layout', async () => {
@@ -191,6 +204,7 @@ describe('SignInScreen: Sign in with Apple', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     queryClient = createTestQueryClient();
+    resolveRoute.mockResolvedValue(ROUTES.tastePicker);
   });
   afterEach(() => {
     mockApple.available = false;

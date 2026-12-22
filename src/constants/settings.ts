@@ -75,7 +75,7 @@ export const SETTINGS_COPY = {
   qualityNote: 'Data saver keeps videos at 480p on mobile data.',
   // Log out dialog (6.2-J).
   logOutTitle: 'Log out?',
-  logOutBody: `You can sign in again with ${SIGN_IN_PROVIDERS} at any time. Your list and history stay on this device.`,
+  logOutBody: `You can sign in again with ${SIGN_IN_PROVIDERS} at any time. Your list, likes and history are removed from this device. Sign in again to get back what is saved to your account.`,
   cancel: 'Cancel',
   loggingOut: 'Logging out…',
   logOutFailed: 'We couldn’t log you out. Please try again.',

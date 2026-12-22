@@ -1,6 +1,7 @@
 import { PROFILE_COLUMNS, PROFILE_TABLE, QUERY_KEYS } from '@/constants/profile';
 import { SETTINGS_COLUMNS } from '@/constants/settings';
 import { parseSettings } from '@/features/settings/settings';
+import { flushSyncBeforeSignOut } from '@/features/sync/sync-notify';
 import { supabase } from '@/lib/supabase';
 import type { AppSettings, SettingKey, SettingsSaveResult } from '@/types/settings';
 
@@ -46,6 +47,8 @@ export async function saveProfileSetting<Key extends SettingKey>(
 
 /** Log out (6.2-J): ends the Supabase session on this device only (other devices stay signed in). */
 export async function logOut(): Promise<void> {
+  // W3: the last saves and progress reach the account while the session is still valid (best effort, 3 s).
+  await flushSyncBeforeSignOut();
   const { error } = await supabase.auth.signOut({ scope: 'local' });
   if (error) throw error;
 }

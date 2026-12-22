@@ -44,7 +44,7 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
         testID="top-nav-home-link"
         onPress={() => router.navigate(ROUTES.home)}
         style={(state: PressableInteractionState) => ({ opacity: pressableOpacity(state) })}>
-        <Wordmark logo heading={false} size={APP_NAV_LAYOUT.brandFontSize} />
+        <Wordmark logo heading={false} size={compact ? APP_NAV_LAYOUT.compactBrandFontSize : APP_NAV_LAYOUT.brandFontSize} />
       </Pressable>
 
       <View role="tablist" aria-label={APP_NAV_COPY.tabsLabel} onLayout={anchors.report} style={[styles.links, compact ? styles.linksCompact : null]}>
@@ -57,7 +57,7 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
               role="tab"
               aria-selected={isActive}
               onPress={() => router.navigate(link.href)}
-              style={[styles.link, isActive ? styles.linkActive : null]}>
+              style={[styles.link, compact ? styles.linkCompact : null, isActive ? styles.linkActive : null]}>
               {(state: PressableInteractionState) => (
                 <Text testID={`top-nav-link-${link.id}`} style={[styles.linkLabel, compact ? styles.linkLabelCompact : null, navLinkTextStyle(isActive, state)]}>
                   {link.label}
@@ -68,7 +68,7 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
         })}
       </View>
 
-      <View style={styles.actions}>
+      <View style={[styles.actions, compact ? styles.actionsCompact : null]}>
         <Pressable
           ref={anchors.refFor('search')}
           role="button"
@@ -109,7 +109,7 @@ export function AppTopNav({ active, topInset, overlay = false, onSearch }: AppTo
       onLayout={anchors.report}
       role="navigation"
       aria-label={APP_NAV_COPY.mainNavLabel}
-      style={[styles.dock, overlay ? styles.overlay : null, { paddingTop: Math.max(topInset, Spacing.two) }]}>
+      style={[styles.dock, compact ? styles.dockCompact : null, overlay ? styles.overlay : null, { paddingTop: Math.max(topInset, Spacing.two) }]}>
       <GlassSurface intensity={transparent ? Glass.blurSoft : Glass.blur} strong={!transparent} style={styles.pill}>
         {chrome}
       </GlassSurface>
@@ -154,6 +154,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.two,
     backgroundColor: Colors.dark.transparent,
   },
+  dockCompact: { paddingHorizontal: Spacing.three },
   pill: {
     borderRadius: Radius.pill,
     maxWidth: 1280,
@@ -186,6 +187,7 @@ const styles = StyleSheet.create({
   },
   linksCompact: { gap: Spacing.half, marginLeft: 0 },
   rowCompact: { paddingHorizontal: Spacing.three, gap: Spacing.one },
+  linkCompact: { paddingHorizontal: APP_NAV_LAYOUT.compactLinkPaddingX },
   linkLabelCompact: { fontSize: APP_NAV_LAYOUT.compactLinkFontSize },
   link: {
     minHeight: APP_NAV_LAYOUT.controlHeight - 4,
@@ -206,6 +208,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: Spacing.two,
   },
+  actionsCompact: { flexShrink: 0, flexGrow: 1 },
   search: {
     flexShrink: 1,
     minWidth: 0,

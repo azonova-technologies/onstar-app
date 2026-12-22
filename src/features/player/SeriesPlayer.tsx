@@ -23,6 +23,8 @@ import { useTapGesture } from '@/features/for-you/use-tap-gesture';
 import { clampSeek, formatTime, fractionAt, nextSpeed } from '@/features/player/player-controls';
 import { usePlayerKeyboard } from '@/features/player/use-player-keyboard';
 import { resumePosition } from '@/features/progress/watch-progress-rules';
+import { attachHls, browserCapabilities } from '@/lib/hls-attach';
+import { webSourceMode } from '@/lib/hls-source';
 import { pressableOpacity } from '@/lib/pressable-opacity';
 import { videoBaseUrl } from '@/lib/video-source';
 import type { PlaybackSpeed, PlayerKeyAction } from '@/types/series';
@@ -215,17 +217,21 @@ function PlayerSurface({
   const isStage = variant === 'stage';
   const viewRef = useRef<VideoViewHandle | null>(null);
   const regionRef = useRef<View | null>(null);
-  const [failed, setFailed] = useState(source === null);
+  // Web without native HLS: expo-video's web player only sets `<video src>`, so hls.js plays the playlist.
+  const [sourceMode] = useState(() => (IS_WEB ? webSourceMode(source, browserCapabilities()) : 'direct'));
+  const usesHlsJs = sourceMode === 'hls-js';
+  const [failed, setFailed] = useState(source === null || sourceMode === 'unsupported');
+  const [hlsReady, setHlsReady] = useState(false);
   const [position, setPosition] = useState({ time: 0, duration: 0 });
   // Progress isn't reported until the resume seek is done, so a save can't write 0 over 0:42.
   const started = useRef(startAt <= 0);
-  const callbacks = useRef({ onProgress, onPlayingChange });
+  const callbacks = useRef({ onProgress, onPlayingChange, onError });
 
   useEffect(() => {
-    callbacks.current = { onProgress, onPlayingChange };
+    callbacks.current = { onProgress, onPlayingChange, onError };
   });
 
-  const player = useVideoPlayer(source, (created) => {
+  const player = useVideoPlayer(usesHlsJs ? null : source, (created) => {
     created.loop = isBackground;
     created.muted = isBackground;
     created.playbackRate = speed;
@@ -234,7 +240,24 @@ function PlayerSurface({
     if (startAt > 0) created.currentTime = startAt;
   });
 
-  const isPlayingNow = wantsPlay && !suspended && isActive && !failed;
+  // hls.js attaches to the `<video>` after it mounts; playing before then would look like a blocked autoplay.
+  useEffect(() => {
+    const element = viewRef.current?.nativeRef?.current;
+    if (!usesHlsJs || !source || !element) return;
+    const attachment = attachHls(element, source, () => {
+      setFailed(true);
+      callbacks.current.onError?.();
+    });
+    void attachment.ready.then((attached) => {
+      if (attached) setHlsReady(true);
+    });
+    return () => {
+      attachment.destroy();
+      setHlsReady(false);
+    };
+  }, [usesHlsJs, source]);
+
+  const isPlayingNow = wantsPlay && !suspended && isActive && !failed && (!usesHlsJs || hlsReady);
 
   useEffect(() => {
     if (failed) return;
@@ -289,11 +312,11 @@ function PlayerSurface({
 
   const reportedMissing = useRef(false);
   useEffect(() => {
-    if (source === null && !reportedMissing.current) {
+    if ((source === null || sourceMode === 'unsupported') && !reportedMissing.current) {
       reportedMissing.current = true;
       onError?.();
     }
-  }, [source, onError]);
+  }, [source, sourceMode, onError]);
 
   const seekTo = (seconds: number) => {
     setTime(player, seconds);

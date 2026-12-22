@@ -16,6 +16,7 @@ import { useSettingsSync } from '@/features/settings/use-settings-sync';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { APP_FONTS } from '@/lib/fonts';
 import { createQueryClient } from '@/lib/query-client';
+import { useAccountSync } from '@/features/sync/use-account-sync';
 import { subscribeToAuthChanges } from '@/store/auth';
 
 // WHY: hold the native splash until React has painted, then fade into the JS splash (same background) with no white flash.
@@ -49,6 +50,9 @@ export default function RootLayout() {
   }, [fontsReady]);
 
   useEffect(() => subscribeToAuthChanges(), []);
+
+  // W3: My List, likes and progress follow the account (live catalogue + a session only).
+  useAccountSync(queryClient);
 
   // Web: "/" on any page opens Search (2.3 decision J).
   useOpenSearchShortcut();

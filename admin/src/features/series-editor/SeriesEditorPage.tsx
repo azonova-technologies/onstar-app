@@ -20,6 +20,7 @@ import {
   makeSeriesId,
   nextPosition,
   publishChecklist,
+  replaceConfirmMessage,
   sortByPosition,
   toFormValues,
   type EditorEpisode,
@@ -134,7 +135,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
 
   async function startUpload(episodeId: string, file: File): Promise<void> {
     if (id === undefined) return;
-    void uploadEpisodeVideo(id, episodeId, file, () => void refresh());
+    void uploadEpisodeVideo(id, episodeId, file, () => void refresh(), (text) => setNotice({ tone: 'error', text }));
     await refresh();
   }
 
@@ -176,7 +177,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
   }
 
   function pickVideoFor(episode: EditorEpisode): void {
-    if (episode.is_published && !window.confirm('This episode is live. Replacing the video hides it from the app until the new video is ready. Continue?')) {
+    if (episode.is_published && !window.confirm(replaceConfirmMessage())) {
       return;
     }
     replaceTarget.current = episode.id;

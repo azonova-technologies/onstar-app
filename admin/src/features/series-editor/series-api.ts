@@ -164,3 +164,48 @@ export async function markFailed(episodeId: string, reason: string, uid?: string
   const { error } = await query;
   fail(error);
 }
+
+/** What the episode row says about its video right now. */
+export type EpisodeVideoState = Pick<
+  Tables<'episodes'>,
+  'stream_uid' | 'video_status' | 'duration_seconds' | 'thumbnail_url' | 'error_reason' | 'upload_started_at'
+>;
+
+export async function fetchEpisodeVideoState(episodeId: string): Promise<EpisodeVideoState> {
+  const { data, error } = await supabase
+    .from('episodes')
+    .select('stream_uid, video_status, duration_seconds, thumbnail_url, error_reason, upload_started_at')
+    .eq('id', episodeId)
+    .maybeSingle();
+  fail(error);
+  if (!data) throw new Error('The episode no longer exists');
+  return data;
+}
+
+/**
+ * Legacy path (Retry of a failed row, or an Edge Function deployed before the pending migration): puts a row back
+ * to `state` after a retry upload failed. The Edge Function overwrites
+ * stream_uid/status/duration/thumbnail when it issues the ticket (the Stream webhook finds the row by
+ * stream_uid, so the new uid has to be on it), so the browser keeps the previous values and writes them back.
+ * Guarded: it only touches a row that is still 'uploading' (and, when known, still holds `pendingUid`), so
+ * it is a no-op when the ticket was never issued or a newer upload/webhook has already moved the row on.
+ */
+export async function restoreEpisodeVideo(episodeId: string, state: EpisodeVideoState, pendingUid?: string): Promise<void> {
+  let query = supabase.from('episodes').update(state).eq('id', episodeId).eq('video_status', 'uploading');
+  if (pendingUid) query = query.eq('stream_uid', pendingUid);
+  const { error } = await query;
+  fail(error);
+}
+
+/**
+ * A replacement upload failed in this tab: free the pending slot and record why. The live video, status,
+ * duration and thumbnail are not written. Guarded by the pending uid so a newer replacement is not cleared.
+ */
+export async function clearPendingReplacement(episodeId: string, pendingUid: string, reason: string): Promise<void> {
+  const { error } = await supabase
+    .from('episodes')
+    .update({ pending_stream_uid: null, pending_upload_started_at: null, error_reason: reason })
+    .eq('id', episodeId)
+    .eq('pending_stream_uid', pendingUid);
+  fail(error);
+}

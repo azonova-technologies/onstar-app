@@ -7,7 +7,8 @@ export const MOCK_OTP_CODE = '123456';
 export const OTP_LENGTH = 6;
 export const RESEND_SECONDS = 30;
 
-export type OtpFailure = 'invalid' | 'expired' | 'rate-limited' | 'network';
+export type OtpFailure = 'invalid' | 'expired' | 'rate-limited' | 'failed' | 'network';
+// `failed`: the server refused the request for a reason that isn't the code (provider off, bad request).
 
 export class OtpError extends Error {
   constructor(readonly kind: OtpFailure) {
@@ -30,7 +31,10 @@ export function formatPhone(e164: string): string {
 function kindOf(error: { status?: number; code?: string; message?: string }): OtpFailure {
   if (error.status === 429 || error.code === 'over_sms_send_rate_limit') return 'rate-limited';
   if (error.code === 'otp_expired') return 'expired';
-  if (error.status && error.status < 500) return 'invalid';
+  // Only a genuinely wrong code is 'invalid'; Supabase sends no specific code for it on older servers.
+  if (error.code === 'invalid_credentials' || error.code === 'otp_invalid') return 'invalid';
+  if (!error.code && (error.status === 400 || error.status === 401 || error.status === 403)) return 'invalid';
+  if (error.status && error.status < 500) return 'failed';
   return 'network';
 }
 

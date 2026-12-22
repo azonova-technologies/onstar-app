@@ -1,13 +1,17 @@
+import { notifySync } from '@/features/sync/sync-notify';
 import { useWatchProgressStore, waitForProgressHydration } from '@/features/progress/watch-progress-store';
 import type { HistoryHiddenMap, SaveWatchProgressInput, WatchProgressMap, WatchProgressRecord } from '@/types/progress';
 
 /**
- * Data entry points for watch progress (3.2 §1.4). Today they read and write the device store;
- * later only these bodies become the Supabase `upsert_watch_progress` RPC / `watch_progress` select.
+ * Data entry points for watch progress (3.2 §1.4). They read and write the device store (the instant/offline copy);
+ * the account sync (src/features/sync, W3) mirrors changes to `watch_progress`.
  */
-export async function saveWatchProgress(input: SaveWatchProgressInput): Promise<void> {
+export async function saveWatchProgress(input: SaveWatchProgressInput, options?: { urgent?: boolean }): Promise<void> {
   await waitForProgressHydration();
   useWatchProgressStore.getState().save(input);
+  // W3: the account copy is sent at most every ~20 s while playing; `urgent` (pause, episode change,
+  // leaving) goes now.
+  notifySync('progress', input.seriesId, { urgent: options?.urgent === true });
 }
 
 /** This viewer's record for one series, or null when they haven't watched it on this device. */
@@ -28,7 +32,7 @@ export function peekWatchProgress(seriesId: string): WatchProgressRecord | null 
 }
 
 // ── History (5.2-E) ─────────────────────────────────────────────────────────
-// Later: `hidden_at` on `watch_progress` (5.2 §8). Removing only marks the row; progress stays.
+// Synced as `hidden_at` on `watch_progress` (W3). Removing only marks the row; progress stays.
 
 /** Series removed from History, as of now (Home's Continue watching skips them too). */
 export async function getHistoryHidden(): Promise<HistoryHiddenMap> {
@@ -43,8 +47,10 @@ export function useHistoryHidden(): HistoryHiddenMap {
 
 export function hideFromHistory(seriesIds: readonly string[], now?: Date): void {
   useWatchProgressStore.getState().hide(seriesIds, now);
+  for (const id of seriesIds) notifySync('progress', id, { urgent: true });
 }
 
 export function unhideFromHistory(seriesIds: readonly string[]): void {
   useWatchProgressStore.getState().unhide(seriesIds);
+  for (const id of seriesIds) notifySync('progress', id, { urgent: true });
 }

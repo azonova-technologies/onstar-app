@@ -85,7 +85,8 @@ async function linkGoogleToGuest(guestId: string, redirectTo: string): Promise<S
  * The resulting SIGNED_IN event updates the auth store via subscribeToAuthChanges.
  *
  * A guest links Google to their account so their data carries over. If that Google account is
- * already registered they sign in to it instead, and the guest's data is not merged into it.
+ * already registered they sign in to it instead; the guest's My List, likes and progress on this device are
+ * then merged into that account by the account sync (src/features/sync), not by this function.
  */
 export async function signInWithGoogle(): Promise<SignInOutcome> {
   // onstar://auth/callback (dev/prod build) · exp://<host>/--/auth/callback (Expo Go) · <origin>/auth/callback (web)

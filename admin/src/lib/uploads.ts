@@ -20,7 +20,8 @@ async function readFunctionError(error: unknown): Promise<string> {
   return error instanceof Error ? error.message : 'Upload service unavailable';
 }
 
-export type VideoUploadTicket = { uploadUrl: string; uid: string };
+/** `mode` is absent when talking to an admin-uploads deployed before the pending-replacement migration. */
+export type VideoUploadTicket = { uploadUrl: string; uid: string; mode?: 'replace' | 'direct' };
 export type PosterUploadTicket = { uploadUrl: string; publicUrl: string; key: string };
 
 export async function requestVideoUpload(args: {
