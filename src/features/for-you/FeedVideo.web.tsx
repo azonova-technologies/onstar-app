@@ -1,19 +1,9 @@
-import type HlsInstance from 'hls.js';
 import { useEffect, useRef, useState } from 'react';
 
 import { pickPlayableSource } from '@/features/for-you/for-you-feed';
+import { attachHls, browserCapabilities } from '@/lib/hls-attach';
 import { resolveAssetUri } from '@/lib/resolve-asset-uri.web';
-import type { FeedVideoProps, VideoCapabilities } from '@/types/for-you';
-
-const HLS_MIME = 'application/vnd.apple.mpegurl';
-
-/** Safari (and some newer Chrome builds) play HLS in `<video>`; elsewhere hls.js needs MSE. */
-function browserCapabilities(): VideoCapabilities {
-  if (typeof document === 'undefined') return { nativeHls: false, hlsJs: false };
-  const probe = document.createElement('video');
-  const hasMse = typeof window !== 'undefined' && ('MediaSource' in window || 'ManagedMediaSource' in window);
-  return { nativeHls: probe.canPlayType(HLS_MIME) !== '', hlsJs: hasMse };
-}
+import type { FeedVideoProps } from '@/types/for-you';
 
 const isAutoplayBlocked = (error: unknown) => error instanceof Error && error.name === 'NotAllowedError';
 // play() is interrupted by a pause() or a new source: expected while swiping.
@@ -48,29 +38,24 @@ export function FeedVideo({
     const video = videoRef.current;
     if (!video) return;
     const playable = pickPlayableSource(source, browserCapabilities());
-    let hls: HlsInstance | null = null;
+    let attachment: ReturnType<typeof attachHls> | null = null;
     let cancelled = false;
+    const markReady = () => {
+      if (!cancelled) setIsSourceReady(true);
+    };
 
     if (!playable) {
       callbacks.current.onError();
     } else if (playable.kind === 'hls-js') {
-      import('hls.js')
-        .then(({ default: HlsPlayer }) => {
-          if (cancelled) return;
-          hls = new HlsPlayer({ maxBufferLength: 12, capLevelToPlayerSize: true });
-          hls.on(HlsPlayer.Events.ERROR, (_event, data) => {
-            if (data.fatal) callbacks.current.onError();
-          });
-          hls.loadSource(playable.uri);
-          hls.attachMedia(video);
-          setIsSourceReady(true);
-        })
-        .catch(() => callbacks.current.onError());
+      attachment = attachHls(video, playable.uri, () => callbacks.current.onError());
+      void attachment.ready.then((attached) => {
+        if (attached) markReady();
+      });
     } else {
       const uri = playable.kind === 'file' ? resolveAssetUri(playable.asset) : playable.uri;
       if (uri) {
         video.src = uri;
-        setIsSourceReady(true);
+        void Promise.resolve().then(markReady);
       } else {
         callbacks.current.onError();
       }
@@ -78,7 +63,7 @@ export function FeedVideo({
 
     return () => {
       cancelled = true;
-      hls?.destroy();
+      attachment?.destroy();
       video.pause();
       video.removeAttribute('src');
       video.load();
