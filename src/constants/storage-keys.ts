@@ -12,6 +12,8 @@ export const STORAGE_KEYS = {
   notifications: 'onstar.notifications',
   /** Settings (6.2): the last saved values, so they apply at once and offline; the profile is the source when signed in. */
   settings: 'onstar.settings',
+  /** Account sync (W3): whose data the stores hold, what still has to reach the server, and what it had at the last sync. */
+  accountSync: 'onstar.accountSync',
 } as const;
 
 export const STORAGE_FLAG_TRUE = 'true';
