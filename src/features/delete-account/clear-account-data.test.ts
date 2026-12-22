@@ -10,7 +10,6 @@ import { useWatchProgressStore } from '@/features/progress/watch-progress-store'
 import { useRecentSearchesStore } from '@/features/search/use-recent-searches';
 import { useSettingsStore } from '@/features/settings/settings-store';
 import { returnToSettings } from '@/features/settings/use-settings';
-import { supabase } from '@/lib/supabase';
 
 const mockSignOut = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { auth: { signOut: (...args: unknown[]) => mockSignOut(...args) } } }));
@@ -44,8 +43,8 @@ describe('Clearing the device after deletion (6.5-L, Q4, Q5)', () => {
 
   it('signs out on this device only', async () => {
     await clearAccountData(new QueryClient());
-    expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
-    expect(supabase.auth.signOut).toBeDefined();
+    // Exactly one call, and never a global one: other devices of the person (if any) stay signed in.
+    expect(mockSignOut.mock.calls).toEqual([[{ scope: 'local' }]]);
   });
 
   it('removes every onstar.* key except the onboarding flag; leaves other keys alone', async () => {

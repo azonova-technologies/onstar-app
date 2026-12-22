@@ -251,18 +251,18 @@ describe('MyListScreen (5.1)', () => {
     });
 
     it('Undo puts them back in their old places; removing keeps watch progress', async () => {
-      useWatchProgressStore.setState({
-        records: {
-          'monsoon-hearts': { episodeNumber: 2, positionSeconds: 5, durationSeconds: 118, updatedAt: '2026-10-28T10:00:00.000Z', furthestEpisodeNumber: 2 },
-        },
-      });
+      const record = { episodeNumber: 2, positionSeconds: 5, durationSeconds: 118, updatedAt: '2026-10-28T10:00:00.000Z', furthestEpisodeNumber: 2 };
+      useWatchProgressStore.setState({ records: { 'monsoon-hearts': record } });
       await renderMyList();
       await fireEvent.press(screen.getByTestId('my-list-edit'));
       await fireEvent.press(card('monsoon-hearts'));
       await fireEvent.press(screen.getByTestId('my-list-remove'));
-      expect(useWatchProgressStore.getState().records['monsoon-hearts']).toBeDefined();
+      // The series is gone from the list, but its progress is exactly as it was.
+      expect(cardIds()).not.toContain('monsoon-hearts');
+      expect(useWatchProgressStore.getState().records).toEqual({ 'monsoon-hearts': record });
 
       await fireEvent.press(screen.getByTestId('my-list-undo'));
+      expect(useWatchProgressStore.getState().records).toEqual({ 'monsoon-hearts': record });
       expect(cardIds()[1]).toBe('monsoon-hearts');
       expect(useSavesStore.getState().savedMeta['monsoon-hearts']).toEqual(MOCK_SAVED_SERIES['monsoon-hearts']);
       expect(live()).toHaveTextContent('1 series put back');
@@ -320,13 +320,16 @@ describe('MyListScreen (5.1)', () => {
       const add = jest.spyOn(BackHandler, 'addEventListener');
       await renderMyList();
       await fireEvent.press(screen.getByTestId('my-list-edit'));
-      const handler = add.mock.calls.at(-1)?.[1];
-      expect(handler).toBeDefined();
+      // The last `hardwareBackPress` listener is the one Edit mode registered.
+      expect(add).toHaveBeenLastCalledWith('hardwareBackPress', expect.any(Function));
+      const handler = add.mock.calls.at(-1)?.[1] as unknown as () => boolean | null | undefined;
       let handled: boolean | null | undefined;
       await act(async () => {
-        handled = (handler as unknown as (() => boolean | null | undefined) | undefined)?.();
+        handled = handler();
       });
+      // Returning true tells Android the press was handled: the screen stays, only Edit mode ends.
       expect(handled).toBe(true);
+      expect(mockRouter.push).not.toHaveBeenCalled();
       expect(screen.queryByTestId('my-list-edit-bar')).toBeNull();
       add.mockRestore();
     });
