@@ -166,10 +166,17 @@ export async function fetchAllPages(label: string, fetchPage: (from: number, to:
   }
 }
 
-/** Reads the live catalogue from Supabase as the signed-in (or guest) viewer. */
-export async function fetchLiveCatalogue(now: Date = new Date()): Promise<LiveCatalogue> {
-  // Loaded on demand: sample mode and the unit tests never need the client (it throws without env values).
-  const { supabase } = await import('@/lib/supabase');
+type LiveClient = Pick<typeof import('@/lib/supabase').supabase, 'from'>;
+
+/** Loaded on demand: sample mode and the unit tests never need the client (it throws without env values). */
+const loadSupabase = async (): Promise<LiveClient> => (await import('@/lib/supabase')).supabase;
+
+/**
+ * Reads the live catalogue from Supabase as the signed-in (or guest) viewer.
+ * `getClient` is a testability seam only: babel-jest cannot run the `import()` above, so tests pass a fake client.
+ */
+export async function fetchLiveCatalogue(now: Date = new Date(), getClient: () => Promise<LiveClient> = loadSupabase): Promise<LiveCatalogue> {
+  const supabase = await getClient();
   // A stable order keeps pages from overlapping or skipping rows between requests.
   const [seriesRows, episodeRows] = await Promise.all([
     fetchAllPages('series', (from, to) =>
