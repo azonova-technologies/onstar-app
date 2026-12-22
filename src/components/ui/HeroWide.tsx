@@ -14,6 +14,7 @@ import { HERO_AUTOSCROLL_MS } from '@/constants/config';
 import { HERO_CAROUSEL } from '@/constants/home';
 import { Colors, Glass, Gradients, Layout, Motion, Radius, Spacing, Type } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { useSwipePaging } from '@/hooks/use-swipe-paging';
 
 type HeroWideProps = { slides: readonly HeroSlide[]; width: number; height: number; topInset: number; still?: boolean };
 
@@ -79,37 +80,14 @@ export function HeroWide({ slides, width, height, topInset, still = false }: Her
     wheelAcc.current = 0;
   };
 
-  /** Drag: a ≥ 48 px horizontal swipe pages once; the click at the end of a drag must not open the slide. */
-  const dragX = useRef<number | null>(null);
-  const suppressClick = useRef(false);
-  const scrollProps =
-    Platform.OS === 'web'
-      ? ({
-          onWheel,
-          onMouseDown: (event: { clientX: number; preventDefault: () => void }) => {
-            // Stops the browser's native image drag so the gesture pages the slides.
-            event.preventDefault();
-            dragX.current = event.clientX;
-          },
-          onMouseUp: (event: { clientX: number }) => {
-            if (dragX.current === null) return;
-            const dx = event.clientX - dragX.current;
-            dragX.current = null;
-            if (Math.abs(dx) < 48) return;
-            suppressClick.current = true;
-            go(dx < 0 ? 1 : -1);
-          },
-          onClickCapture: (event: { stopPropagation: () => void; preventDefault: () => void }) => {
-            if (!suppressClick.current) return;
-            suppressClick.current = false;
-            event.stopPropagation();
-            event.preventDefault();
-          },
-        } as object)
-      : {};
+  /** Swipe (mouse, pen or touch): a ≥ 48 px horizontal drag pages once; the click ending a drag is swallowed. */
+  const [stageNode, setStageNode] = useState<EventTarget | null>(null);
+  useSwipePaging(Platform.OS === 'web' ? stageNode : null, { axis: 'x', enabled: count > 1, onStep: go });
+  const scrollProps = Platform.OS === 'web' ? ({ onWheel } as object) : {};
 
   return (
     <View
+      ref={(node) => setStageNode(node as unknown as EventTarget | null)}
       role="region"
       aria-label="Featured series"
       testID="hero-wide"
