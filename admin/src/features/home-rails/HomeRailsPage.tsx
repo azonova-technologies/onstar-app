@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import type { SeriesStatus } from '../../lib/format';
 import { supabase } from '../../lib/supabase';
+import { useUnsavedGuard } from '../../lib/unsaved-guard';
 import { HERO_SLOTS } from '../series-editor/editor-rules';
 import { SERIES_OVERVIEW_KEY, useSeriesOverview } from '../series-list/use-series-overview';
 import {
@@ -77,6 +78,7 @@ export function HomeRailsPage() {
   const errors = useMemo(() => validatePlacements(rows, edits), [rows, edits]);
   const changes = changedPlacements(rows, edits);
   const hasErrors = Object.keys(errors).length > 0;
+  useUnsavedGuard(changes.length > 0);
 
   if (isPending) return <div aria-busy="true" className="min-h-64" />;
   if (isError) {

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { fetchAllPages } from '../../lib/paging';
 import { supabase } from '../../lib/supabase';
 import { toOverviewRow, type OverviewRow } from './series-rules';
 
@@ -12,8 +13,7 @@ export function useSeriesOverview() {
     staleTime: 30_000,
     refetchOnWindowFocus: true,
     queryFn: async (): Promise<OverviewRow[]> => {
-      const { data, error } = await supabase.from('admin_series_overview').select('*');
-      if (error) throw new Error(error.message);
+      const data = await fetchAllPages((from, to) => supabase.from('admin_series_overview').select('*').order('id').range(from, to));
       return data.map(toOverviewRow).filter((row): row is OverviewRow => row !== null);
     },
   });

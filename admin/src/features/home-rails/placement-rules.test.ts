@@ -110,3 +110,30 @@ describe('stale and failed placements', () => {
     ]);
   });
 });
+
+describe('trending rank uniqueness', () => {
+  const rank = (id: string, trending_rank: number | null, title = id): PlacementRow => ({
+    id,
+    title,
+    status: 'live',
+    poster_url: null,
+    playable_episodes: 3,
+    hero_position: null,
+    trending_rank,
+  });
+
+  it('blocks a changed rank that another series already holds', () => {
+    const errors = validatePlacements([rank('a', 1, 'Alpha'), rank('b', null, 'Beta')], { b: { trending_rank: 1 } });
+    expect(errors.b?.trending_rank).toContain('Trending 1 is also set on “Alpha”');
+    expect(errors.a).toBeUndefined();
+  });
+
+  it('allows a free rank and a swap that ends unique', () => {
+    expect(validatePlacements([rank('a', 1), rank('b', null)], { b: { trending_rank: 2 } })).toEqual({});
+    expect(validatePlacements([rank('a', 1), rank('b', 2)], { a: { trending_rank: 2 }, b: { trending_rank: 1 } })).toEqual({});
+  });
+
+  it('does not block unrelated rows when saved data already repeats a rank', () => {
+    expect(validatePlacements([rank('a', 3), rank('b', 3), rank('c', null)], { c: { trending_rank: 9 } })).toEqual({});
+  });
+});

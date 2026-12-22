@@ -1,3 +1,4 @@
+import { fetchAllPages } from '../../lib/paging';
 import { supabase } from '../../lib/supabase';
 import type { Tables, TablesUpdate } from '../../types/database';
 import { toEditorEpisode, type EditorEpisode, type SeriesFormValues } from './editor-rules';
@@ -15,15 +16,15 @@ export async function fetchSeries(id: string): Promise<Tables<'series'> | null> 
 }
 
 export async function fetchEpisodes(seriesId: string): Promise<EditorEpisode[]> {
-  const { data, error } = await supabase.from('episodes').select('*').eq('series_id', seriesId).order('position');
-  fail(error);
-  return (data ?? []).map(toEditorEpisode).filter((episode): episode is EditorEpisode => episode !== null);
+  const data = await fetchAllPages((from, to) =>
+    supabase.from('episodes').select('*').eq('series_id', seriesId).order('position').order('id').range(from, to),
+  );
+  return data.map(toEditorEpisode).filter((episode): episode is EditorEpisode => episode !== null);
 }
 
 export async function fetchSeriesIds(): Promise<string[]> {
-  const { data, error } = await supabase.from('series').select('id');
-  fail(error);
-  return (data ?? []).map((row) => row.id);
+  const data = await fetchAllPages((from, to) => supabase.from('series').select('id').order('id').range(from, to));
+  return data.map((row) => row.id);
 }
 
 function blankToNull(value: string): string | null {
