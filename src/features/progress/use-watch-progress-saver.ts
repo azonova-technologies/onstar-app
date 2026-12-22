@@ -45,15 +45,23 @@ export function useWatchProgressSaver(seriesId: string, episodes: readonly Episo
     const { seriesId: id, episodes: list, queryClient: client } = context.current;
     if (!position || !id) return;
     if (!shouldSaveProgress(position, peekWatchProgress(id), last.current)) return;
+    const previous = last.current;
     last.current = { episodeNumber: position.episodeNumber, positionSeconds: position.positionSeconds };
     const stored = progressToStore({ seriesId: id, ...position }, list);
     const refetchType = PROGRESS_REFETCH_REASONS.includes(reason) ? 'active' : 'none';
-    void saveWatchProgress(stored).then(() =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: seriesQueryKey(id), refetchType }),
-        client.invalidateQueries({ queryKey: HOME_FEED_QUERY_KEY, refetchType }),
-        client.invalidateQueries({ queryKey: [COLLECTION_QUERY_KEY], refetchType }),
-      ]),
+    saveWatchProgress(stored).then(
+      () =>
+        Promise.all([
+          client.invalidateQueries({ queryKey: seriesQueryKey(id), refetchType }),
+          client.invalidateQueries({ queryKey: HOME_FEED_QUERY_KEY, refetchType }),
+          client.invalidateQueries({ queryKey: [COLLECTION_QUERY_KEY], refetchType }),
+        ]),
+      () => {
+        // Storage rejected the write: nothing was saved, so let a later tick try again.
+        if (last.current?.episodeNumber === position.episodeNumber && last.current.positionSeconds === position.positionSeconds) {
+          last.current = previous;
+        }
+      },
     );
   }, []);
 
