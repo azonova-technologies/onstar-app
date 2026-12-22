@@ -39,6 +39,15 @@ export function initialSavedState(source: CatalogueSource): Pick<SavesState, 'sa
   };
 }
 
+/** A list stored by an earlier build may still hold the sample entries (same id and sample save time): drop them. */
+function withoutSample(ids: Record<string, true>, meta: Record<string, SavedSeriesMeta>) {
+  const keep = Object.keys(ids).filter((id) => MOCK_SAVED_SERIES[id]?.savedAt !== meta[id]?.savedAt);
+  return {
+    savedIds: Object.fromEntries(keep.map((id) => [id, true as const])),
+    savedMeta: Object.fromEntries(keep.flatMap((id) => (meta[id] ? [[id, meta[id]]] : []))),
+  };
+}
+
 /**
  * Saves live on this device as the instant/offline copy; the account sync (src/features/sync, W3) mirrors them to Supabase.
  * For You's Save, the Player rail, the phone bookmark, desktop My List and the My List tab all go
@@ -102,7 +111,8 @@ export const useSavesStore = create<SavesState>()(
       merge: (persisted, current) => {
         const stored = (persisted ?? {}) as Partial<Pick<SavesState, 'savedIds' | 'savedMeta'>>;
         if (!stored.savedIds) return current;
-        return { ...current, savedIds: stored.savedIds, savedMeta: stored.savedMeta ?? {} };
+        const kept = catalogueSource() === 'mock' ? { savedIds: stored.savedIds, savedMeta: stored.savedMeta ?? {} } : withoutSample(stored.savedIds, stored.savedMeta ?? {});
+        return { ...current, ...kept };
       },
     },
   ),

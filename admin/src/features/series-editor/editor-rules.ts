@@ -30,7 +30,8 @@ export const MAX_EPISODE_SECONDS = 300;
 export const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
 export const MAX_POSTER_BYTES = 2 * 1024 * 1024;
 export const STUCK_UPLOAD_MS = 2 * 60 * 60 * 1000;
-export const HERO_SLOTS = 6;
+/** Featured banner capacity. Keep in step with `series_hero_position_check` in the database. */
+export const HERO_SLOTS = 20;
 
 function isVideoStatus(value: string): value is VideoStatus {
   return value === 'uploading' || value === 'processing' || value === 'ready' || value === 'failed';

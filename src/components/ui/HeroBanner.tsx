@@ -63,6 +63,8 @@ function HeroScroll({ slides, width, height, topInset = 0, still = false }: Hero
   const reduced = useReducedMotion();
   const ref = useRef<ScrollView>(null);
   const count = slides.length;
+  // Many featured series: shrink each dot's touch width so the row still fits the screen (down to 14 px).
+  const dotHitWidth = Math.max(14, Math.min(Layout.minTouchTarget, Math.floor((width - 32) / Math.max(1, count))));
   const loop = count > 1;
   const items = useMemo(() => (loop ? [slides[count - 1], ...slides, slides[0]] : slides), [slides, count, loop]);
   const [w, setW] = useState(width);
@@ -182,7 +184,7 @@ function HeroScroll({ slides, width, height, topInset = 0, still = false }: Hero
       </ScrollView>
         <View role="tablist" aria-label="Choose featured series" style={styles.dots}>
           {slides.map((slide, i) => (
-            <Pressable key={slide.id} role="tab" aria-selected={i === index} aria-label={`Featured ${i + 1} of ${slides.length}`} onPress={() => goTo(i)} style={styles.dotHit}>
+            <Pressable key={slide.id} role="tab" aria-selected={i === index} aria-label={`Featured ${i + 1} of ${slides.length}`} onPress={() => goTo(i)} style={[styles.dotHit, { minWidth: dotHitWidth }]}>
               <View style={[styles.dot, i === index ? styles.dotOn : null]} />
             </Pressable>
           ))}

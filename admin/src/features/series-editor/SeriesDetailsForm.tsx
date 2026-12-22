@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { requestPosterUpload, uploadPosterFile } from '../../lib/uploads';
 import { capitalise, freeLabel } from '../../lib/format';
+import { confirmDiscard, useUnsavedGuard } from '../../lib/unsaved-guard';
 import {
   checkPosterFile,
   GENRES,
@@ -23,6 +24,8 @@ type Props = {
   saveError: string | null;
   onSave: (values: SeriesFormValues) => void;
   onCancel: () => void;
+  /** Reports whether the form holds unsaved edits, so the page can ask before switching away. */
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 const FIELD = 'mt-1 w-full rounded-lg border-2 border-line px-3 py-1.5';
@@ -32,10 +35,12 @@ function options(list: readonly string[], current: string): string[] {
 }
 
 /** Wireframe p.3. Free-episode stepper is the only place free access is set. */
-export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onSave, onCancel }: Props) {
+export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onSave, onCancel, onDirtyChange }: Props) {
   const [values, setValues] = useState<SeriesFormValues>(saved);
   const [tagsText, setTagsText] = useState(saved.tags.join(', '));
   const [castText, setCastText] = useState(saved.cast_members.join(', '));
+  // Kept as text so the box can be emptied; an empty box means 0 (not set).
+  const [plannedText, setPlannedText] = useState(saved.planned_episodes > 0 ? String(saved.planned_episodes) : '');
   const [posterBusy, setPosterBusy] = useState(false);
   const [bannerBusy, setBannerBusy] = useState(false);
 
@@ -45,6 +50,11 @@ export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onS
   );
   const errors = useMemo(() => validateSeriesForm(current), [current]);
   const dirty = isDirty(saved, current);
+  useUnsavedGuard(dirty);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
   const set = <K extends keyof SeriesFormValues>(key: K, value: SeriesFormValues[K]) => setValues((v) => ({ ...v, [key]: value }));
 
   const stepperId = 'free-count';
@@ -185,8 +195,12 @@ export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onS
               id="s-planned"
               type="number"
               min={0}
-              value={values.planned_episodes}
-              onChange={(e) => set('planned_episodes', e.target.value === '' ? 0 : Number(e.target.value))}
+              value={plannedText}
+              placeholder="Not set"
+              onChange={(e) => {
+                setPlannedText(e.target.value);
+                set('planned_episodes', e.target.value === '' ? 0 : Number(e.target.value));
+              }}
               aria-invalid={Boolean(errors.planned_episodes)}
               className={FIELD}
             />
@@ -222,7 +236,7 @@ export function SeriesDetailsForm({ saved, posterScopeId, saving, saveError, onS
           {saveError ? <span className="ml-3 text-red-800">{saveError}</span> : null}
         </p>
         <div className="flex gap-2">
-          <button type="button" onClick={onCancel} className="rounded-lg border-2 border-line px-4 py-2 text-sm font-semibold hover:bg-neutral-100">
+          <button type="button" onClick={() => (!dirty || confirmDiscard() ? onCancel() : undefined)} className="rounded-lg border-2 border-line px-4 py-2 text-sm font-semibold hover:bg-neutral-100">
             Cancel
           </button>
           <button

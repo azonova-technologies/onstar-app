@@ -2,6 +2,7 @@ import { HOME_COPY } from '@/constants/home';
 import { SEARCH_COPY, SEARCH_LIMITS, SEARCH_QUERY_KEY } from '@/constants/search';
 import { DEFAULT_LANGUAGE_IDS, LANGUAGES } from '@/constants/taste-picker';
 import { loadCatalogue } from '@/features/catalogue/catalogue';
+import { catalogueSource } from '@/lib/catalogue-source';
 import { MOCK_TRENDING_SEARCHES } from '@/data/mock-search';
 import { genreLabel, languageLabel } from '@/features/home/home-feed';
 import { pageOf } from '@/lib/paging';
@@ -26,9 +27,22 @@ export async function fetchSearch({ query, filter, cursor }: SearchRequest): Pro
   return pageOfResults(results, cursor, SEARCH_LIMITS.pageSize);
 }
 
-/** Popular queries for the idle screen (decision E). Replace the body when an API exists. */
+/**
+ * Popular queries for the idle screen (decision E). Live: the admin-managed `search_suggestions` table, in
+ * `position` order; none means the section stays hidden. Sample mode (tests, `EXPO_PUBLIC_CATALOGUE_SOURCE=mock`)
+ * keeps the bundled list.
+ */
 export async function fetchTrendingSearches(): Promise<readonly string[]> {
-  return MOCK_TRENDING_SEARCHES.slice(0, SEARCH_LIMITS.trendingCount);
+  if (catalogueSource() === 'mock') return MOCK_TRENDING_SEARCHES.slice(0, SEARCH_LIMITS.trendingCount);
+  // Loaded on demand, like the catalogue: sample mode and unit tests never need the client.
+  const { supabase } = await import('@/lib/supabase');
+  const { data, error } = await supabase
+    .from('search_suggestions')
+    .select('term')
+    .order('position', { ascending: true })
+    .limit(SEARCH_LIMITS.trendingCount);
+  if (error) throw new Error(`Couldn't load trending searches: ${error.message}`);
+  return ((data ?? []) as { term: string }[]).map((row) => row.term);
 }
 
 /** Query key per normalised query + filter, so a slow older answer can't fill a newer search (decision C). */

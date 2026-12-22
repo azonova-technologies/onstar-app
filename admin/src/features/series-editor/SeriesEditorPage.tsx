@@ -10,6 +10,7 @@ import {
   freeLabel,
   type SeriesStatus,
 } from '../../lib/format';
+import { confirmDiscard } from '../../lib/unsaved-guard';
 import { DeleteSeriesDialog } from './DeleteSeriesDialog';
 import { DropZone } from './DropZone';
 import {
@@ -88,6 +89,15 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
   const replaceTarget = useRef<string | null>(null);
   const replaceInput = useRef<HTMLInputElement>(null);
   const adding = useRef(false);
+  const detailsDirty = useRef(false);
+  const onDetailsDirty = useCallback((dirty: boolean) => {
+    detailsDirty.current = dirty;
+  }, []);
+  /** Leaving the details form with edits asks first. */
+  const leaveDetails = () => {
+    if (detailsDirty.current && !confirmDiscard()) return;
+    setView('episodes');
+  };
 
   const now = new Date();
   const episodes = useMemo(() => sortByPosition(episodesQuery.data ?? []), [episodesQuery.data]);
@@ -271,7 +281,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setView(view === 'details' ? 'episodes' : 'details')}
+              onClick={() => (view === 'details' ? leaveDetails() : setView('details'))}
               className="rounded-lg border-2 border-line px-3 py-1.5 text-sm font-semibold hover:bg-neutral-100"
             >
               {view === 'details' ? 'Back to episodes' : 'Edit series details'}
@@ -324,6 +334,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
           saveError={saveError}
           onSave={(values) => void onSaveSeries(values)}
           onCancel={() => (isNew ? void navigate('/') : setView('episodes'))}
+          onDirtyChange={onDetailsDirty}
         />
       </div>
     );

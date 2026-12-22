@@ -40,6 +40,7 @@ export function sortPlacements(rows: readonly PlacementRow[]): PlacementRow[] {
 export function validatePlacements(rows: readonly PlacementRow[], edits: PlacementEdits): PlacementErrors {
   const errors: PlacementErrors = {};
   const holders = new Map<number, PlacementRow[]>();
+  const rankHolders = new Map<number, PlacementRow[]>();
   for (const row of rows) {
     const { hero_position, trending_rank } = effectivePlacement(row, edits);
     // A value that is still what the database holds is never blocked here: a series that was unpublished
@@ -63,6 +64,8 @@ export function validatePlacements(rows: readonly PlacementRow[], edits: Placeme
     }
     if (trending_rank !== null && trending_rank !== row.trending_rank && (!Number.isInteger(trending_rank) || trending_rank < 1)) {
       errors[row.id] = { ...errors[row.id], trending_rank: 'Enter 1 or more' };
+    } else if (trending_rank !== null && Number.isInteger(trending_rank) && trending_rank >= 1) {
+      rankHolders.set(trending_rank, [...(rankHolders.get(trending_rank) ?? []), row]);
     }
   }
   for (const [position, sharing] of holders) {
@@ -71,6 +74,15 @@ export function validatePlacements(rows: readonly PlacementRow[], edits: Placeme
       if (effectivePlacement(row, edits).hero_position === row.hero_position) continue;
       const others = sharing.filter((other) => other.id !== row.id).map((other) => `“${other.title}”`);
       errors[row.id] = { ...errors[row.id], hero_position: `Featured ${position} is also set on ${others.join(', ')}` };
+    }
+  }
+  // Two series on one Trending place would tie in the app, so a changed rank can't repeat another series' rank.
+  for (const [rank, sharing] of rankHolders) {
+    if (sharing.length < 2) continue;
+    for (const row of sharing) {
+      if (effectivePlacement(row, edits).trending_rank === row.trending_rank) continue;
+      const others = sharing.filter((other) => other.id !== row.id).map((other) => `“${other.title}”`);
+      errors[row.id] = { ...errors[row.id], trending_rank: `Trending ${rank} is also set on ${others.join(', ')}` };
     }
   }
   return errors;
