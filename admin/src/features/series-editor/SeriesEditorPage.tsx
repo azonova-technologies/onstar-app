@@ -166,7 +166,7 @@ function SeriesEditorPage({ id }: { id: string | undefined }) {
   }
 
   function pickVideoFor(episode: EditorEpisode): void {
-    if (episode.is_published && !window.confirm('This episode is live. Replacing the video hides it from the app until the new video is ready. Continue?')) {
+    if (episode.is_published && !window.confirm('This episode is live. Replacing the video hides it from the app until the new video is ready (if the upload fails, the current video is kept). Continue?')) {
       return;
     }
     replaceTarget.current = episode.id;

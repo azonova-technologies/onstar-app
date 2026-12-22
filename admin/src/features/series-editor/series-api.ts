@@ -180,3 +180,17 @@ export async function fetchEpisodeVideoState(episodeId: string): Promise<Episode
   if (!data) throw new Error('The episode no longer exists');
   return data;
 }
+
+/**
+ * Puts a row back to `state` after a replacement/retry upload failed. The Edge Function overwrites
+ * stream_uid/status/duration/thumbnail when it issues the ticket (the Stream webhook finds the row by
+ * stream_uid, so the new uid has to be on it), so the browser keeps the previous values and writes them back.
+ * Guarded: it only touches a row that is still 'uploading' (and, when known, still holds `pendingUid`), so
+ * it is a no-op when the ticket was never issued or a newer upload/webhook has already moved the row on.
+ */
+export async function restoreEpisodeVideo(episodeId: string, state: EpisodeVideoState, pendingUid?: string): Promise<void> {
+  let query = supabase.from('episodes').update(state).eq('id', episodeId).eq('video_status', 'uploading');
+  if (pendingUid) query = query.eq('stream_uid', pendingUid);
+  const { error } = await query;
+  fail(error);
+}

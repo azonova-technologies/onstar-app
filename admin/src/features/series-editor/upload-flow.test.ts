@@ -48,6 +48,36 @@ describe('uploadEpisodeVideo failures (W14/W15)', () => {
     expect(api.markFailed).not.toHaveBeenCalled();
   });
 
+  it('Replace of a ready episode: ticket error is shown and the previous video stays', async () => {
+    api.fetchEpisodeVideoState.mockResolvedValue(ready);
+    uploads.requestVideoUpload.mockRejectedValue(new Error('Not an admin'));
+    const { errors } = await run();
+    expect(errors[0]).toContain('Not an admin');
+    expect(api.markFailed).not.toHaveBeenCalled();
+    // The edge function may have swapped the row before the response was lost: undo only if it did.
+    expect(api.restoreEpisodeVideo).toHaveBeenCalledWith('e', ready, undefined);
+  });
+
+  it('Replace whose bytes fail to upload: the previous ready video is restored, not marked failed', async () => {
+    api.fetchEpisodeVideoState.mockResolvedValue(ready);
+    uploads.requestVideoUpload.mockResolvedValue({ uploadUrl: 'u', uid: 'new' });
+    uploads.uploadVideoFile.mockRejectedValue(new Error('Network error during upload'));
+    const { errors } = await run();
+    expect(api.restoreEpisodeVideo).toHaveBeenCalledWith('e', ready, 'new');
+    expect(api.markFailed).not.toHaveBeenCalled();
+    expect(errors[0]).toContain('Network error during upload');
+    expect(errors[0]).toContain('previous video');
+  });
+
+  it('Retry of a failed episode whose bytes fail: row goes back to the old failed state', async () => {
+    api.fetchEpisodeVideoState.mockResolvedValue(failedRow);
+    uploads.requestVideoUpload.mockResolvedValue({ uploadUrl: 'u', uid: 'new' });
+    uploads.uploadVideoFile.mockRejectedValue(new Error('Upload failed (500)'));
+    const { errors } = await run();
+    expect(api.restoreEpisodeVideo).toHaveBeenCalledWith('e', failedRow, 'new');
+    expect(errors[0]).toContain('Upload failed (500)');
+  });
+
   it('Brand-new episode: failure after the ticket marks the row failed (nothing to restore)', async () => {
     api.fetchEpisodeVideoState.mockResolvedValue(fresh);
     uploads.requestVideoUpload.mockResolvedValue({ uploadUrl: 'u', uid: 'new' });
@@ -72,6 +102,15 @@ describe('uploadEpisodeVideo failures (W14/W15)', () => {
     expect(uploads.requestVideoUpload).not.toHaveBeenCalled();
     expect(errors[0]).toContain('rls');
     expect(done).toBe(1);
+  });
+
+  it('reports when the restore itself fails', async () => {
+    api.fetchEpisodeVideoState.mockResolvedValue(ready);
+    uploads.requestVideoUpload.mockResolvedValue({ uploadUrl: 'u', uid: 'new' });
+    uploads.uploadVideoFile.mockRejectedValue(new Error('net'));
+    api.restoreEpisodeVideo.mockRejectedValue(new Error('db down'));
+    const { errors } = await run();
+    expect(errors[0]).toContain('db down');
   });
 
   it('success path still marks processing and reports no error', async () => {
