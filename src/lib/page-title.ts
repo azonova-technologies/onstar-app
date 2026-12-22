@@ -28,6 +28,7 @@ const STATIC_TITLES: Record<string, string> = {
   '/delete-account': 'Delete account',
   '/edit-profile': 'Edit profile',
   '/feedback': 'Feedback',
+  '/design-lab': 'Design lab',
 };
 
 /** "Home · OnStar". The splash route is just "OnStar". */
