@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,10 +17,14 @@ export function PhoneSignInScreen() {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // `busy` only updates on the next render; this blocks a second Enter / tap inside the same frame.
+  const sendingRef = useRef(false);
 
   const submit = async () => {
     const phone = normalizePhone(value);
     if (!phone) return setError(PHONE_COPY.invalidNumber);
+    if (sendingRef.current) return;
+    sendingRef.current = true;
     setError(null);
     setBusy(true);
     try {
@@ -29,6 +33,7 @@ export function PhoneSignInScreen() {
     } catch (failure) {
       setError(failure instanceof OtpError && failure.kind === 'rate-limited' ? PHONE_COPY.rateLimited : PHONE_COPY.sendError);
     } finally {
+      sendingRef.current = false;
       setBusy(false);
     }
   };

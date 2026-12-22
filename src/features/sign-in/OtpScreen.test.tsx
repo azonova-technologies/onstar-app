@@ -73,4 +73,23 @@ describe('OtpScreen (R3)', () => {
       jest.useRealTimers();
     }
   });
+
+  it('a double-tap on Resend sends one code while the request is in flight', async () => {
+    jest.useFakeTimers();
+    try {
+      let finish!: () => void;
+      mockRequest.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
+      await render(<OtpScreen />);
+      for (let i = 0; i < RESEND_SECONDS; i += 1) await act(async () => void jest.advanceTimersByTime(1000));
+      const resend = screen.getByRole('button', { name: PHONE_COPY.resend });
+      // Both taps land before React re-renders.
+      const taps = [fireEvent.press(resend), fireEvent.press(resend)];
+      expect(mockRequest).toHaveBeenCalledTimes(1);
+      await act(async () => finish());
+      await Promise.all(taps);
+      expect(screen.getByText(PHONE_COPY.resent)).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

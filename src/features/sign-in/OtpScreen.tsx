@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -29,6 +29,9 @@ export function OtpScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [seconds, setSeconds] = useState(RESEND_SECONDS);
+  // State updates land on the next render; these block a second tap inside the same frame.
+  const verifyingRef = useRef(false);
+  const resendingRef = useRef(false);
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -42,7 +45,8 @@ export function OtpScreen() {
   };
 
   const submit = async (value = code) => {
-    if (value.length !== OTP_LENGTH || busy) return;
+    if (value.length !== OTP_LENGTH || busy || verifyingRef.current) return;
+    verifyingRef.current = true;
     setError(null);
     setBusy(true);
     try {
@@ -50,11 +54,14 @@ export function OtpScreen() {
       await finish();
     } catch (failure) {
       setError(FAILURE_COPY[failure instanceof OtpError ? failure.kind : 'network']);
+      verifyingRef.current = false;
       setBusy(false);
     }
   };
 
   const resend = async () => {
+    if (resendingRef.current) return;
+    resendingRef.current = true;
     setError(null);
     try {
       await requestOtp(phone);
@@ -63,6 +70,8 @@ export function OtpScreen() {
       setNotice(PHONE_COPY.resent);
     } catch (failure) {
       setError(failure instanceof OtpError && failure.kind === 'rate-limited' ? PHONE_COPY.rateLimited : PHONE_COPY.sendError);
+    } finally {
+      resendingRef.current = false;
     }
   };
 
