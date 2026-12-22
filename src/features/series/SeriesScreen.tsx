@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
 import { BackButton } from '@/components/BackButton';
+import { PageTitle } from '@/components/PageTitle';
 import { ComingSoonToast } from '@/components/ComingSoonToast';
 import { HOME_LAYOUT } from '@/constants/home';
 import { SERIES_COPY, SERIES_LAYOUT, SERIES_PARAMS } from '@/constants/series';
@@ -60,13 +61,16 @@ export function SeriesScreen() {
 
   if (!isKnownSeriesId(seriesId) || query.error instanceof SeriesNotFoundError) {
     return (
-      <GridNotFound
-        title={SERIES_COPY.notFound}
-        activeNav={null}
-        onBack={nav.back}
-        onSearch={nav.openSearch}
-        onHome={nav.goHome}
-      />
+      <>
+        <PageTitle page={SERIES_COPY.notFound} />
+        <GridNotFound
+          title={SERIES_COPY.notFound}
+          activeNav={null}
+          onBack={nav.back}
+          onSearch={nav.openSearch}
+          onHome={nav.goHome}
+        />
+      </>
     );
   }
 
@@ -86,6 +90,7 @@ export function SeriesScreen() {
 
   return (
     <View testID="series-screen" style={[styles.screen, { backgroundColor: theme.background }]}>
+      <PageTitle page={detail.series.title} />
       {isWide ? (
         <SeriesDesktop
           detail={detail}
