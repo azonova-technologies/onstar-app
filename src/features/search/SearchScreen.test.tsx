@@ -250,6 +250,15 @@ describe('SearchScreen', () => {
       expect(screen.getByTestId('search-announcement')).toHaveTextContent(SEARCH_COPY.noResults('zzqx'));
     });
 
+    it('shows “No results” for a punctuation-only query', async () => {
+      await renderSearch();
+      await typeQuery('!!!');
+
+      const empty = screen.getByTestId('search-no-results');
+      expect(within(empty).getByRole('heading', { name: SEARCH_COPY.noResults('!!!') })).toBeTruthy();
+      expect(screen.getByTestId('search-announcement')).toHaveTextContent(SEARCH_COPY.noResults('!!!'));
+    });
+
     it('shows an error with Try again', async () => {
       fetchSearchMock.mockRejectedValueOnce(new Error('offline'));
       await renderSearch();
