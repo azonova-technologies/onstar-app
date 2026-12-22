@@ -4,9 +4,9 @@ import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { BackHandler, Platform, type View } from 'react-native';
 
-import { QUERY_KEYS } from '@/constants/profile';
 import { languagesEditHref, ROUTES, signInFromSettingsHref } from '@/constants/routes';
 import { FALLBACK_APP_VERSION, SETTINGS_COPY, TOGGLE_LABELS } from '@/constants/settings';
+import { clearUserDataOnLogout } from '@/features/delete-account/reset-device-stores';
 import { languageValue } from '@/features/profile/profile';
 import { accountKind, qualityLabel, versionLine, videoQualityValue } from '@/features/settings/settings';
 import { logOut } from '@/features/settings/settings-actions';
@@ -126,10 +126,10 @@ export function useSettings() {
 
   const logOutMutation = useMutation({
     mutationFn: logOut,
-    onSuccess: () => {
-      // The account's cached profile reads go with it; device stores (My List, History…) stay (6.2-J).
-      queryClient.removeQueries({ queryKey: [QUERY_KEYS.profilePreferences] });
-      queryClient.removeQueries({ queryKey: [QUERY_KEYS.profileSettings] });
+    onSuccess: async () => {
+      // W5: the next person on this device starts clean: My List, likes, History, inbox, recent
+      // searches and every cached query go with the session. Device settings stay (6.2-J).
+      await clearUserDataOnLogout(queryClient);
       setDialog(null);
       router.replace(ROUTES.signIn);
     },
