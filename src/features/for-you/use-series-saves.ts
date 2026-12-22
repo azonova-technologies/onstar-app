@@ -5,6 +5,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { tapHaptic } from '@/lib/haptics';
 import { STORAGE_KEYS } from '@/constants/storage-keys';
 import { MOCK_SAVED_SERIES } from '@/data/mock-my-list';
+import { notifySync } from '@/features/sync/sync-notify';
+import { catalogueSource, type CatalogueSource } from '@/lib/catalogue-source';
 import type { SavedSeriesMeta } from '@/types/my-list';
 
 type SavedEntries = Readonly<Record<string, SavedSeriesMeta>>;
@@ -24,20 +26,29 @@ type SavesState = {
   markSeen: (seriesId: string, releasedEpisodeCount: number) => void;
 };
 
-/** First run only: the sample list, so every My List status shows (5.1-N). */
-const SAMPLE_IDS = Object.fromEntries(Object.keys(MOCK_SAVED_SERIES).map((id) => [id, true as const]));
+/**
+ * First run only. The mock catalogue starts with the sample list, so every My List status shows
+ * (5.1-N). The live catalogue starts empty: the sample ids are not real series, and a real person
+ * must not get them (nor have them pushed to their account).
+ */
+export function initialSavedState(source: CatalogueSource): Pick<SavesState, 'savedIds' | 'savedMeta'> {
+  if (source === 'live') return { savedIds: {}, savedMeta: {} };
+  return {
+    savedIds: Object.fromEntries(Object.keys(MOCK_SAVED_SERIES).map((id) => [id, true as const])),
+    savedMeta: { ...MOCK_SAVED_SERIES },
+  };
+}
 
 /**
- * Saves live on this device until a My List table exists (3.1-N), like `useLikesStore`.
+ * Saves live on this device as the instant/offline copy; the account sync (src/features/sync, W3) mirrors them to Supabase.
  * For You's Save, the Player rail, the phone bookmark, desktop My List and the My List tab all go
  * through this store, so they stay in sync across screens.
  */
 export const useSavesStore = create<SavesState>()(
   persist(
     (set, get) => ({
-      savedIds: SAMPLE_IDS,
-      savedMeta: { ...MOCK_SAVED_SERIES },
-      toggle: (seriesId, releasedEpisodeCount, now = new Date()) =>
+      ...initialSavedState(catalogueSource()),
+      toggle: (seriesId, releasedEpisodeCount, now = new Date()) => {
         set((state) => {
           const { [seriesId]: wasSaved, ...restIds } = state.savedIds;
           const { [seriesId]: _previous, ...restMeta } = state.savedMeta;
@@ -45,7 +56,9 @@ export const useSavesStore = create<SavesState>()(
           const meta: SavedSeriesMeta = { savedAt: now.toISOString() };
           if (releasedEpisodeCount !== undefined) meta.seenReleasedCount = releasedEpisodeCount;
           return { savedIds: { ...restIds, [seriesId]: true }, savedMeta: { ...restMeta, [seriesId]: meta } };
-        }),
+        });
+        notifySync('save', seriesId);
+      },
       removeMany: (seriesIds) => {
         const { savedIds, savedMeta } = get();
         const removed: Record<string, SavedSeriesMeta> = {};
@@ -58,24 +71,28 @@ export const useSavesStore = create<SavesState>()(
           delete nextMeta[id];
         }
         set({ savedIds: nextIds, savedMeta: nextMeta });
+        for (const id of Object.keys(removed)) notifySync('save', id);
         return removed;
       },
-      restore: (entries) =>
+      restore: (entries) => {
         set((state) => ({
           savedIds: { ...state.savedIds, ...Object.fromEntries(Object.keys(entries).map((id) => [id, true as const])) },
           savedMeta: { ...state.savedMeta, ...entries },
-        })),
-      markSeen: (seriesId, releasedEpisodeCount) =>
-        set((state) => {
-          const meta = state.savedMeta[seriesId];
-          if (!state.savedIds[seriesId] || meta?.seenReleasedCount === releasedEpisodeCount) return state;
-          return {
-            savedMeta: {
-              ...state.savedMeta,
-              [seriesId]: { savedAt: meta?.savedAt ?? new Date(0).toISOString(), seenReleasedCount: releasedEpisodeCount },
-            },
-          };
-        }),
+        }));
+        for (const id of Object.keys(entries)) notifySync('save', id);
+      },
+      markSeen: (seriesId, releasedEpisodeCount) => {
+        const before = get();
+        const meta = before.savedMeta[seriesId];
+        if (!before.savedIds[seriesId] || meta?.seenReleasedCount === releasedEpisodeCount) return;
+        set({
+          savedMeta: {
+            ...before.savedMeta,
+            [seriesId]: { savedAt: meta?.savedAt ?? new Date(0).toISOString(), seenReleasedCount: releasedEpisodeCount },
+          },
+        });
+        notifySync('save', seriesId);
+      },
     }),
     {
       name: STORAGE_KEYS.savedSeries,

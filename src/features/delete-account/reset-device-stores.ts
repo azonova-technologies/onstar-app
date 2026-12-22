@@ -5,6 +5,7 @@ import { useSavesStore } from '@/features/for-you/use-series-saves';
 import { useNotificationsStore } from '@/features/notifications/notifications-store';
 import { useWatchProgressStore } from '@/features/progress/watch-progress-store';
 import { useRecentSearchesStore } from '@/features/search/use-recent-searches';
+import { useSyncStore } from '@/features/sync/sync-state';
 import { useSettingsStore } from '@/features/settings/settings-store';
 
 export type PersistedStore = {
@@ -20,6 +21,8 @@ export const USER_DATA_STORES = [
   useNotificationsStore,
   useWatchProgressStore,
   useRecentSearchesStore,
+  // W3: whose data this is and what is still waiting to be sent; must go with the data.
+  useSyncStore,
 ] as unknown as PersistedStore[];
 
 /** Every account store: the user-data ones plus device settings (reset on account deletion only). */

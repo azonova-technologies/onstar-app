@@ -49,7 +49,7 @@ export function useWatchProgressSaver(seriesId: string, episodes: readonly Episo
     last.current = { episodeNumber: position.episodeNumber, positionSeconds: position.positionSeconds };
     const stored = progressToStore({ seriesId: id, ...position }, list);
     const refetchType = PROGRESS_REFETCH_REASONS.includes(reason) ? 'active' : 'none';
-    saveWatchProgress(stored).then(
+    saveWatchProgress(stored, { urgent: reason !== 'interval' }).then(
       () =>
         Promise.all([
           client.invalidateQueries({ queryKey: seriesQueryKey(id), refetchType }),

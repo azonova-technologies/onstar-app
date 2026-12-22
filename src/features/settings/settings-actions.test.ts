@@ -3,6 +3,7 @@ import { PostgrestError, type Session, type User } from '@supabase/supabase-js';
 import { SETTINGS_DEFAULTS } from '@/constants/settings';
 import { fetchProfileSettings, logOut, saveProfileSetting } from '@/features/settings/settings-actions';
 import { saveLanguagePreferences } from '@/features/taste-picker/save-preferences-action';
+import { setSyncHandler } from '@/features/sync/sync-notify';
 import { supabase } from '@/lib/supabase';
 
 const mockQuery = { select: jest.fn(), update: jest.fn(), eq: jest.fn(), single: jest.fn() };
@@ -89,5 +90,17 @@ describe('settings actions (6.2)', () => {
 
     signOut.mockResolvedValueOnce({ error: new Error('offline') as never });
     await expect(logOut()).rejects.toThrow('offline');
+  });
+
+  it('Log out first lets pending saves/progress reach the account, then signs out (W3)', async () => {
+    const order: string[] = [];
+    setSyncHandler({ notify: jest.fn(), flushAll: async () => void order.push('flush') });
+    signOut.mockImplementationOnce(async () => {
+      order.push('signOut');
+      return { error: null };
+    });
+    await logOut();
+    setSyncHandler(null);
+    expect(order).toEqual(['flush', 'signOut']);
   });
 });

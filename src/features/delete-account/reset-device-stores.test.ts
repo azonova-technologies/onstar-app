@@ -8,6 +8,7 @@ import { useNotificationsStore } from '@/features/notifications/notifications-st
 import { useWatchProgressStore } from '@/features/progress/watch-progress-store';
 import { useRecentSearchesStore } from '@/features/search/use-recent-searches';
 import { useSettingsStore } from '@/features/settings/settings-store';
+import { useSyncStore } from '@/features/sync/sync-state';
 import { clearUserDataOnLogout } from '@/features/delete-account/reset-device-stores';
 
 const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -24,9 +25,13 @@ describe('Logout clears the previous person’s device data (W5)', () => {
     await AsyncStorage.setItem(STORAGE_KEYS.savedSeries, JSON.stringify({ state: { x: 1 }, version: 0 }));
     await AsyncStorage.setItem(STORAGE_KEYS.hasSeenOnboarding, 'true');
 
+    useSyncStore.setState({ ownerId: 'alice', dirty: { 'like:a': { kind: 'like', seriesId: 'a', rev: 1, notBefore: 0, attempts: 0 } } });
+
     await clearUserDataOnLogout(new QueryClient());
     await flush();
 
+    expect(useSyncStore.getState().ownerId).toBeNull();
+    expect(useSyncStore.getState().dirty).toEqual({});
     for (const store of [useLikesStore, useSavesStore, useNotificationsStore, useWatchProgressStore, useRecentSearchesStore]) {
       expect(store.getState()).toEqual(store.getInitialState());
     }
