@@ -6,6 +6,7 @@ import { ROUTES } from '@/constants/routes';
 import { SIGN_IN_COPY } from '@/constants/sign-in';
 import { signInWithApple } from '@/features/sign-in/apple-auth';
 import { continueAsGuest, signInWithGoogle } from '@/features/sign-in/auth-actions';
+import { resolvePostSignInRoute } from '@/features/sign-in/resolve-post-sign-in-route';
 import type { SignInActions, SignInOrigin } from '@/types/auth';
 
 /**
@@ -28,8 +29,9 @@ export function useSignInActions(origin: SignInOrigin = 'launch'): SignInActions
   // Replace, not push: once signed in, back must not return to Sign in.
   // From Profile (6.1-J) or Settings (6.2-J) the viewer already picked (or skipped) their tastes:
   // straight back to where they came from.
+  // From launch, a returning user (profile already has genres) goes to Home; a new one picks tastes.
   const finishSignIn = () => {
-    if (origin === 'launch') router.replace(ROUTES.tastePicker);
+    if (origin === 'launch') void resolvePostSignInRoute().then((route) => router.replace(route));
     else if (router.canGoBack()) router.back();
     else router.replace(signInReturnRoute(origin));
   };

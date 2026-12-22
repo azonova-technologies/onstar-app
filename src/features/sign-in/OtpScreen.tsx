@@ -9,6 +9,7 @@ import { PHONE_COPY, SIGN_IN_COPY, SIGN_IN_LAYOUT } from '@/constants/sign-in';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { OnboardingButton } from '@/features/onboarding/OnboardingButton';
 import { formatPhone, MOCK_OTP_ENABLED, OTP_LENGTH, OtpError, requestOtp, RESEND_SECONDS, verifyOtp } from '@/features/sign-in/phone-auth';
+import { resolvePostSignInRoute } from '@/features/sign-in/resolve-post-sign-in-route';
 import { signInReturnRoute } from '@/features/sign-in/use-sign-in-actions';
 import type { SignInOrigin } from '@/types/auth';
 
@@ -35,8 +36,8 @@ export function OtpScreen() {
     return () => clearTimeout(id);
   }, [seconds]);
 
-  const finish = () => {
-    if (!from) router.replace(ROUTES.tastePicker);
+  const finish = async () => {
+    if (!from) router.replace(await resolvePostSignInRoute());
     else router.replace(signInReturnRoute(from as SignInOrigin));
   };
 
@@ -46,7 +47,7 @@ export function OtpScreen() {
     setBusy(true);
     try {
       await verifyOtp(phone, value);
-      finish();
+      await finish();
     } catch (failure) {
       setError(FAILURE_COPY[failure instanceof OtpError ? failure.kind : 'network']);
       setBusy(false);

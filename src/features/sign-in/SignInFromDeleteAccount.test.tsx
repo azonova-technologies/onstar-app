@@ -29,6 +29,9 @@ jest.mock('expo-router', () => {
     ),
   };
 });
+jest.mock('@/features/sign-in/resolve-post-sign-in-route', () => ({
+  resolvePostSignInRoute: jest.fn(async () => '/taste-picker'),
+}));
 jest.mock('@/features/sign-in/apple-auth', () => ({ signInWithApple: jest.fn() }));
 jest.mock('@/features/sign-in/auth-actions', () => ({
   signInWithGoogle: jest.fn(),

@@ -7,6 +7,7 @@ import { OtpError, RESEND_SECONDS } from '@/features/sign-in/phone-auth';
 const mockReplace = jest.fn();
 const mockVerify = jest.fn();
 const mockRequest = jest.fn();
+const mockResolveRoute = jest.fn();
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, back: jest.fn(), canGoBack: () => true, push: jest.fn() }),
@@ -17,11 +18,17 @@ jest.mock('@/features/sign-in/phone-auth', () => ({
   verifyOtp: (...args: unknown[]) => mockVerify(...args),
   requestOtp: (...args: unknown[]) => mockRequest(...args),
 }));
+jest.mock('@/features/sign-in/resolve-post-sign-in-route', () => ({
+  resolvePostSignInRoute: () => mockResolveRoute(),
+}));
 jest.mock('@/lib/supabase', () => ({ supabase: { auth: {} } }));
 jest.mock('@/features/sign-in/auth-actions', () => ({ continueAsGuest: jest.fn() }));
 
 describe('OtpScreen (R3)', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockResolveRoute.mockResolvedValue('/taste-picker');
+  });
 
   it('shows the number, verifies a full code and continues to the taste picker', async () => {
     mockVerify.mockResolvedValue(undefined);
@@ -31,6 +38,15 @@ describe('OtpScreen (R3)', () => {
     expect(mockVerify).toHaveBeenCalledWith('+919876543210', '123456');
     await act(async () => {});
     expect(mockReplace).toHaveBeenCalled();
+  });
+
+  it('sends a returning user (profile already has genres) Home instead of the taste picker', async () => {
+    mockVerify.mockResolvedValue(undefined);
+    mockResolveRoute.mockResolvedValue('/home');
+    await render(<OtpScreen />);
+    await fireEvent.changeText(screen.getByLabelText(PHONE_COPY.otpLabel), '123456');
+    await act(async () => {});
+    expect(mockReplace).toHaveBeenCalledWith('/home');
   });
 
   it('shows the invalid-code error and stays', async () => {
