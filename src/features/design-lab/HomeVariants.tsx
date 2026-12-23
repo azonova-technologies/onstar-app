@@ -52,7 +52,7 @@ function WordmarkFooter({ width }: { width: number }) {
   return (
     <GradientBox gradient={Gradients.wordmark} style={[styles.footer, { width }]}>
       <Text aria-hidden style={[Type.display, styles.footerWord]}>
-        OnStar
+        OnStar TV
       </Text>
       <Text style={[Type.caption, { color: Colors.dark.textSecondary }]}>Short dramas. Big feelings.</Text>
     </GradientBox>

@@ -31,8 +31,8 @@ export const WIDE_LAYOUT_BREAKPOINT = 768;
 export const DUMMY_COIN_BALANCE = 120;
 
 export const APP_NAV_COPY = {
-  brand: 'OnStar',
-  homeLink: 'OnStar, Home',
+  brand: 'OnStar TV',
+  homeLink: 'OnStar TV, Home',
   mainNavLabel: 'Main',
   tabsLabel: 'Sections',
   search: 'Search',

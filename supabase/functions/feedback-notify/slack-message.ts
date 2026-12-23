@@ -94,7 +94,7 @@ export function buildSlackMessage(payload: WebhookPayload | null | undefined): S
     .join('\n');
 
   const device = [
-    `OnStar ${text(record.app_version) || '?'}`,
+    `OnStar TV ${text(record.app_version) || '?'}`,
     [text(record.platform), text(record.os_version)].filter(Boolean).join(' ') || 'unknown device',
     text(record.app_language),
   ]
