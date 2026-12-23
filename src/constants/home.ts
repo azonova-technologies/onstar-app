@@ -67,6 +67,11 @@ export const HERO_CAROUSEL = {
   /** Desktop slide change: eased cross-fade, Ken Burns zoom on the artwork, text rising this far. */
   /** Transition B (2026-12-11): the new slide fades in over the old one, which stays fully shown until covered. */
   fadeMs: 700,
+  /** Android / iOS card carousel (2026-12-23), as shares of the screen width. */
+  cardWidthFraction: 0.65,
+  cardGapFraction: 0.075,
+  /** Keeps tablets from drawing a huge card. */
+  cardMaxWidth: 360,
   /** The old text leaves first; the new title, tags and Play rise in after a pause, one after another. */
   textOutMs: 150,
   textDelayMs: 220,
@@ -81,6 +86,8 @@ export const HERO_CAROUSEL = {
 } as const;
 
 export const HOME_LAYOUT = {
+  /** HomeHeader below the status bar: its top padding, one touch target, bottom padding. */
+  phoneHeaderHeight: Spacing.two + Layout.minTouchTarget + Spacing.one,
   /** Column of ordinary wide pages (Settings, Genre, Notifications…); phones use the full window. */
   /** Centered rails (curtains stay visible at the sides on wide theater Home). */
   maxContentWidth: 1140,

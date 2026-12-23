@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, ScrollView } from 'react-native';
 
 import { SaveIcon } from '@/components/icons/SaveIcon';
-import { HeroBanner, type HeroSlide } from '@/components/ui/HeroBanner';
+import { HeroBanner, heroCardLayout, type HeroSlide } from '@/components/ui/HeroBanner';
 import { PosterCard } from '@/components/ui/PosterCard';
 import { CONTINUE_PREVIEW_EPISODES, HERO_AUTOSCROLL_MS, HERO_AUTOSCROLL_PHONE_MS, UP_NEXT_COUNTDOWN_S } from '@/constants/config';
 import { Colors } from '@/constants/theme';
@@ -18,8 +18,8 @@ jest.mock('expo-image', () => {
 
 describe('behaviour constants', () => {
   it('are the agreed numbers', () => {
-    // The phone hero paces at the agreed 1.5 s; desktop web's theater hero keeps its slower 3.2 s.
-    expect(HERO_AUTOSCROLL_PHONE_MS).toBe(1500);
+    // The phone hero paces at the agreed 1.75 s; desktop web's theater hero keeps its slower 3.2 s.
+    expect(HERO_AUTOSCROLL_PHONE_MS).toBe(1750);
     expect(HERO_AUTOSCROLL_MS).toBe(3200);
     expect(UP_NEXT_COUNTDOWN_S).toBe(3);
     expect(CONTINUE_PREVIEW_EPISODES).toBeGreaterThan(0);
@@ -58,7 +58,7 @@ describe('HeroBanner', () => {
       await jest.advanceTimersByTimeAsync(HERO_AUTOSCROLL_PHONE_MS * 3);
     });
     expect(scrollTo).toHaveBeenCalledTimes(3);
-    // The strip is [copy of last, a, b, c, copy of first]: offsets never go back to 0 on their own.
+    // The strip is [copies of b and c, a, b, c, copies of a and b]: offsets never go back to 0 on their own.
     expect(scrollTo.mock.calls.every(([arg]) => (arg as { animated: boolean }).animated)).toBe(true);
   });
 
@@ -87,6 +87,76 @@ describe('HeroBanner', () => {
       await jest.advanceTimersByTimeAsync(HERO_AUTOSCROLL_PHONE_MS * 3);
     });
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('HeroBanner, Android / iOS cards', () => {
+  const { step } = heroCardLayout(400);
+  const scrollEvent = (slot: number) => ({ nativeEvent: { contentOffset: { x: slot * step, y: 0 } } });
+
+  async function renderCards(list: HeroSlide[] = slides()) {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+    await render(<HeroBanner slides={list} width={400} height={0} />);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    return scrollTo;
+  }
+  const strip = () => screen.getByLabelText('Featured series').children[0] as ReturnType<typeof screen.getByTestId>;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('takes its proportions from the screen width, capped on tablets', () => {
+    expect(heroCardLayout(400)).toMatchObject({ cardWidth: 260, cardHeight: 347, gap: 30, side: 70 });
+    expect(heroCardLayout(900).cardWidth).toBe(360);
+  });
+
+  it('jumps from a copy to the real slide once the scroll rests', async () => {
+    const scrollTo = await renderCards();
+    scrollTo.mockClear();
+    // Slot 5 is the copy of a after the last slide; its real slot is 2.
+    await fireEvent.scroll(strip(), scrollEvent(5));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(200);
+    });
+    expect(scrollTo).toHaveBeenCalledWith({ x: 2 * step, y: 0, animated: false });
+    // Slot 1 is the copy of c before the first slide; its real slot is 4.
+    await fireEvent.scroll(strip(), scrollEvent(1));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(200);
+    });
+    expect(scrollTo).toHaveBeenCalledWith({ x: 4 * step, y: 0, animated: false });
+  });
+
+  it('a peeking card scrolls to the centre instead of opening', async () => {
+    const onOpen = jest.fn();
+    const scrollTo = await renderCards(slides(jest.fn(), onOpen));
+    scrollTo.mockClear();
+    await fireEvent.press(screen.getByRole('link', { name: 'Show Series b' }));
+    expect(scrollTo).toHaveBeenCalledWith({ x: 3 * step, y: 0, animated: true });
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('keeps one dot per slide', async () => {
+    await renderCards();
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
+  });
+
+  it('a single slide neither copies nor advances', async () => {
+    const scrollTo = await renderCards(slides().slice(0, 1));
+    scrollTo.mockClear();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(HERO_AUTOSCROLL_PHONE_MS * 3);
+    });
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 });
 
