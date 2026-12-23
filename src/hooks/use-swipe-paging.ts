@@ -24,8 +24,9 @@ type Options = {
  * Web: swipe paging for mouse, pen and touch through Pointer Events. After SWIPE_LOCK_PX the
  * gesture locks to an axis; a drag along the paging axis of at least SWIPE_THRESHOLD_PX pages once
  * and the click that ends it is swallowed. A drag on the other axis is ignored, so the page
- * still scrolls. `touch-action` is set on the target (pan-y for 'x', none for 'y') because the
- * browser decides who owns a touch gesture before the first move event. Pass a null target on native.
+ * still scrolls. `touch-action` is set on the target (pan-y for 'x', nothing to pan for 'y', and
+ * pinch-zoom for both) because the browser decides who owns a touch gesture before the first move
+ * event. A second finger makes it a pinch, which never pages. Pass a null target on native.
  */
 export function useSwipePaging(target: SwipeTarget | null, { axis, enabled = true, ignoreIn, onStep }: Options): void {
   const handler = useRef(onStep);
@@ -37,7 +38,7 @@ export function useSwipePaging(target: SwipeTarget | null, { axis, enabled = tru
     if (!enabled || !target) return;
     const el = target as SwipeTarget & { setPointerCapture?: (id: number) => void; releasePointerCapture?: (id: number) => void };
     const previousTouchAction = el.style?.touchAction;
-    setTouchAction(el, axis === 'x' ? 'pan-y' : 'none');
+    setTouchAction(el, axis === 'x' ? 'pan-y pinch-zoom' : 'pinch-zoom');
 
     let start: { id: number; x: number; y: number } | null = null;
     let locked = false;
@@ -58,7 +59,11 @@ export function useSwipePaging(target: SwipeTarget | null, { axis, enabled = tru
 
     const onDown = (event: Event) => {
       const e = event as PointerLike;
-      if (start || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (start) {
+        if (e.pointerType === 'touch') reset(); // A second finger: a pinch, not a swipe.
+        return;
+      }
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (ignoreIn && (e.target as Element | null)?.closest?.(ignoreIn)) return;
       start = { id: e.pointerId, x: e.clientX, y: e.clientY };
       locked = false;

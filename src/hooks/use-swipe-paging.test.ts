@@ -28,7 +28,7 @@ describe('useSwipePaging', () => {
     const target = makeTarget();
     const onStep = jest.fn();
     await renderHook(() => useSwipePaging(target, { axis: 'x', onStep }));
-    expect(target.style.touchAction).toBe('pan-y');
+    expect(target.style.touchAction).toBe('pan-y pinch-zoom');
 
     drag(target, [300, 100], [200, 104]);
     drag(target, [200, 100], [320, 98], 'pen');
@@ -82,11 +82,11 @@ describe('useSwipePaging', () => {
     expect(next.defaultPrevented).toBe(false);
   });
 
-  it('vertical axis: swipe up is next, swipe down is previous, touch-action none', async () => {
+  it('vertical axis: swipe up is next, swipe down is previous, touch-action pinch-zoom', async () => {
     const target = makeTarget();
     const onStep = jest.fn();
     await renderHook(() => useSwipePaging(target, { axis: 'y', onStep }));
-    expect(target.style.touchAction).toBe('none');
+    expect(target.style.touchAction).toBe('pinch-zoom');
     drag(target, [100, 400], [102, 300]);
     drag(target, [100, 300], [98, 420]);
     drag(target, [100, 300], [220, 310]);
@@ -103,6 +103,20 @@ describe('useSwipePaging', () => {
     target.dispatchEvent(pointer('pointermove', 100, 200));
     target.dispatchEvent(pointer('pointerup', 100, 200));
     expect(onStep).not.toHaveBeenCalled();
+  });
+
+  it('does not page when a second finger joins (pinch)', async () => {
+    const target = makeTarget();
+    const onStep = jest.fn();
+    await renderHook(() => useSwipePaging(target, { axis: 'x', onStep }));
+    target.dispatchEvent(pointer('pointerdown', 300, 100, 'touch', 1));
+    target.dispatchEvent(pointer('pointerdown', 340, 100, 'touch', 2));
+    target.dispatchEvent(pointer('pointermove', 180, 100, 'touch', 1));
+    target.dispatchEvent(pointer('pointerup', 180, 100, 'touch', 1));
+    target.dispatchEvent(pointer('pointerup', 460, 100, 'touch', 2));
+    expect(onStep).not.toHaveBeenCalled();
+    drag(target, [300, 100], [200, 100]);
+    expect(onStep.mock.calls).toEqual([[1]]);
   });
 
   it('does nothing when disabled or without a target, and restores touch-action', async () => {
