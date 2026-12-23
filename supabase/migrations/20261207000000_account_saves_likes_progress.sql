@@ -1,4 +1,5 @@
--- NOT APPLIED - apply via Supabase SQL editor (staging first, then production).
+-- APPLIED to staging (OnStar-Staging) on 2026-12-22 as migration version 20261222093330 "account_saves_likes_progress", with this exact SQL.
+-- Production: check before assuming it is applied there; if not, apply via the Supabase SQL editor. (This file keeps its original number; the applied version differs.)
 --
 -- W3: My List (saves), likes and watch progress / History belong to the account, not the device.
 -- Three owner-only tables, keyed by (user_id, series_id). Anonymous guests have role `authenticated`
