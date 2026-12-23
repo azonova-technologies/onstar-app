@@ -28,6 +28,7 @@ import { useHomeFeed } from '@/features/home/use-home-feed';
 import { continueWatchingFraction } from '@/features/progress/watch-progress-rules';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { HOVER_TRANSITION } from '@/hooks/use-mouse-hover';
+import { useContinueDismiss } from '@/store/continue-dismiss';
 import { useNavChrome } from '@/store/nav-chrome';
 import type { GenreFilter, HomeRail, Series } from '@/types/home';
 import { Image } from 'expo-image';
@@ -58,6 +59,8 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
   const genreRails = useGenreRails(feed.data?.catalogue ?? NO_SERIES, filter);
   const resumeItem = feed.data?.continueWatching.find((item) => !feed.data?.historyHidden?.[item.series.id]);
   const previewSources = useContinuePreviewSources(resumeItem?.series.id);
+  const dismissed = useContinueDismiss((state) => state.dismissed);
+  const dismissContinue = useContinueDismiss((state) => state.dismiss);
 
   const width = windowWidth;
   // Theater: shorter stage so filmstrip sits under the nav; rails pull up over the same photo.
@@ -127,7 +130,8 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
     onOpen: () => openSeries(banner.series.id),
   }));
 
-  const resume = data.continueWatching.find((item) => !data.historyHidden?.[item.series.id]);
+  // The × is per session: the bar, its dock and the bottom spacer all go, with no gap left behind.
+  const resume = resumeItem && !dismissed[resumeItem.series.id] ? resumeItem : undefined;
   const genres = deriveGenres(data.catalogue);
   const isEmpty = slides.length === 0 && trending.length === 0 && data.newReleases.length === 0 && data.catalogue.length === 0;
   const topPad = isWide ? APP_NAV_LAYOUT.topNavHeight + Spacing.six + Spacing.four : insets.top;
@@ -287,6 +291,7 @@ export function HomeScreen({ backdrop = false }: { backdrop?: boolean }) {
               episode={resume.lastWatched.number}
               progress={continueWatchingFraction(resume) ?? 0}
               onPress={() => router.push(resumeHref(resume.series.id))}
+              onDismiss={() => dismissContinue(resume.series.id)}
               thumb={<ContinuePreview posterUrl={resume.series.posterUrl} sources={previewSources} />}
             />
           </View>
