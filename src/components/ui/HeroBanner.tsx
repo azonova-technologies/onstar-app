@@ -197,32 +197,26 @@ function HeroScroll({ slides, width, height, topInset = 0, still = false }: Hero
           onPress={active ? slide.onOpen : () => scrollToSlot(i, reduced === false)}
           style={StyleSheet.absoluteFill}
         />
-        <SlideText active={active} animate={reduced === false}>
-          {(rise) => (
-            // A peeking card's text is invisible, so it must not take taps either.
-            <View pointerEvents={active ? 'box-none' : 'none'} aria-hidden={!active} style={styles.cardText}>
-              <View pointerEvents="none">
-                <Animated.View style={rise[0]}>
-                  <Text role="heading" aria-level={2} numberOfLines={2} style={[Type.title2, styles.cardTitle]}>
-                    {slide.title}
-                  </Text>
-                </Animated.View>
-                <Animated.View style={[styles.metaRow, rise[1]]}>
-                  {slide.genre ? <Text numberOfLines={1} style={[Type.caption, styles.genre]}>{slide.genre.label}</Text> : null}
-                  {slide.language ? <Text numberOfLines={1} style={[Type.caption, styles.language]}>{slide.language}</Text> : null}
-                </Animated.View>
+        {/* No rise-in here: at this pace the words have to be there the moment the card is. */}
+        {active ? (
+          <View pointerEvents="box-none" style={styles.cardText}>
+            <View pointerEvents="none">
+              <Text role="heading" aria-level={2} numberOfLines={2} style={[Type.title2, styles.cardTitle]}>
+                {slide.title}
+              </Text>
+              <View style={styles.metaRow}>
+                {slide.genre ? <Text numberOfLines={1} style={[Type.caption, styles.genre]}>{slide.genre.label}</Text> : null}
+                {slide.language ? <Text numberOfLines={1} style={[Type.caption, styles.language]}>{slide.language}</Text> : null}
               </View>
-              <Animated.View style={rise[2]}>
-                <Pressable role="button" aria-label="Play" onPress={slide.onPlay} style={({ pressed }) => [styles.pill, { opacity: pressed ? 0.85 : 1 }]}>
-                  <Text style={[Type.button, styles.pillLabel]}>PLAY</Text>
-                  <View style={styles.pillIcon}>
-                    <Play size={14} color={Colors.dark.accent} fill={Colors.dark.accent} aria-hidden />
-                  </View>
-                </Pressable>
-              </Animated.View>
             </View>
-          )}
-        </SlideText>
+            <Pressable role="button" aria-label="Play" onPress={slide.onPlay} style={({ pressed }) => [styles.pill, { opacity: pressed ? 0.85 : 1 }]}>
+              <Text style={[Type.button, styles.pillLabel]}>PLAY</Text>
+              <View style={styles.pillIcon}>
+                <Play size={14} color={Colors.dark.accent} fill={Colors.dark.accent} aria-hidden />
+              </View>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
     );
   };
