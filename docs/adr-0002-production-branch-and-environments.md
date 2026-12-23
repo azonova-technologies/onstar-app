@@ -240,5 +240,5 @@ No change yet. ADR 0001 Amendment 1 still applies: Android APK builds from `main
 ## Provenance
 
 - Source: planning chat of 2026-12-21/22; input *OnStar_GitHub_Setup_Guide.md* (2026-10-20) and the repo's ADR 0001.
-- The first draft of the plan (Cloudflare Pages direct upload, Team-plan limits) was written before the repo's existing workflows and ADR 0001 were read. This ADR replaces it and aligns with the repo as it stands. The untracked `OnStar_Staging_Production_Plan.md` in the main checkout is that earlier draft and is superseded.
+- The first draft of the plan (Cloudflare Pages direct upload, Team-plan limits) was written before the repo's existing workflows and ADR 0001 were read. This ADR replaces it and aligns with the repo as it stands. The first draft file `OnStar_Staging_Production_Plan.md` is superseded by [staging-production-plan.md](staging-production-plan.md), a working summary of this ADR.
 - The workflows are specified, not tested. Verify on a branch before relying on them.

@@ -42,7 +42,7 @@ Nothing has been changed in GitHub, Supabase or Cloudflare. Only documents exist
 
 - The first plan assumed Cloudflare Pages and a private repo on the Free plan. Both were wrong for this repo. ADR 0002 replaces that plan.
 - ADR 0001 (accepted 2026-11-16) chose tag-based production deploys with no `production` branch. ADR 0002 proposes changing that.
-- `OnStar_Staging_Production_Plan.md` in the `onstar-app` checkout root is the superseded first draft. Ignore it.
+- The first draft (`OnStar_Staging_Production_Plan.md`, Cloudflare Pages) is superseded. Its corrected, shorter successor is [staging-production-plan.md](staging-production-plan.md), a working summary of this ADR with current status and a checklist. The ADR wins if they differ.
 
 ## 5. Next steps, in order
 
