@@ -7,7 +7,7 @@ const MARK = require('../../../assets/brand/onstar-mark-96.png');
 const LOGO = require('../../../assets/brand/onstar-logo.png');
 
 /**
- * The OnStar lockup: 3D play-star mark + wordmark. Default is mark + name (nav, footer, headers).
+ * The OnStar TV lockup: 3D play-star mark + wordmark (three logo colours: cream "On", royal-blue "Star", sky-blue "TV", one type style). Default is mark + name (nav, footer, headers).
  * Pass `logo={false}` only when type alone is required. This is the one place the brand lockup is drawn.
  */
 export function Wordmark({ size = 24, heading = true, logo = true }: { size?: number; heading?: boolean; logo?: boolean }) {
@@ -15,9 +15,11 @@ export function Wordmark({ size = 24, heading = true, logo = true }: { size?: nu
     <Text
       role={heading ? 'heading' : undefined}
       aria-level={heading ? 1 : undefined}
-      accessibilityLabel="OnStar"
-      style={[Type.title1, { fontSize: size, lineHeight: Math.round(size * 1.25), color: Colors.dark.text }]}>
-      On<Text style={{ color: Colors.dark.accentText }}>Star</Text>
+      accessibilityLabel="OnStar TV"
+      style={[Type.title1, { fontSize: size, lineHeight: Math.round(size * 1.25), color: Colors.dark.wordmarkOn }]}>
+      <Text style={{ color: Colors.dark.wordmarkOn }}>On</Text>
+      <Text style={{ color: Colors.dark.wordmarkStar }}>Star</Text>
+      <Text style={{ color: Colors.dark.wordmarkTv }}> TV</Text>
     </Text>
   );
   if (!logo) return name;

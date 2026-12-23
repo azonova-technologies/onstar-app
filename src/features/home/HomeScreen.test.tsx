@@ -11,6 +11,7 @@ import { HomeScreen } from '@/features/home/HomeScreen';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
 import { createQueryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/store/auth';
+import { useContinueDismiss } from '@/store/continue-dismiss';
 import { deferred } from '@/test-support/deferred';
 import type { HomeFeed, LayoutMetrics } from '@/types/home';
 
@@ -58,6 +59,7 @@ describe('HomeScreen', () => {
     layout.mockReturnValue(PHONE);
     fetchFeed.mockResolvedValue(MOCK_HOME_FEED);
     useAuthStore.setState({ session: null, status: 'ready' });
+    useContinueDismiss.setState({ dismissed: {} });
   });
 
   afterEach(async () => {
@@ -108,6 +110,38 @@ describe('HomeScreen', () => {
     await renderHome();
     await act(async () => {});
     expect(screen.queryAllByRole('button', { name: /^Continue watching/ }).length).toBeLessThanOrEqual(1);
+  });
+
+  it.each([
+    ['phone', PHONE],
+    ['desktop', DESKTOP],
+  ])('dismisses the Continue bar with the × on %s and removes the dock', async (_name, metrics) => {
+    layout.mockReturnValue(metrics);
+    await renderHome();
+    await heading(HOME_COPY.trending);
+    expect(screen.getByTestId('continue-dock')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Dismiss continue watching' }));
+    expect(screen.queryByTestId('continue-dock')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Continue watching/ })).toBeNull();
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(useContinueDismiss.getState().dismissed[MOCK_HOME_FEED.continueWatching[0].series.id]).toBe(true);
+  });
+
+  it('keeps a dismissed bar hidden, but shows it for a different resume series', async () => {
+    const [first, second] = MOCK_HOME_FEED.continueWatching;
+    useContinueDismiss.setState({ dismissed: { [first.series.id]: true } });
+    await renderHome();
+    await heading(HOME_COPY.trending);
+    expect(screen.queryByTestId('continue-dock')).toBeNull();
+
+    // The first series drops out of the resume slot (hidden from history), so the second takes it and the bar returns.
+    client.clear();
+    fetchFeed.mockResolvedValue({ ...MOCK_HOME_FEED, historyHidden: { [first.series.id]: new Date().toISOString() } });
+    await act(async () => client.invalidateQueries());
+    await renderHome();
+    await heading(HOME_COPY.trending);
+    expect(screen.getByRole('button', { name: new RegExp(`^Continue watching ${second.series.title}`) })).toBeTruthy();
   });
 
   it('builds the genre chips and rails from the catalogue, and filters', async () => {

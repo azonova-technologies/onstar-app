@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "OnStar Admin: desktop web tool for staff to load and publish the catalogue.",
+  "description": "OnStar TV Admin: desktop web tool for staff to load and publish the catalogue.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

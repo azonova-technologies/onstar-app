@@ -3,9 +3,9 @@
 /** Home hero banner on desktop web: time each series stays on screen before the next one slides in. */
 export const HERO_AUTOSCROLL_MS = 3200;
 
-/** Phone hero banner (Android/iOS): the agreed 1.5 s per slide. 0cac9e7 slowed the shared constant
+/** Phone hero banner (Android/iOS): the agreed 1.75 s per slide. 0cac9e7 slowed the shared constant
     for the desktop theater hero; the phone hero keeps the faster pace it shipped with. */
-export const HERO_AUTOSCROLL_PHONE_MS = 1500;
+export const HERO_AUTOSCROLL_PHONE_MS = 1750;
 
 /** Up next (wireframe 3.5): seconds shown on the card before the next episode plays by itself. */
 export const UP_NEXT_COUNTDOWN_S = 3;

@@ -4,7 +4,7 @@ import { appLinkUrl, shareLink, shareLinkOnWeb } from '@/lib/share-link';
 
 jest.mock('expo-linking', () => ({ createURL: (path: string) => `onstar://${path.replace(/^\//, '')}` }));
 
-const content = { title: 'OnStar', message: 'Watch short dramas on OnStar: onstar://home', url: 'onstar://home' };
+const content = { title: 'OnStar TV', message: 'Watch short dramas on OnStar TV: onstar://home', url: 'onstar://home' };
 
 describe('share-link (6.1-E)', () => {
   it('builds an app link to a path on iOS / Android', () => {
@@ -27,7 +27,7 @@ describe('share-link (6.1-E)', () => {
   it('on web, sends the message as text and copies the link when there is no share sheet', async () => {
     const share = jest.fn().mockResolvedValue(undefined);
     await expect(shareLinkOnWeb(content, { share })).resolves.toBe('shared');
-    expect(share).toHaveBeenCalledWith({ title: 'OnStar', text: content.message, url: content.url });
+    expect(share).toHaveBeenCalledWith({ title: 'OnStar TV', text: content.message, url: content.url });
 
     const writeText = jest.fn().mockResolvedValue(undefined);
     await expect(shareLinkOnWeb(content, { clipboard: { writeText } })).resolves.toBe('copied');

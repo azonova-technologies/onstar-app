@@ -7,6 +7,7 @@ import { FOR_YOU_COPY, FOR_YOU_LAYOUT } from '@/constants/for-you';
 import { Fonts, Spacing } from '@/constants/theme';
 import { isInPlayerWindow } from '@/features/for-you/feed-navigation';
 import { useWheelPaging } from '@/features/for-you/use-wheel-paging';
+import { useSwipePaging } from '@/hooks/use-swipe-paging';
 import { useTheme } from '@/hooks/use-theme';
 
 type ForYouDesktopStageProps = {
@@ -40,6 +41,7 @@ export function ForYouDesktopStage({ estimatedHeight, pageCount, activeIndex, en
   const [stageNode, setStageNode] = useState<EventTarget | null>(null);
 
   useWheelPaging(Platform.OS === 'web' ? stageNode : null, enabled, onStep);
+  useSwipePaging(Platform.OS === 'web' ? stageNode : null, { axis: 'y', enabled, onStep });
 
   const onLayout = ({ nativeEvent }: LayoutChangeEvent) => {
     if (nativeEvent.layout.height > 0 && nativeEvent.layout.height !== measuredHeight) {

@@ -5,15 +5,15 @@ export const LEGAL_PAGES = {
   terms: {
     title: 'Terms of Service',
     paragraphs: [
-      'These Terms govern your use of OnStar.',
-      'The full Terms of Service will be published on this page before OnStar launches.',
+      'These Terms govern your use of OnStar TV.',
+      'The full Terms of Service will be published on this page before OnStar TV launches.',
     ],
   },
   privacy: {
     title: 'Privacy Policy',
     paragraphs: [
-      'This Privacy Policy explains what OnStar collects and how it is used.',
-      'The full Privacy Policy will be published on this page before OnStar launches.',
+      'This Privacy Policy explains what OnStar TV collects and how it is used.',
+      'The full Privacy Policy will be published on this page before OnStar TV launches.',
     ],
   },
 } as const satisfies Record<string, LegalPageContent>;

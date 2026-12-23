@@ -10,7 +10,7 @@ export const PROFILE_ROWS: readonly ProfileRow[] = [
   { id: 'rewards', label: 'Rewards', comingSoon: 'Rewards' },
   { id: 'language', label: 'Language' },
   { id: 'feedback', label: 'Feedback' },
-  { id: 'share', label: 'Share OnStar' },
+  { id: 'share', label: 'Share OnStar TV' },
 ];
 
 /** What Share OnStar links to until there are store links (6.1-E): this app's Home. */
@@ -30,10 +30,10 @@ export const PROFILE_COPY = {
   allLanguages: 'All languages',
   /** Same pattern as "Subscription feature is coming soon" (6.1-G). */
   comingSoon: (feature: string) => `${feature} feature is coming soon`,
-  shareTitle: 'OnStar',
-  shareMessage: (url: string) => `Watch short dramas on OnStar: ${url}`,
+  shareTitle: 'OnStar TV',
+  shareMessage: (url: string) => `Watch short dramas on OnStar TV: ${url}`,
   linkCopied: 'Link copied',
-  shareFailed: 'Couldn’t share OnStar.',
+  shareFailed: 'Couldn’t share OnStar TV.',
 } as const;
 
 export const PROFILE_LAYOUT = {

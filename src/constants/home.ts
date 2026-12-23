@@ -3,13 +3,14 @@ import { Layout, Scrims, Spacing } from '@/constants/theme';
 import type { SeriesStatus } from '@/types/home';
 
 export const HOME_COPY = {
-  brand: 'OnStar',
+  brand: 'OnStar TV',
   featuredBadge: 'Featured',
   playFirstEpisode: 'Play EP 1 free',
   myList: 'My List',
   heroRegionLabel: 'Featured series',
   goToSlideLabel: (slideNumber: number, total: number) => `Go to featured series ${slideNumber} of ${total}`,
   continueWatching: 'Continue watching',
+  dismissContinue: 'Dismiss continue watching',
   trending: 'Trending now',
   newReleases: 'New releases',
   seeAll: 'See all',
@@ -66,6 +67,11 @@ export const HERO_CAROUSEL = {
   /** Desktop slide change: eased cross-fade, Ken Burns zoom on the artwork, text rising this far. */
   /** Transition B (2026-12-11): the new slide fades in over the old one, which stays fully shown until covered. */
   fadeMs: 700,
+  /** Android / iOS card carousel (2026-12-23), as shares of the screen width. */
+  cardWidthFraction: 0.65,
+  cardGapFraction: 0.075,
+  /** Keeps tablets from drawing a huge card. */
+  cardMaxWidth: 360,
   /** The old text leaves first; the new title, tags and Play rise in after a pause, one after another. */
   textOutMs: 150,
   textDelayMs: 220,
@@ -80,6 +86,8 @@ export const HERO_CAROUSEL = {
 } as const;
 
 export const HOME_LAYOUT = {
+  /** HomeHeader below the status bar: its top padding, one touch target, bottom padding. */
+  phoneHeaderHeight: Spacing.two + Layout.minTouchTarget + Spacing.one,
   /** Column of ordinary wide pages (Settings, Genre, Notifications…); phones use the full window. */
   /** Centered rails (curtains stay visible at the sides on wide theater Home). */
   maxContentWidth: 1140,
@@ -148,8 +156,8 @@ export function gridColumns(innerWidth: number, isWide: boolean): number {
 }
 
 export const HOME_FOOTER_COPY = {
-  legalName: 'OnStar',
-  copyright: (year: number) => `© ${year} OnStar`,
+  legalName: 'OnStar TV',
+  copyright: (year: number) => `© ${year} OnStar TV`,
   tagline: 'Short dramas. Big feelings.',
   linksLabel: 'Footer',
   companyHeading: 'Company',
@@ -173,4 +181,8 @@ export const CONTINUE_BAR = {
   offset: Spacing.two,
   /** Phones/tablets dock a narrower bar (same cap as the desktop dock) instead of stretching edge to edge. */
   nativeMaxWidth: 480,
+  /** The × hit area overhangs the bar's top edge by this much, so it stays clear of the play button. */
+  dismissOverhang: 12,
+  /** The visible × disc, inside the larger (Layout.minTouchTarget) hit area. */
+  dismissDisc: 24,
 } as const;

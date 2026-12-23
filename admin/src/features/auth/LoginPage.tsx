@@ -29,7 +29,7 @@ export function LoginPage() {
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-surface px-4 text-ink">
       <div className="flex items-center gap-2">
         <img src="/logo.png" alt="" width={56} height={56} className="rounded-xl" />
-        <span className="text-xl font-extrabold">OnStar Admin</span>
+        <span className="text-xl font-extrabold">OnStar TV Admin</span>
       </div>
       <div className="flex flex-col items-center gap-1 text-center">
         <h1 className="text-lg font-bold">Sign in</h1>
