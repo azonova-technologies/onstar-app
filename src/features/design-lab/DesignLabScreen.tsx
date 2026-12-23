@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
 import { GenreChip } from '@/components/ui/Genre';
+import { FilmstripDemo } from '@/features/design-lab/FilmstripDemo';
 import { HomeVariant, type HomeVariantId } from '@/features/design-lab/HomeVariants';
 import { Colors, Spacing, Type } from '@/constants/theme';
-
-const CharacterFilmstripDemo =
-  Platform.OS === 'web' ? require('@/features/home/CharacterFilmstripDemo.web').CharacterFilmstripDemo : null;
 
 const VARIANTS: readonly { id: HomeVariantId; label: string }[] = [
   { id: 'A', label: 'A · Full-bleed hero' },
@@ -29,10 +27,10 @@ export function DesignLabScreen() {
         ))}
       </View>
       <Text style={[Type.caption, styles.note]}>Design lab (development only). Sample titles are invented.</Text>
-      {CharacterFilmstripDemo ? (
+      {FilmstripDemo ? (
         <View style={styles.filmstrip}>
           <Text style={[Type.title3, { color: Colors.dark.text, marginBottom: Spacing.two }]}>ThreeUI CharacterCarousel · filmstrip</Text>
-          <CharacterFilmstripDemo />
+          <FilmstripDemo />
         </View>
       ) : null}
       <View style={[styles.phone, { width: phoneWidth, height: Math.max(560, height - 150) }]}>

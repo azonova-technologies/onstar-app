@@ -222,6 +222,14 @@ describe('GenreScreen', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith(ROUTES.home);
   });
 
+  it('shows the not-found state for an unknown genre that has no series', async () => {
+    fetchMock.mockImplementation(async (request) => genrePageFrom([], request));
+    await renderGenre({ id: 'zzz' });
+
+    await waitFor(() => expect(h1(GENRE_COPY.genreNotFound)).toBeTruthy());
+    expect(screen.queryByText(GENRE_COPY.emptyGenre('Zzz'))).toBeNull();
+  });
+
   it('shows an error with Try again', async () => {
     fetchMock.mockRejectedValueOnce(new Error('offline'));
     await renderGenre();

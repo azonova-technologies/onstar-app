@@ -40,6 +40,7 @@ import { useSearchResults, useTrendingSearches } from '@/features/search/use-sea
 import { useSearchScreenKeys, type SearchKeyAction } from '@/features/search/use-search-shortcuts';
 import { useCloseOverlay } from '@/hooks/use-close-overlay';
 import { useLayoutMetrics } from '@/hooks/use-layout-metrics';
+import { useReturnFocus } from '@/hooks/use-return-focus';
 import { useProfilePreferences } from '@/hooks/use-profile-preferences';
 import { useTheme } from '@/hooks/use-theme';
 import type { SearchFilter, SearchResult } from '@/types/search';
@@ -62,6 +63,8 @@ export function SearchScreen() {
   const { isWide } = useLayoutMetrics();
   const inputRef = useRef<TextInput>(null);
   const close = useCloseOverlay();
+  // Esc / × closes Search back to the page: focus returns to the control that opened it (web).
+  useReturnFocus(true);
   if (!isWide) return <SearchPage inputRef={inputRef} />;
   // Desktop: Home stays behind as the live backdrop; Search is a dropdown panel over it (3.2-G).
   return (
@@ -102,8 +105,10 @@ function SearchPage({ inputRef }: { inputRef: RefObject<TextInput | null> }) {
   const hasText = text.value.trim().length > 0;
   const activeQuery = hasText ? text.debounced : '';
   const results = useSearchResults(activeQuery, filter);
-  const items: readonly SearchResult[] = results.data?.pages.flatMap((page) => page.items) ?? [];
-  const total = results.data?.pages[0]?.total ?? 0;
+  // Punctuation only ("!!!") has nothing to match, so the search never runs: that is "no results", not a spinner.
+  const matchless = activeQuery.trim().length > 0 && !isSearchableQuery(activeQuery);
+  const items: readonly SearchResult[] = matchless ? [] : (results.data?.pages.flatMap((page) => page.items) ?? []);
+  const total = matchless ? 0 : (results.data?.pages[0]?.total ?? 0);
   const activeQueryRef = useRef(activeQuery);
   useEffect(() => {
     activeQueryRef.current = activeQuery;
@@ -116,7 +121,7 @@ function SearchPage({ inputRef }: { inputRef: RefObject<TextInput | null> }) {
     router.setParams({ [SEARCH_PARAMS.query]: debouncedQuery || undefined });
   }, [debouncedQuery, urlQuery, router]);
 
-  const settled = isSearchableQuery(activeQuery) && results.isSuccess && !results.isPlaceholderData;
+  const settled = matchless || (isSearchableQuery(activeQuery) && results.isSuccess && !results.isPlaceholderData);
   const announcement = settled
     ? total > 0
       ? SEARCH_COPY.resultCount(total)
@@ -203,7 +208,7 @@ function SearchPage({ inputRef }: { inputRef: RefObject<TextInput | null> }) {
   );
 
   const renderListEmpty = () => {
-    if (results.isError) {
+    if (results.isError && !matchless) {
       return (
         <View style={styles.message}>
           <Text role="heading" aria-level={2} style={[styles.messageTitle, { color: theme.text }]}>

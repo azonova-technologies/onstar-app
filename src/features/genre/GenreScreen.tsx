@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { PagePanel } from '@/components/PagePanel';
 import { GENRE_COPY, GENRE_PARAMS } from '@/constants/genre';
+import { GENRES } from '@/constants/taste-picker';
 import { ROUTES } from '@/constants/routes';
 import { isGenreId, parseGenreSort, sortParam } from '@/features/genre/genre-catalogue';
 import { GenreSortChips } from '@/features/genre/GenreSortChips';
@@ -27,7 +28,13 @@ export function GenreScreen() {
   const close = useCloseOverlay();
   const { isWide } = useLayoutMetrics();
 
-  if (!isGenreId(genreId)) {
+  // A slug that isn't one of the app's genres and has no series at all (any sort but Completed, which can
+  // be empty for a real genre) is a typo'd URL, not an empty genre.
+  const results = genreGridResults(query);
+  const isUnknownGenre =
+    sort !== 'completed' && results.isSettled && results.total === 0 && !GENRES.some((genre) => genre.id === genreId);
+
+  if (!isGenreId(genreId) || isUnknownGenre) {
     return (
       <GridNotFound
         title={GENRE_COPY.genreNotFound}
@@ -61,7 +68,7 @@ export function GenreScreen() {
       <SeriesGridScreen
         title={title}
         activeNav="browse"
-        results={genreGridResults(query)}
+        results={results}
         empty={empty}
         controls={<GenreSortChips selected={sort} onSelect={selectSort} />}
         inPanel={isWide}

@@ -1,13 +1,14 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopNav } from '@/components/AppTopNav';
 import { BackButton } from '@/components/BackButton';
+import { PageTitle } from '@/components/PageTitle';
 import { ComingSoonToast } from '@/components/ComingSoonToast';
 import { HOME_LAYOUT } from '@/constants/home';
-import { SERIES_COPY, SERIES_LAYOUT } from '@/constants/series';
+import { SERIES_COPY, SERIES_LAYOUT, SERIES_PARAMS } from '@/constants/series';
 import { Fonts, Spacing } from '@/constants/theme';
 import { shareSeries } from '@/features/for-you/share-series';
 import { useScreenVisible } from '@/features/for-you/use-screen-visible';
@@ -36,6 +37,7 @@ export function desktopEpisode(detail: SeriesDetail, param: unknown): number {
 export function SeriesScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const params = useLocalSearchParams<SeriesParams>();
   const seriesId = typeof params.id === 'string' ? params.id : '';
   const query = useSeriesDetail(seriesId);
@@ -46,18 +48,29 @@ export function SeriesScreen() {
   const { isWide, contentWidth } = useLayoutMetrics();
   const { width: windowWidth } = useWindowDimensions();
 
+  // A bad `?ep=` (999, abc) plays where the viewer left off; drop it from the URL in place (no new Back step).
+  const episodeCount = query.data?.episodes.length ?? null;
+  const hasBadEpisodeParam =
+    params.ep !== undefined && episodeCount !== null && parseEpisodeParam(params.ep, episodeCount) === null;
+  useEffect(() => {
+    if (hasBadEpisodeParam) router.setParams({ [SERIES_PARAMS.episode]: undefined });
+  }, [hasBadEpisodeParam, router]);
+
   // Width is unknown until the web page hydrates: the static HTML holds only the shell (3.1-Q).
   if (contentWidth === null) return <SeriesLoadingShell />;
 
   if (!isKnownSeriesId(seriesId) || query.error instanceof SeriesNotFoundError) {
     return (
-      <GridNotFound
-        title={SERIES_COPY.notFound}
-        activeNav={null}
-        onBack={nav.back}
-        onSearch={nav.openSearch}
-        onHome={nav.goHome}
-      />
+      <>
+        <PageTitle page={SERIES_COPY.notFound} />
+        <GridNotFound
+          title={SERIES_COPY.notFound}
+          activeNav={null}
+          onBack={nav.back}
+          onSearch={nav.openSearch}
+          onHome={nav.goHome}
+        />
+      </>
     );
   }
 
@@ -77,6 +90,7 @@ export function SeriesScreen() {
 
   return (
     <View testID="series-screen" style={[styles.screen, { backgroundColor: theme.background }]}>
+      <PageTitle page={detail.series.title} />
       {isWide ? (
         <SeriesDesktop
           detail={detail}

@@ -24,7 +24,7 @@ jest.mock('@/features/for-you/ActionRail', () => {
   const { View: MockView } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
     ActionRail: (props: { onEpisodes: () => void; onShare: () => void }) => (
-      <MockView testID="action-rail" onEpisodes={props.onEpisodes} onShare={props.onShare} />
+      <MockView testID="action-rail" {...({ onEpisodes: props.onEpisodes, onShare: props.onShare } as object)} />
     ),
   };
 });

@@ -264,10 +264,10 @@ describe('useHistory', () => {
     });
 
     it('Android Back closes an open row and is not claimed otherwise', async () => {
-      const handlers: (() => boolean)[] = [];
+      const handlers: (() => boolean | null | undefined)[] = [];
       const remove = jest.fn();
       const spy = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, handler) => {
-        handlers.push(handler);
+        handlers.push(handler as () => boolean | null | undefined);
         return { remove };
       });
       const { result } = await setup();
@@ -275,7 +275,7 @@ describe('useHistory', () => {
 
       await act(async () => result.current.setRowOpen('mid', true));
       expect(handlers).toHaveLength(1);
-      let handled = false;
+      let handled: boolean | null | undefined = false;
       await act(async () => {
         handled = handlers[0]();
       });

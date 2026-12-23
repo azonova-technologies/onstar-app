@@ -3,26 +3,26 @@ import '@/global.css';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { NavigationBar } from 'expo-navigation-bar';
-import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
-import Head from 'expo-router/head';
+import { DarkTheme, Stack, ThemeProvider, usePathname, type Theme } from 'expo-router';
 import * as NativeSplash from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
 
-import { SPLASH_COPY, SPLASH_TIMING } from '@/constants/splash';
+import { RouteTitle } from '@/components/PageTitle';
+import { SPLASH_TIMING } from '@/constants/splash';
 import { Colors } from '@/constants/theme';
 import { ProfileAvatarProvider } from '@/features/profile/ProfileAvatarProvider';
 import { useOpenSearchShortcut } from '@/features/search/use-search-shortcuts';
 import { useSettingsSync } from '@/features/settings/use-settings-sync';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { APP_FONTS } from '@/lib/fonts';
+import { titleForPathname } from '@/lib/page-title';
 import { createQueryClient } from '@/lib/query-client';
 import { useAccountSync } from '@/features/sync/use-account-sync';
 import { subscribeToAuthChanges } from '@/store/auth';
 
 // WHY: hold the native splash until React has painted, then fade into the JS splash (same background) with no white flash.
-NativeSplash.preventAutoHideAsync();
+NativeSplash.preventAutoHideAsync().catch(() => {});
 NativeSplash.setOptions({ fade: true, duration: SPLASH_TIMING.nativeSplashFadeMs });
 
 /** React Navigation's dark theme, recoloured with OnStar's tokens so transitions and headers match. */
@@ -63,15 +63,10 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Web: Expo Router leaves the tab title empty unless it's set here. */}
-      {Platform.OS === 'web' && (
-        <Head>
-          <title>{SPLASH_COPY.appName}</title>
-        </Head>
-      )}
       <StatusBar style="light" />
       <NavigationBar style="light" />
       <SettingsSync />
+      <PathTitle />
       <ProfileAvatarProvider>
         <ThemeProvider value={NAV_THEME}>
           <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? 'none' : 'fade' }} />
@@ -85,4 +80,9 @@ export default function RootLayout() {
 function SettingsSync() {
   useSettingsSync();
   return null;
+}
+
+/** Web: a browser-tab title per route (screens like Series refine it). Draws nothing on native. */
+function PathTitle() {
+  return <RouteTitle title={titleForPathname(usePathname())} />;
 }

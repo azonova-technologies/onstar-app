@@ -16,6 +16,7 @@ import { FOR_YOU_COLORS } from '@/constants/for-you';
 import { HOME_LAYOUT } from '@/constants/home';
 import { PLAYER_COPY, SERIES_COPY, SERIES_LAYOUT } from '@/constants/series';
 import { Colors, Fonts, Glass, Spacing, Type } from '@/constants/theme';
+import { formatCount } from '@/features/for-you/for-you-feed';
 import { useSeriesLike } from '@/features/for-you/use-series-likes';
 import { useSeriesSave } from '@/features/for-you/use-series-saves';
 import { Breadcrumb } from '@/features/genre/Breadcrumb';
@@ -308,8 +309,8 @@ export function SeriesDesktop({
               <View style={styles.actions}>
                 <SeriesButton
                   testID="series-like"
-                  label={String(like.count)}
-                  accessibilityLabel={`${SERIES_COPY.like}, ${SERIES_COPY.likeCount(like.count)}`}
+                  label={formatCount(like.count)}
+                  accessibilityLabel={`${SERIES_COPY.like}, ${SERIES_COPY.likeCount(formatCount(like.count))}`}
                   variant="outline"
                   pressed={like.isLiked}
                   onPress={like.toggle}
@@ -318,7 +319,7 @@ export function SeriesDesktop({
                 <SeriesButton
                   testID="series-my-list"
                   label={SERIES_COPY.save}
-                  accessibilityLabel={SERIES_COPY.myList}
+                  accessibilityLabel={SERIES_COPY.saveToMyList}
                   variant="outline"
                   pressed={save.isSaved}
                   onPress={save.toggle}

@@ -11,6 +11,9 @@ import { Colors, Glass, Gradients, Layout, Radius, Spacing, Type } from '@/const
 import { useSeriesSave } from '@/features/for-you/use-series-saves';
 import { HOVER_TRANSITION, PRESS_SCALE, useMouseHover } from '@/hooks/use-mouse-hover';
 
+/** Posters narrower than this draw their placeholder title in smaller type. */
+const NARROW_POSTER = 120;
+
 export type PosterBadge = 'Hot' | 'New';
 
 export type PosterCardProps = {
@@ -81,7 +84,7 @@ export function PosterCard({ id, title, imageUrl, views, badge, rank, width, sho
             </View>
           ) : (
             <GradientBox gradient={gradient} direction="diagonal" style={styles.fillCenter}>
-              <Text aria-hidden numberOfLines={4} style={[Type.title3, styles.placeholderTitle]}>
+              <Text aria-hidden numberOfLines={width < NARROW_POSTER ? 3 : 4} style={[Type.title3, styles.placeholderTitle, width < NARROW_POSTER ? styles.placeholderTitleNarrow : null]}>
                 {title}
               </Text>
             </GradientBox>
@@ -121,6 +124,8 @@ const styles = StyleSheet.create({
   coverImage: { width: '100%', height: '100%' },
   fillCenter: { flex: 1, justifyContent: 'flex-start', padding: Spacing.two },
   placeholderTitle: { color: Colors.dark.onVideo, textShadowColor: Colors.dark.textShadow, textShadowRadius: 6 },
+  // Narrow rail posters (≈ 97 px at 375): 17 px type broke "Return" mid-word; titles sit below the badge / save row.
+  placeholderTitleNarrow: { fontSize: 13, lineHeight: 17, paddingTop: 34 },
   badge: {
     position: 'absolute',
     top: Spacing.two,

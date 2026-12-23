@@ -350,6 +350,17 @@ describe('SeriesScreen — desktop (page 8)', () => {
     expect(screen.getByRole('button', { name: SERIES_COPY.synopsisToggleLabel(false) })).toBeTruthy();
   });
 
+  it('Like and Save names contain their visible text, with the count formatted like the player', async () => {
+    await renderSeries({ id: RETURNING }, DESKTOP);
+    await loaded();
+    const like = screen.getByTestId('series-like');
+    const visible = String(within(like).getByText(/\d/).props.children);
+    expect(visible).toMatch(/^[\d.]+[KMB]?$/);
+    expect(visible).not.toMatch(/^\d{4,}$/);
+    expect(like).toHaveAccessibleName(new RegExp(visible));
+    expect(screen.getByTestId('series-my-list')).toHaveAccessibleName(/Save/);
+  });
+
   it('locked card: EP 13 is locked; the card, Get coins & unlock and Go VIP only show the toast', async () => {
     await renderSeries({ id: RETURNING }, DESKTOP);
     await loaded();
@@ -436,6 +447,19 @@ describe('SeriesScreen — desktop (page 8)', () => {
     await renderSeries({ id: RETURNING, ep: '40' }, DESKTOP);
     await loaded();
     expect(screen.getByText(/^Now playing EP 12 of 60/)).toBeTruthy();
+  });
+
+  it.each(['999', 'abc', '0'])('an invalid ?ep=%s plays the resume episode and is removed from the URL', async (ep) => {
+    await renderSeries({ id: RETURNING, ep }, DESKTOP);
+    await loaded();
+    expect(screen.getByText(/^Now playing EP 12 of 60/)).toBeTruthy();
+    await waitFor(() => expect(mockRouter.setParams).toHaveBeenCalledWith({ ep: undefined }));
+  });
+
+  it('a valid ?ep= is left alone in the URL', async () => {
+    await renderSeries({ id: RETURNING, ep: '5' }, DESKTOP);
+    await loaded();
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
   });
 
   const endDesktopEpisode = () =>
