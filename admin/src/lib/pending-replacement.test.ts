@@ -93,8 +93,8 @@ describe('schema compatibility', () => {
 
 describe('migration file', () => {
   const sql = readFileSync(resolve(__dirname, '../../../supabase/migrations/20261222090000_episode_pending_replacement.sql'), 'utf8');
-  it('is marked not applied, idempotent, and the sweep expires abandoned pending uploads without touching the live video', () => {
-    expect(sql.split('\n')[0]).toMatch(/^-- NOT APPLIED - apply via Supabase SQL editor, then deploy admin-uploads and stream-webhook functions/);
+  it('is marked applied to staging, idempotent, and the sweep expires abandoned pending uploads without touching the live video', () => {
+    expect(sql.split('\n')[0]).toMatch(/^-- APPLIED to staging \(OnStar-Staging\) on 2026-12-22 as migration version 20261222093344/);
     expect(sql).toMatch(/add column if not exists pending_stream_uid/);
     expect(sql).toMatch(/add column if not exists pending_upload_started_at/);
     const sweep = sql.slice(sql.indexOf('update public.episodes\n     set pending_stream_uid = null'));
