@@ -93,6 +93,18 @@ describe('useSwipePaging', () => {
     expect(onStep.mock.calls).toEqual([[1], [-1]]);
   });
 
+  it('leaves gestures that start inside an ignored element alone', async () => {
+    const target = makeTarget();
+    const onStep = jest.fn();
+    await renderHook(() => useSwipePaging(target, { axis: 'y', ignoreIn: '.panel', onStep }));
+    const down = pointer('pointerdown', 100, 400);
+    Object.defineProperty(down, 'target', { value: { closest: (selector: string) => (selector === '.panel' ? {} : null) } });
+    target.dispatchEvent(down);
+    target.dispatchEvent(pointer('pointermove', 100, 200));
+    target.dispatchEvent(pointer('pointerup', 100, 200));
+    expect(onStep).not.toHaveBeenCalled();
+  });
+
   it('does nothing when disabled or without a target, and restores touch-action', async () => {
     const target = makeTarget();
     const onStep = jest.fn();
