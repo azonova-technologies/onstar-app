@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   },
   // The video pages on a vertical swipe: without this the page's ScrollView takes the touch first.
   swipeColumn: {
-    ...(Platform.OS === 'web' ? ({ touchAction: 'none' } as object) : null),
+    ...(Platform.OS === 'web' ? ({ touchAction: 'pinch-zoom' } as object) : null),
   },
   columns: {
     flexDirection: 'row',
