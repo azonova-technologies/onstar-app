@@ -4,11 +4,13 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { NavigationBar } from 'expo-navigation-bar';
 import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
+import Head from 'expo-router/head';
 import * as NativeSplash from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
-import { SPLASH_TIMING } from '@/constants/splash';
+import { SPLASH_COPY, SPLASH_TIMING } from '@/constants/splash';
 import { Colors } from '@/constants/theme';
 import { ProfileAvatarProvider } from '@/features/profile/ProfileAvatarProvider';
 import { useOpenSearchShortcut } from '@/features/search/use-search-shortcuts';
@@ -61,6 +63,12 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      {/* Web: Expo Router leaves the tab title empty unless it's set here. */}
+      {Platform.OS === 'web' && (
+        <Head>
+          <title>{SPLASH_COPY.appName}</title>
+        </Head>
+      )}
       <StatusBar style="light" />
       <NavigationBar style="light" />
       <SettingsSync />
