@@ -14,6 +14,8 @@ type Options = {
   /** 'x': a horizontal swipe pages (vertical scrolling stays with the page). 'y': a vertical swipe pages. */
   axis: 'x' | 'y';
   enabled?: boolean;
+  /** Gestures that start inside these elements are left to them (a scrolling panel, a scrub bar). */
+  ignoreIn?: string;
   /** +1 for a swipe left / up (next), -1 for right / down (previous). */
   onStep: (step: -1 | 1) => void;
 };
@@ -25,7 +27,7 @@ type Options = {
  * still scrolls. `touch-action` is set on the target (pan-y for 'x', none for 'y') because the
  * browser decides who owns a touch gesture before the first move event. Pass a null target on native.
  */
-export function useSwipePaging(target: SwipeTarget | null, { axis, enabled = true, onStep }: Options): void {
+export function useSwipePaging(target: SwipeTarget | null, { axis, enabled = true, ignoreIn, onStep }: Options): void {
   const handler = useRef(onStep);
   useEffect(() => {
     handler.current = onStep;
@@ -57,6 +59,7 @@ export function useSwipePaging(target: SwipeTarget | null, { axis, enabled = tru
     const onDown = (event: Event) => {
       const e = event as PointerLike;
       if (start || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (ignoreIn && (e.target as Element | null)?.closest?.(ignoreIn)) return;
       start = { id: e.pointerId, x: e.clientX, y: e.clientY };
       locked = false;
     };
@@ -124,5 +127,5 @@ export function useSwipePaging(target: SwipeTarget | null, { axis, enabled = tru
       if (suppressTimer) clearTimeout(suppressTimer);
       setTouchAction(el, previousTouchAction ?? '');
     };
-  }, [target, enabled, axis]);
+  }, [target, enabled, axis, ignoreIn]);
 }

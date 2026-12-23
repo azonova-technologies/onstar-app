@@ -5,10 +5,12 @@ import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming
 import { FOR_YOU_TIMING } from '@/constants/for-you';
 import { wheelStep } from '@/features/for-you/feed-navigation';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { useSwipePaging } from '@/hooks/use-swipe-paging';
 
 /** The phone pager's feel: a long, soft deceleration (same curve as iOS sheets). */
 const SLIDE_MS = 420;
 const SLIDE_EASE = Easing.bezier(0.32, 0.72, 0, 1);
+const SCRUBBER = '[data-testid="player-scrubber"]';
 
 type PagedTrackProps = {
   /** The current page. Change it and the track slides there. */
@@ -29,7 +31,7 @@ type PagedTrackProps = {
 /**
  * Desktop web version of the phone's vertical pager: pages stack top to bottom and the whole
  * stack slides, so the video you leave moves out as the next one moves in. Wheel and trackpad
- * scrolling step one page at a time (the stage itself never scrolls).
+ * scrolling, or a vertical swipe, step one page at a time (the stage itself never scrolls).
  */
 export function PagedTrack({ index, width, height, enabled, onStep, ignoreWheelIn, renderPage, testID }: PagedTrackProps) {
   const reduced = useReducedMotion();
@@ -81,6 +83,9 @@ export function PagedTrack({ index, width, height, enabled, onStep, ignoreWheelI
     node.addEventListener('wheel', listener, { passive: false });
     return () => node.removeEventListener('wheel', listener);
   }, [enabled, node, ignoreWheelIn]);
+
+  // Touch, pen and mouse swipes: up is the next page, down the previous one. A drag on the scrub bar seeks.
+  useSwipePaging(Platform.OS === 'web' ? node : null, { axis: 'y', enabled, ignoreIn: ignoreWheelIn ? `${ignoreWheelIn}, ${SCRUBBER}` : SCRUBBER, onStep });
 
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }));
   const lo = from === null ? index : Math.min(from, index);

@@ -239,7 +239,7 @@ export function SeriesDesktop({
               <StageBackButton label={SERIES_COPY.back} onPress={nav.back} />
             </View>
 
-            <View style={[styles.centre, { gap: Spacing.two + Spacing.one }]}>
+            <View style={[styles.centre, styles.swipeColumn, { gap: Spacing.two + Spacing.one }]}>
               <View ref={playerBoxRef} style={[styles.playerBox, { width: playerWidth, height: playerHeight }]}>
                 {feed ? (
                   renderPlayer(episode, true)
@@ -388,6 +388,10 @@ const styles = StyleSheet.create({
   centre: {
     flex: 1,
     alignItems: 'center',
+  },
+  // The video pages on a vertical swipe: without this the page's ScrollView takes the touch first.
+  swipeColumn: {
+    ...(Platform.OS === 'web' ? ({ touchAction: 'none' } as object) : null),
   },
   columns: {
     flexDirection: 'row',
