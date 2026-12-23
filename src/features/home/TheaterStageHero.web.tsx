@@ -10,6 +10,7 @@ import { HeroBanner } from '@/components/ui/HeroBanner';
 import { HERO_AUTOSCROLL_MS } from '@/constants/config';
 import { Colors, FontFamily, Glass, Layout, Radius, Spacing, Type } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { useSwipePaging } from '@/hooks/use-swipe-paging';
 
 import type { TheaterStageHeroProps } from './TheaterStageHero';
 
@@ -128,31 +129,13 @@ function FilmstripStage({
     wheelAcc.current = 0;
   };
 
-  /** Drag: a ≥ 48 px horizontal swipe pages once; the click at the end of a drag must not open a card. */
-  const dragX = useRef<number | null>(null);
-  const suppressClick = useRef(false);
-  const onDragStart = (event: { clientX: number; preventDefault: () => void }) => {
-    // Stops the browser's native image drag so the gesture reaches the filmstrip.
-    event.preventDefault();
-    dragX.current = event.clientX;
-  };
-  const onDragEnd = (event: { clientX: number }) => {
-    if (dragX.current === null) return;
-    const dx = event.clientX - dragX.current;
-    dragX.current = null;
-    if (Math.abs(dx) < 48) return;
-    suppressClick.current = true;
-    go(dx < 0 ? 1 : -1);
-  };
-  const onClickCapture = (event: { stopPropagation: () => void; preventDefault: () => void }) => {
-    if (!suppressClick.current) return;
-    suppressClick.current = false;
-    event.stopPropagation();
-    event.preventDefault();
-  };
+  /** Swipe (mouse, pen or touch): a ≥ 48 px horizontal drag pages once; the click ending a drag is swallowed. */
+  const [stageNode, setStageNode] = useState<EventTarget | null>(null);
+  useSwipePaging(stageNode, { axis: 'x', onStep: go });
 
   return (
     <View
+      ref={(node) => setStageNode(node as unknown as EventTarget | null)}
       role="region"
       aria-label="Featured series"
       testID="theater-stage-hero"
@@ -162,12 +145,8 @@ function FilmstripStage({
       onMouseLeave={() => {
         setPaused(false);
         setHover(false);
-        dragX.current = null;
       }}
-      onWheel={onWheel}
-      onMouseDown={onDragStart}
-      onMouseUp={onDragEnd}
-      onClickCapture={onClickCapture}>
+      onWheel={onWheel}>
       <View style={styles.rail}>
         <Pressable role="button" aria-label="Previous featured" onPress={() => go(-1)} style={[styles.arrowHit, styles.arrowLeft]}>
           <GlassSurface intensity={Glass.blurSoft} style={styles.arrow}>
