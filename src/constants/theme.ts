@@ -36,6 +36,10 @@ export const Colors = {
     accentPressed: '#1E4370',
     /** Accent for text and icons on dark layers (Harbor is too dim for small text). */
     accentText: '#66A3BF', // Glacier
+    /** Wordmark "OnStar TV": one colour per logo band (cream bar, royal-blue wedge, sky-blue band). */
+    wordmarkOn: '#F2EFE7', // Paper, the logo's cream bar
+    wordmarkStar: '#3A7FD0', // the logo's royal blue, lifted to ~4.4:1 on Charcoal (raw #1158A2 is 2.5:1)
+    wordmarkTv: '#6CB2D0', // the logo's sky-blue band
     accentSoft: 'rgba(51, 104, 160, 0.16)',
     onAccent: '#F2EFE7', // Paper
 
