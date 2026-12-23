@@ -32,7 +32,7 @@ export const SPLASH_ANIMATION = {
 } as const;
 
 /** Where the star sits in `assets/brand/onstar-mark.png`, as fractions of the image (from scripts/make-icons.mjs). */
-export const SPLASH_STAR = { x: 0.4839, y: 0.5386, r: 0.12 } as const;
+export const SPLASH_STAR = { x: 0.4455, y: 0.541, r: 0.13 } as const;
 
 export const SPLASH_LAYOUT = {
   markMaxSize: 240,

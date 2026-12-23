@@ -1,13 +1,10 @@
-// Builds the app and web icons: node scripts/make-icons.mjs
-// Sources (read only, nothing under assets/brand is written):
-//   onstar-logo-source.png  3D mark on black  -> Android adaptive layers
-//   onstar-logo.png         flat mark, alpha  -> iOS / store icon and web icons
+// Builds every logo and icon (app, web, admin) from the one 3D source: node scripts/make-icons.mjs
+// Source (read only): assets/brand/onstar-logo-source.png, the 3D mark on black.
 import { mkdirSync } from 'node:fs';
 import sharp from 'sharp';
 
 const SRC = 'assets/brand/onstar-logo-source.png';
 const IMG = 'assets/images';
-const FLAT = 'assets/brand/onstar-logo.png';
 const PUB = 'public';
 const BG = { r: 22, g: 24, b: 26, alpha: 1 }; // #16181A, same as app.json
 mkdirSync(PUB, { recursive: true });
@@ -21,7 +18,7 @@ let x0 = W, y0 = H, x1 = 0, y1 = 0, sx = 0, sy = 0, sw = 0;
 for (let i = 0; i < W * H; i++) {
   const r = rgb[i * 3], g = rgb[i * 3 + 1], b = rgb[i * 3 + 2];
   const peak = Math.max(r, g, b);
-  const a = Math.min(255, Math.max(0, (peak - 6) * 8));
+  const a = Math.min(255, Math.max(0, (peak - 36) * 7));
   rgba[i * 4] = r; rgba[i * 4 + 1] = g; rgba[i * 4 + 2] = b; rgba[i * 4 + 3] = a;
   if (a > 128) {
     const x = i % W, y = (i / W) | 0;
@@ -92,23 +89,58 @@ await (await adaptive()).toFile(`${IMG}/android-icon-foreground.png`);
 await (await adaptive(true)).toFile(`${IMG}/android-icon-monochrome.png`);
 await sharp({ create: { width: S, height: S, channels: 3, background: BG } }).png().toFile(`${IMG}/android-icon-background.png`);
 
-// Flat mark. The source is a 1024 square; ZOOM enlarges it about the centre (the margin absorbs the crop).
-const ZOOM = 1.05;
-const Z = Math.round(S * ZOOM), off = Math.round((Z - S) / 2);
-const web = await sharp(await sharp(FLAT).resize(Z, Z).png().toBuffer()).extract({ left: off, top: off, width: S, height: S }).png().toBuffer();
+// Everything else: the 3D mark in a square, centred, HEIGHT of it tall.
+const HEIGHT = 0.915;
+const k = (S * HEIGHT) / Math.max(cw, ch);
+const mw0 = Math.round(cw * k), mh0 = Math.round(ch * k);
+const left0 = Math.round((S - mw0) / 2), top0 = Math.round((S - mh0) / 2);
+const square = async (mark) => sharp({ create: { width: S, height: S, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+  .composite([{ input: await sharp(mark).resize(mw0, mh0).png().toBuffer(), left: left0, top: top0 }]).png().toBuffer();
+const web = await square(crop);
 const opaque = await sharp(web).flatten({ background: BG }).png().toBuffer();
+const save = (src, size, file) => sharp(src).resize(size, size).png().toFile(file);
 
-await sharp(opaque).toFile(`${IMG}/icon.png`); // iOS needs a full-bleed square without alpha
-await sharp(web).resize(48, 48).png().toFile(`${IMG}/favicon.png`);
-await sharp(web).resize(32, 32).png().toFile(`${PUB}/favicon-32.png`);
-await sharp(opaque).resize(180, 180).png().toFile(`${PUB}/apple-touch-icon.png`); // iOS rounds it
-await sharp(web).resize(192, 192).png().toFile(`${PUB}/icon-192.png`);
-await sharp(web).resize(512, 512).png().toFile(`${PUB}/icon-512.png`);
+await save(opaque, S, `${IMG}/icon.png`); // iOS needs a full-bleed square without alpha
+await save(web, 48, `${IMG}/favicon.png`);
+await save(web, 32, `${PUB}/favicon-32.png`);
+await save(opaque, 180, `${PUB}/apple-touch-icon.png`); // iOS rounds it
+await save(web, 192, `${PUB}/icon-192.png`);
+await save(web, 512, `${PUB}/icon-512.png`);
+
+// Logos drawn inside the pages (OnStar TV web and app, admin) and the brand kit copies.
+await save(web, 1024, 'assets/brand/onstar-logo.png');
+await save(web, 512, 'assets/brand/onstar-mark.png'); // splash
+await save(web, 96, 'assets/brand/onstar-mark-96.png');
+await save(web, 512, `${PUB}/onstar-logo.png`);
+await save(web, 1024, 'brand/assets/onstar-logo.png');
+await save(web, 256, 'brand/assets/onstar-mark-256.png');
+await save(web, 96, 'brand/assets/onstar-mark-96.png');
+await save(web, 128, 'admin/public/logo.png');
+await save(web, 32, 'admin/public/favicon.png');
+
+// White silhouette for the splash light sweep, same framing as the mark.
+{
+  const { data, info: i2 } = await sharp(web).raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < data.length; i += 4) { data[i] = 255; data[i + 1] = 255; data[i + 2] = 255; }
+  await sharp(data, { raw: { width: i2.width, height: i2.height, channels: 4 } }).png().toFile('assets/brand/onstar-mark-shine.png');
+}
+// The star: blue pixels inside the cut-out. Copy into SPLASH_STAR (src/constants/splash.ts).
+{
+  let n = 0, cx = 0, cy = 0, rmax = 0; const pts = [];
+  for (let i = 0; i < W * H; i++) {
+    const x = i % W, y = (i / W) | 0;
+    if (x < 640 || x > 1200 || y < 740 || y > 1330) continue;
+    const r = rgb[i * 3], g = rgb[i * 3 + 1], b = rgb[i * 3 + 2];
+    if (b > 190 && r < 70 && g > 110 && g < 175) { n++; cx += x; cy += y; pts.push([x, y]); }
+  }
+  cx /= n; cy /= n; for (const [x, y] of pts) rmax = Math.max(rmax, Math.hypot(x - cx, y - cy));
+  const f = (v, from, off) => +((off + (v - from) * k) / S).toFixed(4);
+  console.log('STAR', JSON.stringify({ x: f(cx, x0, left0), y: f(cy, y0, top0), r: +((rmax * k) / S).toFixed(4) }));
+}
 
 // Maskable: the whole mark must sit inside the central circle of 80% diameter.
-const flat = await sharp(FLAT).ensureAlpha().trim().png().toBuffer({ resolveWithObject: true });
-const mw = Math.round(S * 0.64), mh = Math.round((flat.info.height * mw) / flat.info.width);
-const mark = await sharp(flat.data).resize(mw, mh).png().toBuffer();
+const mw = Math.round(S * 0.64), mh = Math.round((ch * mw) / cw);
+const mark = await sharp(crop).resize(mw, mh).png().toBuffer();
 const markPx = await sharp(mark).ensureAlpha().raw().toBuffer();
 const [mx, my] = fitCentre(points(markPx, mw, mh), [mw / 2, mh / 2], S * 0.4);
 const maskable = await sharp({ create: { width: S, height: S, channels: 4, background: BG } })
