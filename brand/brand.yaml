@@ -1,6 +1,6 @@
 schema_version: 1
 slug: onstar
-name: OnStar
+name: OnStar TV
 one_liner: Vertical short-drama streaming — dark stage, blue star, binge in minutes
 tagline: "One more episode under one star."
 archetype: Magician / Lover (cinematic intimacy + transformation in minutes)
@@ -16,7 +16,7 @@ links:
   tokens: "src/constants/theme.ts"
   design: "DESIGN.md"
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-23
 version: 1
 palette:
   primary:
