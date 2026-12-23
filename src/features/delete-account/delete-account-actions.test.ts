@@ -1,7 +1,6 @@
 import { Platform } from 'react-native';
 
 import { DeleteAccountError, requestAccountDeletion } from '@/features/delete-account/delete-account-actions';
-import { supabase } from '@/lib/supabase';
 import { signInAsync } from '@/test-support/expo-apple-authentication-mock';
 import { getNetworkStateAsync, mockNetwork, NetworkStateType } from '@/test-support/expo-network-mock';
 
@@ -39,8 +38,8 @@ describe('Delete account actions (6.5-K)', () => {
 
   it('calls the delete-account Edge Function with POST', async () => {
     expect(await failureOf(requestAccountDeletion())).toBe('none');
-    expect(mockInvoke).toHaveBeenCalledWith('delete-account', { method: 'POST', body: {} });
-    expect(supabase.functions.invoke).toBeDefined();
+    // One request, to the one function, with an empty body: the server knows who from the session.
+    expect(mockInvoke.mock.calls).toEqual([['delete-account', { method: 'POST', body: {} }]]);
   });
 
   it('offline: no request at all', async () => {
