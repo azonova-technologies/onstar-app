@@ -114,14 +114,14 @@ describe('useToast', () => {
   it('clears its pending timer on unmount, so nothing fires into a gone screen', async () => {
     const { result, unmount } = await renderHook(() => useToast());
     await act(async () => result.current.show('bye'));
-    const clear = jest.spyOn(global, 'clearTimeout');
+    const clear = jest.spyOn(globalThis, 'clearTimeout');
     await unmount();
     expect(clear).toHaveBeenCalledTimes(1);
   });
 
   it('unmounting with nothing showing clears nothing', async () => {
     const { unmount } = await renderHook(() => useToast());
-    const clear = jest.spyOn(global, 'clearTimeout');
+    const clear = jest.spyOn(globalThis, 'clearTimeout');
     await unmount();
     expect(clear).not.toHaveBeenCalled();
   });

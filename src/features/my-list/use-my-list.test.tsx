@@ -229,16 +229,16 @@ describe('useMyList', () => {
     });
 
     it('Android Back leaves Edit mode (and is only claimed while editing)', async () => {
-      const handlers: (() => boolean)[] = [];
+      const handlers: (() => boolean | null | undefined)[] = [];
       const spy = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, handler) => {
-        handlers.push(handler);
+        handlers.push(handler as () => boolean | null | undefined);
         return { remove: jest.fn() };
       });
       const { result } = await setup();
       expect(handlers).toHaveLength(0);
       await act(async () => result.current.startEditing());
       expect(handlers).toHaveLength(1);
-      let handled = false;
+      let handled: boolean | null | undefined = false;
       await act(async () => {
         handled = handlers[0]();
       });
