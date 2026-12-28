@@ -1,5 +1,6 @@
 import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { Wordmark } from '@/components/ui/Wordmark';
 import { SPLASH_ANIMATION, SPLASH_COPY, SPLASH_LAYOUT, SPLASH_STEPS } from '@/constants/splash';
 import { Fonts, Spacing } from '@/constants/theme';
 import { BrandMark } from '@/features/splash/BrandMark';
@@ -38,9 +39,7 @@ export function SplashScreen() {
       <BrandMark size={markSize} progress={progress} still={still} />
 
       <Animated.View testID="splash-text" style={[styles.textBlock, { opacity: textOpacity, transform: [{ translateY: textOffsetY }] }]}>
-        <Text role="heading" aria-level={1} style={[styles.appName, { color: theme.text }]}>
-          {SPLASH_COPY.appName}
-        </Text>
+        <Wordmark logo={false} size={SPLASH_LAYOUT.appNameFontSize} />
         <Text style={[styles.tagline, { color: theme.textSecondary }]}>{SPLASH_COPY.tagline}</Text>
       </Animated.View>
     </View>
@@ -56,6 +55,5 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   textBlock: { alignItems: 'center', gap: Spacing.two },
-  appName: { fontFamily: Fonts.sans, fontSize: SPLASH_LAYOUT.appNameFontSize, fontWeight: '800', textAlign: 'center' },
   tagline: { fontFamily: Fonts.sans, fontSize: SPLASH_LAYOUT.taglineFontSize, textAlign: 'center' },
 });

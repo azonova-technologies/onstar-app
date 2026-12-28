@@ -31,8 +31,8 @@ export const WIDE_LAYOUT_BREAKPOINT = 768;
 export const DUMMY_COIN_BALANCE = 120;
 
 export const APP_NAV_COPY = {
-  brand: 'OnStar TV',
-  homeLink: 'OnStar TV, Home',
+  brand: 'OnStarTV',
+  homeLink: 'OnStarTV, Home',
   mainNavLabel: 'Main',
   tabsLabel: 'Sections',
   search: 'Search',
@@ -52,7 +52,7 @@ export const APP_NAV_LAYOUT = {
   tabBarHeight: 56,
   tabLabelFontSize: 11,
   topNavHeight: 68,
-  brandFontSize: 25,
+  brandFontSize: 28,
   linkFontSize: 18,
   /** Space between the top bar's text links (ReelShort-style spacing, 2026-12 polish). */
   linkGap: 32,
@@ -62,7 +62,7 @@ export const APP_NAV_LAYOUT = {
   /** Horizontal padding inside each tablet link; the desktop value (16) leaves Rewards under the icons at 768–900 px. */
   compactLinkPaddingX: 12,
   /** Smaller wordmark on the tablet bar, to win back room for the links. */
-  compactBrandFontSize: 20,
+  compactBrandFontSize: 22,
   /** Resting opacity of an inactive link; hover lifts it to 1. */
   linkIdleOpacity: 0.85,
   /** Ring around the avatar while Profile is open. */

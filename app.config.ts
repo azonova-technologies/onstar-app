@@ -2,9 +2,9 @@ import { withXcodeProject } from '@expo/config-plugins';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 const VARIANTS = {
-  development: { name: 'OnStar TV Dev', scheme: 'onstar-dev', bundleIdentifier: 'com.onstartv.app.dev' },
-  staging: { name: 'OnStar TV Staging', scheme: 'onstar-staging', bundleIdentifier: 'com.onstartv.app.staging' },
-  production: { name: 'OnStar TV', scheme: 'onstar', bundleIdentifier: 'com.onstartv.app' },
+  development: { name: 'OnStarTV Dev', scheme: 'onstar-dev', bundleIdentifier: 'com.onstartv.app.dev' },
+  staging: { name: 'OnStarTV Staging', scheme: 'onstar-staging', bundleIdentifier: 'com.onstartv.app.staging' },
+  production: { name: 'OnStarTV', scheme: 'onstar', bundleIdentifier: 'com.onstartv.app' },
 };
 
 function readVariant() {

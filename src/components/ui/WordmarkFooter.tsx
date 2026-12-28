@@ -6,7 +6,7 @@ import { Colors, Gradients, Spacing, Type } from '@/constants/theme';
 
 const LOGO = require('../../../assets/brand/onstar-logo.png');
 
-/** Closing block of Home: a large "OnStar TV" wordmark on a gradient. Decorative; the page already names the brand. */
+/** Closing block of Home: a large "OnStarTV" wordmark on a gradient. Decorative; the page already names the brand. */
 /**
  * `bottomPad` makes room for the docked Continue-watching bar: the gradient keeps going to the very bottom
  * edge (no black band above the tab bar) while the text stays clear of the bar.
@@ -20,7 +20,7 @@ export function WordmarkFooter({ width, bottomPad = 0 }: { width: number; bottom
         <Text aria-hidden style={[Type.display, styles.word, { fontSize: wordSize, lineHeight: Math.min(108, Math.round(width * 0.13)) }]}>
           <Text style={{ color: Colors.dark.wordmarkOn }}>On</Text>
           <Text style={{ color: Colors.dark.wordmarkStar }}>Star</Text>
-          <Text style={{ color: Colors.dark.wordmarkTv }}> TV</Text>
+          <Text style={{ color: Colors.dark.wordmarkStar }}>TV</Text>
         </Text>
       </View>
       <Text aria-hidden style={[Type.caption, { color: Colors.dark.textSecondary }]}>

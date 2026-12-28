@@ -1,4 +1,4 @@
-export const APP_NAME = 'OnStar TV';
+export const APP_NAME = 'OnStarTV';
 
 const STATIC_TITLES: Record<string, string> = {
   '/': APP_NAME,
@@ -31,7 +31,7 @@ const STATIC_TITLES: Record<string, string> = {
   '/design-lab': 'Design lab',
 };
 
-/** "Home · OnStar TV". The splash route is just "OnStar TV". */
+/** "Home · OnStarTV". The splash route is just "OnStarTV". */
 export function pageTitle(page: string | null | undefined): string {
   return page && page !== APP_NAME ? `${page} · ${APP_NAME}` : APP_NAME;
 }

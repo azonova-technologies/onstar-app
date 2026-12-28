@@ -107,7 +107,7 @@ await save(opaque, 180, `${PUB}/apple-touch-icon.png`); // iOS rounds it
 await save(web, 192, `${PUB}/icon-192.png`);
 await save(web, 512, `${PUB}/icon-512.png`);
 
-// Logos drawn inside the pages (OnStar TV web and app, admin) and the brand kit copies.
+// Logos drawn inside the pages (OnStarTV web and app, admin) and the brand kit copies.
 await save(web, 1024, 'assets/brand/onstar-logo.png');
 await save(web, 512, 'assets/brand/onstar-mark.png'); // splash
 await save(web, 96, 'assets/brand/onstar-mark-96.png');

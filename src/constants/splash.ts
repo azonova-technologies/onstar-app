@@ -1,9 +1,9 @@
 import { SPLASH_DURATION_MS } from '@/constants/config';
 
 export const SPLASH_COPY = {
-  appName: 'OnStar TV',
+  appName: 'OnStarTV',
   tagline: 'Short dramas. Big feelings.',
-  logoLabel: 'OnStar TV logo',
+  logoLabel: 'OnStarTV logo',
 } as const;
 
 export const SPLASH_TIMING = {
@@ -37,6 +37,6 @@ export const SPLASH_STAR = { x: 0.4455, y: 0.541, r: 0.13 } as const;
 export const SPLASH_LAYOUT = {
   markMaxSize: 240,
   markWidthRatio: 0.55,
-  appNameFontSize: 32,
+  appNameFontSize: 35,
   taglineFontSize: 16,
 } as const;
