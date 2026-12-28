@@ -16,10 +16,11 @@ describe('eas.json', () => {
     ['development', 'com.onstartv.app.dev'],
     ['preview', 'com.onstartv.app.staging'],
     ['production', 'com.onstartv.app'],
-  ])('builds the %s profile as %s', (profile, bundleIdentifier) => {
+  ])('builds the %s profile as %s', (profile, appId) => {
     process.env.APP_VARIANT = eas.build[profile].env.APP_VARIANT;
     const config = appConfig({ config: appJson.expo });
-    expect(config.ios?.bundleIdentifier).toBe(bundleIdentifier);
+    expect(config.ios?.bundleIdentifier).toBe(appId);
+    expect(config.android?.package).toBe(appId);
   });
 
   it('pins a Node version on the same major as .nvmrc', () => {

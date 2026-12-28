@@ -430,3 +430,7 @@ verify_jwt = false
 # Phone sign-in: Supabase Auth calls this hook before any user token exists. The Standard Webhooks
 # signature (SEND_SMS_HOOK_SECRETS) is the check; see supabase/functions/send-sms/index.ts.
 verify_jwt = false
+
+[functions.feedback-notify]
+# A Database Webhook calls it with no user token; the x-webhook-secret header is the check.
+verify_jwt = false

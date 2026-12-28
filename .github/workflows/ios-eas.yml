@@ -1,12 +1,15 @@
-name: iOS EAS
+name: Mobile EAS
 
-# iOS is built in Expo's cloud (EAS), not on this runner (docs/ios-build-plan.md, stage A).
+# Store builds are made in Expo's cloud (EAS), not on this runner (docs/ios-build-plan.md, stage A).
 #
 # - PR touching native config → generates the iOS project as a check. No EAS build, no Apple or Expo account.
-# - Run workflow (manual)     → starts an EAS build and, with "submit" on, sends it to TestFlight.
+# - Run workflow (manual)     → starts an EAS build and, with "submit" on, sends it to TestFlight (iOS)
+#                               or the Play internal testing track (Android). Nothing is released publicly.
+#   The production profile runs only from the production branch and waits for its reviewer.
+#   Android uses the production profile only; staging APKs come from android-apk.yml.
 #
 # Manual runs need: the EXPO_TOKEN secret, extra.eas.projectId in the app config, Apple credentials
-# stored in EAS, and for submit, submit.<profile>.ios.ascAppId in eas.json.
+# stored in EAS, and for iOS submit, submit.<profile>.ios.ascAppId in eas.json; for Android submit, a Google service account key in EAS.
 # The app's EXPO_PUBLIC_* values come from EAS environment variables, not from GitHub.
 on:
   pull_request:
@@ -22,13 +25,18 @@ on:
       - 'scripts/check-eas-setup.mjs'
   workflow_dispatch:
     inputs:
+      platform:
+        description: Platform
+        type: choice
+        options: [ios, android]
+        default: ios
       profile:
         description: EAS build profile
         type: choice
         options: [preview, production]
         default: preview
       submit:
-        description: Send the build to TestFlight
+        description: Send the build to TestFlight or Play internal testing
         type: boolean
         default: true
 
@@ -68,11 +76,22 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    environment: ${{ inputs.profile == 'production' && 'production' || 'staging' }}
     env:
+      PLATFORM: ${{ inputs.platform }}
       PROFILE: ${{ inputs.profile }}
       SUBMIT: ${{ inputs.submit }}
       HAS_EXPO_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
     steps:
+      - name: Check the branch and platform
+        run: |
+          if [ "$PROFILE" = "production" ] && [ "$GITHUB_REF" != "refs/heads/production" ]; then
+            echo "::error::Production builds run only from the production branch (got $GITHUB_REF)."; exit 1
+          fi
+          if [ "$PLATFORM" = "android" ] && [ "$PROFILE" != "production" ]; then
+            echo "::error::Android builds here use the production profile. Staging APKs come from the Android APK workflow."; exit 1
+          fi
+
       - uses: actions/checkout@v6
 
       - uses: actions/setup-node@v6
@@ -94,11 +113,11 @@ jobs:
 
       - name: Start the build
         run: |
-          args=(build --platform ios --profile "$PROFILE" --non-interactive --no-wait)
+          args=(build --platform "$PLATFORM" --profile "$PROFILE" --non-interactive --no-wait)
           if [ "$SUBMIT" = "true" ]; then args+=(--auto-submit); fi
           eas "${args[@]}"
           {
-            echo "### iOS EAS build started"
+            echo "### $PLATFORM EAS build started"
             echo ""
-            echo "Profile \`$PROFILE\`, submit to TestFlight: $SUBMIT. Follow it on expo.dev; this job does not wait for it."
+            echo "Profile \`$PROFILE\`, submit: $SUBMIT. Follow it on expo.dev; this job does not wait for it."
           } >> "$GITHUB_STEP_SUMMARY"

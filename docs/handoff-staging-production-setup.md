@@ -1,5 +1,7 @@
 # Handoff: staging / production environments and GitHub Actions
 
+> **Superseded (2026-12-28):** current status and next steps are in [staging-production-plan.md](staging-production-plan.md).
+
 Paste this file into a new chat on another PC to continue the work. It is self-contained. The full design is in [adr-0002-production-branch-and-environments.md](adr-0002-production-branch-and-environments.md); the current baseline is [adr-0001-environments-and-release-flow.md](adr-0001-environments-and-release-flow.md) and [deploy-staging.md](deploy-staging.md).
 
 *Written 2026-12-22. Repo: https://github.com/azonova-technologies/onstar-app (public).*

@@ -95,3 +95,17 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  guard-production:
+    name: Production PRs come from main
+    if: github.base_ref == 'production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the head branch to be this repo's main
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          [ "$HEAD_REF" = "main" ] && [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ] || {
+            echo "::error::PRs into production must come from main of $GITHUB_REPOSITORY (got $HEAD_REPO:$HEAD_REF)"; exit 1; }

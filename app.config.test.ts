@@ -35,12 +35,12 @@ describe('app.config', () => {
     ['development', 'OnStarTV Dev', 'onstar-dev', 'com.onstartv.app.dev'],
     ['staging', 'OnStarTV Staging', 'onstar-staging', 'com.onstartv.app.staging'],
     ['production', 'OnStarTV', 'onstar', 'com.onstartv.app'],
-  ])('sets the %s identity and leaves Android alone', (variant, name, scheme, bundleIdentifier) => {
+  ])('sets the %s identity on iOS and Android', (variant, name, scheme, appId) => {
     const config = resolve(variant);
     expect(config.name).toBe(name);
     expect(config.scheme).toBe(scheme);
-    expect(config.ios?.bundleIdentifier).toBe(bundleIdentifier);
-    expect(config.android).toEqual(base.android);
+    expect(config.ios?.bundleIdentifier).toBe(appId);
+    expect(config.android).toEqual({ ...base.android, package: appId });
     const devClient = ['expo-dev-client', { addGeneratedScheme: variant === 'development' }];
     expect(config.plugins).toContainEqual(devClient);
     expect(config.plugins).toContainEqual(['expo-build-properties', { ios: { enableSceneSupport: true, deploymentTarget: '17.0' } }]);

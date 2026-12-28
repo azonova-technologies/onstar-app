@@ -5,18 +5,16 @@ Workflow: [`.github/workflows/android-apk.yml`](../.github/workflows/android-apk
 The app is built on a GitHub runner with **Expo prebuild + Gradle** (no EAS account or build quota needed):
 
 1. `npx expo prebuild --platform android --clean --no-install` generates `android/` (git-ignored, Continuous Native Generation).
-2. [`plugins/with-android-release-signing.js`](../plugins/with-android-release-signing.js) patches the generated `app/build.gradle` so the `release` build uses the upload keystore, and sets `versionCode` from the run number.
-3. `./gradlew app:assembleRelease` builds `arm64-v8a` + `armeabi-v7a` (real phones; emulator ABIs skipped).
-4. `apksigner verify` checks the signature; the APK is uploaded as an artifact (a plain `.apk`, not a zip).
+2. `./gradlew app:assembleRelease` builds `arm64-v8a` + `armeabi-v7a` (real phones; emulator ABIs skipped), signed with the template's **debug key**, with `versionCode` from the run number.
+3. The APK is uploaded as an artifact (a plain `.apk`, not a zip).
 
-The APK uses the **staging** backend (`STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY`, `STREAM_CUSTOMER_CODE` repo variables, the same ones `deploy-staging-web.yml` uses).
+It is the **staging** app (`APP_VARIANT=staging`: "OnStar TV Staging", `com.onstartv.app.staging`) on the **staging** backend. It installs next to the production app. It is for testers only; store builds are made by EAS from the `production` branch ([ios-eas.yml](../.github/workflows/ios-eas.yml)).
 
 ## When it runs
 
 | Trigger | Result |
 |---|---|
 | Push to `main` | APK artifact, kept 30 days |
-| Push a tag `v*` (for example `v1.0.0`) | APK artifact **and** a GitHub Release with the APK attached. Needs the release keystore. |
 | Pull request that changes the workflow, `plugins/`, `app.json`, `package.json` or `package-lock.json` | Build check only |
 | Actions → Android APK → **Run workflow** | APK from any branch |
 
@@ -24,38 +22,21 @@ A newer push to the same branch cancels an older build that hasn't finished.
 
 ## Get the APK onto a phone
 
-1. GitHub → **Actions** → **Android APK** → the latest green run → **Artifacts** → `onstar-<version>-build<N>-<sha>.apk`.
-   (Or **Releases** for tagged builds.)
+1. GitHub → **Actions** → **Android APK** → the latest green run → **Artifacts** → `onstar-staging-<version>-build<N>-<sha>.apk`.
 2. Copy it to the phone (or open the GitHub page in the phone's browser and download it there).
 3. Open it. Android asks once to allow **Install unknown apps** for the browser or file manager.
 4. Later builds install over it, because `versionCode` goes up with every run.
 
-If the APK was **debug-signed** (file name ends in `-debug.apk`, run shows a warning), a release-signed APK can't install over it: uninstall first.
+Older APKs used the ID `com.onstartv.app` (now production only). Uninstall that one; it does not update to the staging app.
 
-## Release signing (one-time setup)
+## Upload key (Google Play)
 
-Add four **repository secrets** (Settings → Secrets and variables → Actions → Secrets):
+The keystore that used to be in the `ANDROID_*` repository secrets becomes the **Play upload key**:
 
-| Secret | Value |
-|---|---|
-| `ANDROID_KEYSTORE_BASE64` | The keystore file, base64 on one line |
-| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
-| `ANDROID_KEY_ALIAS` | Key alias |
-| `ANDROID_KEY_PASSWORD` | Key password (same as the keystore password for a PKCS12 keystore) |
+1. Upload it to EAS: `npx eas-cli@latest credentials --platform android` → profile `production` → keystore.
+2. After an EAS production build succeeds, delete the four `ANDROID_*` repository secrets.
 
-Without them the build still succeeds, signed with the debug key and a warning. Tag builds fail without them.
-
-**Keep the keystore and its password backed up outside the repo.** Updates to an installed app (and a future Google Play listing) must be signed with the same key.
-
-To create a new keystore (JDK `keytool`):
-
-```bash
-keytool -genkeypair -v -storetype PKCS12 -keystore onstar-upload.p12 -alias onstar-upload -keyalg RSA -keysize 2048 -validity 10000
-```
-
-```bash
-base64 -w0 onstar-upload.p12 > onstar-upload.p12.base64.txt
-```
+**Keep the keystore and its password backed up outside the repo.**
 
 ## Build locally (optional)
 
@@ -73,8 +54,8 @@ Leave the `-PONSTAR_*` flags out to sign with the debug key.
 
 ## Sign-in on the APK
 
-Google sign-in on Android returns to `onstar://auth/callback`. Supabase → Authentication → URL Configuration → Redirect URLs must contain `onstar://**`, or sign-in lands on the Site URL and never finishes.
+Google sign-in returns to `onstar-staging://auth/callback`. The staging Supabase project's Redirect URLs must contain `onstar-staging://**`.
 
-## Later: Google Play
+## Google Play
 
-Play wants an **AAB**, not an APK: `./gradlew app:bundleRelease` with the same keystore (it becomes the upload key under Play App Signing). Change `android.package` (`com.onstartv.app`) before the first Play upload if needed. After that it can never change.
+Run **Mobile EAS** on the `production` branch with platform `android`, profile `production`. It builds an AAB and uploads it as a draft to the internal testing track. Needs the app created in Play Console and a Google service account key stored in EAS. `com.onstartv.app` can never change after the first upload.

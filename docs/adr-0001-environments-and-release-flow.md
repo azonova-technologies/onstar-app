@@ -1,6 +1,6 @@
 # ADR 0001: Environments and release flow
 
-Status: accepted (2026-11-16); amended for mobile (2026-12-04, [below](#amendment-1-mobile-builds-2026-12-04)). Where the two differ, the amendment applies. To be copied into `OnStar_GitHub_Setup_Guide.md` as the amendment to Sections 3.5, 3.7 and 5.
+Status: accepted (2026-11-16); promotion to production replaced by [ADR 0002](adr-0002-production-branch-and-environments.md) (2026-12-28); amended for mobile (2026-12-04, [below](#amendment-1-mobile-builds-2026-12-04)). Where the two differ, the amendment applies. To be copied into `OnStar_GitHub_Setup_Guide.md` as the amendment to Sections 3.5, 3.7 and 5.
 
 ## Decision
 
