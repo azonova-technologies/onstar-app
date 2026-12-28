@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed (2026-12-22). Not yet accepted or implemented |
+| **Status** | Accepted (2026-12-28). Code and workflows written; accounts and environments not set up yet. See [Changes on acceptance](#9-changes-on-acceptance-2026-12-28) |
 | **Amends** | [ADR 0001](adr-0001-environments-and-release-flow.md): "Decision" and "GitHub plan" sections |
 | **Origin** | Planning chat of 2026-12-21/22 (see [Provenance](#provenance)) |
 | **Repository** | `azonova-technologies/onstar-app` (public) |
@@ -236,6 +236,17 @@ No change yet. ADR 0001 Amendment 1 still applies: Android APK builds from `main
 2. What does a production push build for mobile (store builds, or the APK with a production backend)?
 3. Who is the second required reviewer, and when?
 4. Use a merge-commit-only ruleset on `production` plus a promote workflow (`workflow_dispatch` opening the PR with `gh pr create`)?
+
+## 9. Changes on acceptance (2026-12-28)
+
+These replace the matching parts of sections 4 and 5:
+
+- One workflow, `deploy-production.yml`, runs migrations, Edge Functions, web, then admin in a single job (one approval). It runs only when the repo variable `PRODUCTION_DEPLOY_ENABLED` is `true`.
+- Automatic migrations run on production only. Staging stays manual until its migration history is repaired.
+- `ci.yml` already ran on every PR, so only `guard-production` was added.
+- Android staging and dev builds have their own IDs (`.staging`, `.dev`). `v*` tags no longer publish an APK.
+- Mobile store builds: `ios-eas.yml` ("Mobile EAS"), production profile from the `production` branch only. Android goes to Play internal testing as a draft.
+- The production website is public; the admin site sits behind Cloudflare Access.
 
 ## Provenance
 

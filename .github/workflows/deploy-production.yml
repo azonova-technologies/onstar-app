@@ -1,0 +1,105 @@
+name: Deploy production
+
+# Deploys the production branch: database migrations and Edge Functions first, then the web app and
+# admin site (onstartv.com, admin.onstartv.com). One job, so one approval and a fixed order.
+# Nothing runs until the repo variable PRODUCTION_DEPLOY_ENABLED is "true".
+# Before turning it on, create the "production" environment with a required reviewer and
+# "production" as its only deployment branch (docs/staging-production-plan.md).
+on:
+  push:
+    branches: [production]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Migrate and deploy
+    if: vars.PRODUCTION_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/production'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      STREAM_CUSTOMER_CODE: ${{ vars.STREAM_CUSTOMER_CODE }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check environment values
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          missing=0
+          for v in SUPABASE_URL SUPABASE_ANON_KEY SUPABASE_PROJECT_REF STREAM_CUSTOMER_CODE CLOUDFLARE_ACCOUNT_ID SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD CLOUDFLARE_API_TOKEN; do
+            if [ -z "${!v}" ]; then echo "::error::$v is not set in the production environment."; missing=1; fi
+          done
+          exit $missing
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            admin/package-lock.json
+
+      - run: npm ci
+      - run: npm ci
+        working-directory: admin
+
+      # Build both sites before touching the database, so a broken build changes nothing.
+      - name: Build web
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_STREAM_CUSTOMER_CODE: ${{ vars.STREAM_CUSTOMER_CODE }}
+          EXPO_PUBLIC_CATALOGUE_SOURCE: live
+        run: npx expo export -p web
+
+      - name: Build admin
+        working-directory: admin
+        env:
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          VITE_STREAM_CUSTOMER_CODE: ${{ vars.STREAM_CUSTOMER_CODE }}
+          VITE_APP_URL: https://onstartv.com
+        run: npm run build
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: latest
+
+      # No --include-seed: demo data never reaches production.
+      - name: Apply migrations and deploy functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          supabase db push
+          supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+
+      - name: Deploy web
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config wrangler.production.jsonc
+
+      - name: Deploy admin
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: admin
+          command: deploy --config wrangler.production.jsonc

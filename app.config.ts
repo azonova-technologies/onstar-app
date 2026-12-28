@@ -2,9 +2,9 @@ import { withXcodeProject } from '@expo/config-plugins';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 const VARIANTS = {
-  development: { name: 'OnStarTV Dev', scheme: 'onstar-dev', bundleIdentifier: 'com.onstartv.app.dev' },
-  staging: { name: 'OnStarTV Staging', scheme: 'onstar-staging', bundleIdentifier: 'com.onstartv.app.staging' },
-  production: { name: 'OnStarTV', scheme: 'onstar', bundleIdentifier: 'com.onstartv.app' },
+  development: { name: 'OnStarTV Dev', scheme: 'onstar-dev', appId: 'com.onstartv.app.dev' },
+  staging: { name: 'OnStarTV Staging', scheme: 'onstar-staging', appId: 'com.onstartv.app.staging' },
+  production: { name: 'OnStarTV', scheme: 'onstar', appId: 'com.onstartv.app' },
 };
 
 function readVariant() {
@@ -33,7 +33,8 @@ function withDevLauncherScriptAlwaysRun(config: ExpoConfig): ExpoConfig {
   });
 }
 
-// With APP_VARIANT unset, name, scheme and Android stay as app.json has them: the Gradle APK and web builds rely on that.
+// appId is both the iOS bundle ID and the Android package. With APP_VARIANT unset, name, scheme and Android stay as
+// app.json has them: web builds rely on that.
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = readVariant();
   // Only the dev client needs the extra exp+onstar scheme; app.json keeps it off for every other build.
@@ -52,9 +53,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...(config as ExpoConfig),
     ...(variant && { name: variant.name, scheme: variant.scheme }),
     plugins,
+    ...(variant && { android: { ...config.android, package: variant.appId } }),
     ios: {
       ...config.ios,
-      bundleIdentifier: (variant ?? VARIANTS.production).bundleIdentifier,
+      bundleIdentifier: (variant ?? VARIANTS.production).appId,
       supportsTablet: false,
       config: { ...config.ios?.config, usesNonExemptEncryption: false },
     },
