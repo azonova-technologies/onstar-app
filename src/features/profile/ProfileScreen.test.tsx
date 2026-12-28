@@ -216,7 +216,7 @@ describe('Profile (6.1)', () => {
         ['Rewards, coming soon', 'button'],
         ['Language, Hindi, English', 'link'],
         ['Feedback', 'link'],
-        ['Share OnStar TV', 'button'],
+        ['Share OnStarTV', 'button'],
       ]);
       for (const node of rows) expect(flat(node).minHeight).toBeGreaterThanOrEqual(44);
     });
@@ -263,13 +263,13 @@ describe('Profile (6.1)', () => {
       expect(mockRouter.push).toHaveBeenCalledWith(ROUTES.feedback);
     });
 
-    it('Share OnStar TV shares a link to Home with a message', async () => {
+    it('Share OnStarTV shares a link to Home with a message', async () => {
       share.mockResolvedValue('shared');
       await renderScreen();
       await fireEvent.press(row('share'));
       expect(share).toHaveBeenCalledWith({
-        title: 'OnStar TV',
-        message: 'Watch short dramas on OnStar TV: onstar://home',
+        title: 'OnStarTV',
+        message: 'Watch short dramas on OnStarTV: onstar://home',
         url: 'onstar://home',
       });
       expect(live().props.children).toBe('');
@@ -279,7 +279,7 @@ describe('Profile (6.1)', () => {
       ['copied', PROFILE_COPY.linkCopied],
       ['failed', PROFILE_COPY.shareFailed],
       ['cancelled', ''],
-    ] as const)('Share OnStar TV %s → "%s"', async (result, message) => {
+    ] as const)('Share OnStarTV %s → "%s"', async (result, message) => {
       share.mockResolvedValue(result);
       await renderScreen();
       await fireEvent.press(row('share'));

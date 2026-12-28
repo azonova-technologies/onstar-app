@@ -32,9 +32,9 @@ describe('app.config', () => {
   });
 
   it.each([
-    ['development', 'OnStar TV Dev', 'onstar-dev', 'com.onstartv.app.dev'],
-    ['staging', 'OnStar TV Staging', 'onstar-staging', 'com.onstartv.app.staging'],
-    ['production', 'OnStar TV', 'onstar', 'com.onstartv.app'],
+    ['development', 'OnStarTV Dev', 'onstar-dev', 'com.onstartv.app.dev'],
+    ['staging', 'OnStarTV Staging', 'onstar-staging', 'com.onstartv.app.staging'],
+    ['production', 'OnStarTV', 'onstar', 'com.onstartv.app'],
   ])('sets the %s identity and leaves Android alone', (variant, name, scheme, bundleIdentifier) => {
     const config = resolve(variant);
     expect(config.name).toBe(name);

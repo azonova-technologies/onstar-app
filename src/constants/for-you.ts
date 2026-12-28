@@ -27,7 +27,7 @@ export const FOR_YOU_COPY = {
   episodesLabel: (title: string) => `Episodes of ${title}`,
   share: 'Share',
   shareLabel: (title: string) => `Share ${title}`,
-  shareMessage: (title: string, url: string) => `Watch “${title}” on OnStar TV: ${url}`,
+  shareMessage: (title: string, url: string) => `Watch “${title}” on OnStarTV: ${url}`,
   linkCopied: 'Link copied',
   shareFailed: 'Couldn’t share this series.',
   play: 'Play',

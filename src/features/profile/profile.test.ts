@@ -116,7 +116,7 @@ describe('rows', () => {
       'Rewards',
       'Language',
       'Feedback',
-      'Share OnStar TV',
+      'Share OnStarTV',
     ]);
   });
 
@@ -125,7 +125,7 @@ describe('rows', () => {
     expect(profileRowName(rowOf('rewards'), null)).toBe('Rewards, coming soon');
     expect(profileRowName(rowOf('language'), 'Hindi, English')).toBe('Language, Hindi, English');
     expect(profileRowName(rowOf('language'), null)).toBe('Language');
-    expect(profileRowName(rowOf('share'), null)).toBe('Share OnStar TV');
+    expect(profileRowName(rowOf('share'), null)).toBe('Share OnStarTV');
   });
 
   it('makes page rows links and in-place rows buttons', () => {

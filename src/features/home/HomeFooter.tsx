@@ -25,7 +25,7 @@ export function HomeFooter({ year }: HomeFooterProps) {
       <View testID="home-footer" role="contentinfo" style={styles.footer}>
         <View style={styles.inner}>
           <View style={styles.brandCol}>
-            <Wordmark logo heading={false} size={48} />
+            <Wordmark logo heading={false} size={52} />
             <Text style={[Type.title2, styles.tagline]}>{HOME_FOOTER_COPY.tagline}</Text>
             <Text style={[Type.caption, { color: Colors.dark.textTertiary }]}>{HOME_FOOTER_COPY.copyright(year)}</Text>
           </View>

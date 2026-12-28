@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "OnStar TV",
+    "name": "OnStarTV",
     "slug": "onstar",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -60,8 +60,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "OnStar TV uses your photos so you can choose a profile photo.",
-          "cameraPermission": "OnStar TV uses your camera so you can take a profile photo.",
+          "photosPermission": "OnStarTV uses your photos so you can choose a profile photo.",
+          "cameraPermission": "OnStarTV uses your camera so you can take a profile photo.",
           "microphonePermission": false
         }
       ],

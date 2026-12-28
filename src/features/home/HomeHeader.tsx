@@ -20,7 +20,7 @@ type HomeHeaderProps = {
 export function HomeHeader({ onSearch, topInset, solid }: HomeHeaderProps) {
   const chrome = (
     <View style={[styles.row, { paddingTop: topInset + Spacing.two }]}>
-      <Wordmark size={22} />
+      <Wordmark size={24} />
       <View style={styles.actions}>
         <GlassIconButton label={APP_NAV_COPY.search} onPress={onSearch}>
           <Search size={20} color={Colors.dark.text} aria-hidden />

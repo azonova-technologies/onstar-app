@@ -1,6 +1,6 @@
 {
-  "name": "OnStar TV",
-  "short_name": "OnStar TV",
+  "name": "OnStarTV",
+  "short_name": "OnStarTV",
   "description": "Short dramas. Big feelings.",
   "start_url": "/",
   "display": "standalone",
